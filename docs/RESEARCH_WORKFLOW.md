@@ -95,6 +95,52 @@ refresh. `list` returns `activity` and `events` (title, description, page URL) m
 the markets. `rules` adds `changes`: a unified text diff and the changed public fields
 against each version's predecessor. None of this enters research packets.
 
+## Other venues (information only)
+
+Other prediction venues are context beside Polymarket. They never place orders, need no account,
+and never decide resolution; Polymarket remains the only trading venue. Kalshi (real money,
+read through [Adjacent](https://docs.adjacent.markets)'s free public API) and Manifold (play
+money) are available.
+
+```bash
+python -m polyberg.cli research venue-search MARKET_ID --venue kalshi            # terms from the question
+python -m polyberg.cli research venue-search MARKET_ID --venue manifold --query "hormuz normal"
+python -m polyberg.cli research venue-preview --venue kalshi TICKER              # rules + quotes, no write
+python -m polyberg.cli research venue-link MARKET_ID --venue kalshi --external-id TICKER \
+  --relation same --note "Same IMF PortWatch average; >= 60 vs > 60"
+python -m polyberg.cli research venue-link MARKET_ID --venue manifold --external-id ID \
+  --external-outcome ANSWER_ID --relation near --orientation inverted --outcome OUTCOME_ID
+python -m polyberg.cli research venues MARKET_ID [--refetch]
+python -m polyberg.cli research venue-unlink MARKET_ID LINK_ID
+```
+
+- **Matching is yours.** Search builds up to three distinctive terms from the question and event
+  title (or uses `--query`). It ranks candidates by overlapping words and numbers, then by
+  close-date distance. Nothing is linked until you run `venue-link` (or press **Confirm link**).
+  A multi-outcome venue market needs `--external-outcome`. `--outcome` picks the Polymarket
+  outcome; the default is the first.
+- **Relations:**
+  - `same`: same proposition and compatible rules. Only `same` shows a difference in
+    percentage points (venue minus Polymarket).
+  - `near`: different date, threshold, window or source.
+  - `related`: correlated context.
+  - `mirror`: copies Polymarket and is not independent. Manifold titles containing
+    "[Polymarket]" are flagged.
+- **Orientation:** `inverted` means the venue's Yes is this outcome's No. The venue probability
+  is then shown as `1 − p` and labelled derived.
+- **Numbers keep their kind.** Kalshi via Adjacent is a ~15-minute delayed *last trade* with no
+  bid/ask. Manifold is a *play-money probability*. Polymarket's number is the collected
+  midpoint, or else the displayed price, or else the last trade, and the kind used is
+  labelled. Missing stays missing; nothing is rescaled or blended into a consensus.
+- **Caching:** each external market is read at most once per request, and only when its cached
+  observation has expired (15 minutes for Kalshi, 5 for Manifold) or `--refetch` is given.
+  Observations are append-only. A failed read keeps the cached data and adds a warning.
+- **Rules:** external rules are stored verbatim and versioned. A change after linking is
+  flagged for review. To change a link's relation or note, unlink it and link again.
+
+`list` adds a cached `venues` summary per market (no network). Venue data never enters
+`polyberg_research_packet_v1`.
+
 ## Relationships and comparison
 
 ```bash
@@ -123,7 +169,7 @@ Use `--db PATH` before the namespace or after the research/packet subcommand, or
 
 ## Desktop
 
-From `gui/`, run `npm ci` and `npm run dev`. The app opens **Market research**, showing followed markets or an empty-state prompt. Search public events, follow one contract or the entire event, filter by project, and use **All saved** to recover unfollowed/archived research. The detail tabs expose outcomes, timestamps, identifiers, rules/history, sourced annotations, categorized research, explicit relationships/comparison, and frozen exports. **Overview** adds a price-history chart (span buttons, outcome toggles, fit-range, refetch, hover readout), a market-activity card and the event context. **Book** loads read-only depth on demand. **Rules** shows the public resolution status and what changed from the previous version. Sidebar rows show each contract's first-outcome price and 24h change. **Refresh followed** (or **Refresh project**) refreshes the current view. The export tab supports contract, event, current project, or followed-market scope; all four files are written locally and the selected representation can be copied to the clipboard.
+From `gui/`, run `npm ci` and `npm run dev`. The app opens **Market research**, showing followed markets or an empty-state prompt. Search public events, follow one contract or the entire event, filter by project, and use **All saved** to recover unfollowed/archived research. The detail tabs expose outcomes, timestamps, identifiers, rules/history, sourced annotations, categorized research, explicit relationships/comparison, and frozen exports. **Overview** adds a price-history chart (span buttons, outcome toggles, fit-range, refetch, hover readout), a market-activity card and the event context. **Book** loads read-only depth on demand. **Venues** compares linked Kalshi and Manifold markets with Polymarket (kind badges, difference for `same` links only, rules side by side) and finds candidates you confirm after reading the venue's rules; the Overview card summarizes cached links. **Rules** shows the public resolution status and what changed from the previous version. Sidebar rows show each contract's first-outcome price and 24h change. **Refresh followed** (or **Refresh project**) refreshes the current view. The export tab supports contract, event, current project, or followed-market scope; all four files are written locally and the selected representation can be copied to the clipboard.
 
 **Legacy portfolio** is an explicit selection. Its provider and screens load only then; failures stay in that workspace and the top-level switch remains available. Returning to research revokes legacy IPC access and stops the legacy watcher. Research watches only its configured database/sidecars and research export directory.
 

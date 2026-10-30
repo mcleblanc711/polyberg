@@ -69,10 +69,19 @@ site is only needed to place an order:
   rules version changes.
 - **Sidebar and toolbar**: each sidebar row shows the current price and 24h change;
   **Refresh followed** updates every followed market.
+- **Other venues** (information only): search Kalshi (via Adjacent's free public API, ~15-min
+  delayed last trade) and Manifold (play money). Read the venue's rules beside Polymarket's,
+  then confirm a link as same, near, related or mirror. Each number keeps its kind
+  (real-money last trade, play-money probability). A difference in percentage points appears
+  only for `same` links. Polymarket stays the only trading venue.
 
 ![Research Overview: price history, outcome quotes and activity](design/screenshots/06-research-overview.png)
 
 ![Research Book tab: read-only bid/ask depth ladders](design/screenshots/07-research-book.png)
+
+![Research Venues tab: Kalshi and Manifold beside Polymarket with kind badges and differences](design/screenshots/08-research-venues.png)
+
+![Linking a Kalshi candidate after reading both rule sets side by side](design/screenshots/09-research-venues-link.png)
 
 - [Research workflow and CLI reference](docs/RESEARCH_WORKFLOW.md)
 - [Architecture audit and dependency inventory](docs/RESEARCH_ARCHITECTURE.md)

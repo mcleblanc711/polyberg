@@ -3,6 +3,7 @@ import { ANNOTATIONS, CATEGORIES, RELATIONSHIPS, STATUSES, type ResearchDiscover
 import { SourceLink, attempt, px, signedPx, when } from './common'
 import { ActivityCard, BookPanel, EventContextCard, PriceHistoryPanel } from './MarketViewer'
 import { useResearch } from './ResearchProvider'
+import { VenueSummaryCard, VenuesPanel } from './VenuesPanel'
 
 function RulesChange({change}: {change: ResearchRulesChange}): JSX.Element {
   const fields = Object.entries(change.fields)
@@ -140,9 +141,9 @@ function MarketDetail({market}: {market: ResearchMarket}): JSX.Element {
       <button disabled={loading} onClick={() => attempt(() => request({operation: market.followed ? 'unfollow' : 'refollow', market: id}))}>{market.followed ? 'Unfollow' : 'Follow again'}</button>
       <button disabled={loading} onClick={() => attempt(() => request({operation: market.status === 'archived' ? 'unarchive' : 'archive', market: id}))}>{market.status === 'archived' ? 'Unarchive' : 'Archive'}</button>
     </div><p className="muted">Last public metadata: {when(market.last_success_at)}</p>
-  </header><nav className="research-tabs">{['Overview', 'Book', 'Rules', 'Research', 'Relationships', 'Exports'].map(t => <button className={tab === t ? 'selected' : ''} key={t} onClick={() => setTab(t)}>{t}</button>)}</nav>
+  </header><nav className="research-tabs">{['Overview', 'Book', 'Venues', 'Rules', 'Research', 'Relationships', 'Exports'].map(t => <button className={tab === t ? 'selected' : ''} key={t} onClick={() => setTab(t)}>{t}</button>)}</nav>
   {tab === 'Overview' && <section className="research-stack"><PriceHistoryPanel market={market} /><Prices market={market} />
-    <div className="research-comparison"><ActivityCard activity={data.activity[id]} /><EventContextCard event={market.identification.event_id ? data.events[market.identification.event_id] : undefined} /></div>
+    <div className="research-comparison"><ActivityCard activity={data.activity[id]} /><EventContextCard event={market.identification.event_id ? data.events[market.identification.event_id] : undefined} /><VenueSummaryCard summaries={data.venues?.[id]} onOpen={() => setTab('Venues')} /></div>
     <div className="research-card"><h3>Identification & timing</h3><dl><dt>Event ID</dt><dd>{market.identification.event_id || 'Unavailable'}</dd><dt>Condition ID</dt><dd>{market.identification.condition_id || 'Unavailable'}</dd><dt>Question ID</dt><dd>{market.identification.question_id || 'Unavailable'}</dd><dt>Trading start</dt><dd>{market.identification.trading_start || 'Unavailable'}</dd><dt>Trading end</dt><dd>{market.identification.trading_end || 'Unavailable'}</dd></dl><small>Trading dates do not establish a resolution deadline. Establish measurement periods in sourced rules annotations.</small>{market.identification.page_url && <SourceLink url={market.identification.page_url}>Open market page ↗</SourceLink>}</div>
     <form className="research-row" onSubmit={e => {e.preventDefault(); attempt(() => request({operation: 'tags', market: id, tags: tags.split(',').map(t => t.trim()).filter(Boolean)}))}}><label>Tags · comma separated<input value={tags} onChange={e => setTags(e.target.value)} /></label><button disabled={loading}>Save tags</button></form>
     <div className="research-card"><h3>Projects</h3>{market.projects.map(p => <div className="research-row" key={p}><span>{p}</span><button disabled={loading} onClick={() => attempt(() => request({operation: 'project_remove', project: p, market: id}))}>Remove membership</button></div>)}
@@ -151,6 +152,7 @@ function MarketDetail({market}: {market: ResearchMarket}): JSX.Element {
     {market.snapshot?.quotes.map(q => <article key={q.outcome_id} className="research-card"><strong>Outcome {q.outcome_id}</strong><p>Book retrieved: {when(q.book_retrieved_at)}</p><p>Midpoint retrieved: {when(q.midpoint_retrieved_at)}</p><p>Last trade retrieved: {when(q.last_trade_retrieved_at)}</p>{q.warnings.map(w => <p className="warning" key={w}>{w}</p>)}</article>)}
   </section>}
   {tab === 'Book' && <BookPanel market={market} />}
+  {tab === 'Venues' && <VenuesPanel market={market} />}
   {tab === 'Rules' && <RulesPanel market={market} />}
   {tab === 'Research' && <section className="research-stack"><h2>Research entries</h2><EntryForm market={market} />{market.entries.map(e => <article key={e.entry_id} className="research-card"><div className="research-row"><strong>{e.category}</strong><small>{when(e.created_at)}</small></div><p className="preserve">{e.text}</p>{e.sources.map((s, i) => <div key={`${i}:${s.url}`}><SourceLink url={s.url} /><small>Published {s.published_at || 'unknown'} · Observed {s.observed_at || 'unknown'}</small></div>)}{e.verified_at ? <p className="success">User verified · {when(e.verified_at)}</p> : e.category === 'observation' && <button disabled={!e.sources.length || loading} onClick={() => attempt(() => request({operation: 'verify', entry_id: e.entry_id}))}>Mark observation verified</button>}</article>)}</section>}
   {tab === 'Relationships' && <Relationships market={market} />}{tab === 'Exports' && <Exports market={market} />}
