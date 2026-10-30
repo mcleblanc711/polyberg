@@ -37,13 +37,17 @@ from polyberg.research.models import (
 )
 from polyberg.research.public import PublicClient, PublicDataError
 from polyberg.research.storage import Store
+from polyberg.research.venues import VenueSet, default_venues
 
 
 class Workspace:
-    def __init__(self, store: Store, public: PublicClient | None = None):
+    def __init__(
+        self, store: Store, public: PublicClient | None = None, venues: VenueSet | None = None
+    ):
         self.store = store
         self.db = store.db
         self.public = public or PublicClient()
+        self.venues = venues or default_venues()
 
     def require(self, market_id: str) -> dict:
         row = self.store.one("SELECT * FROM markets WHERE market_id=?", (market_id,))

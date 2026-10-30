@@ -373,7 +373,7 @@ def test_version_one_database_upgrades_and_reopens_without_writes(tmp_path, monk
     with sqlite3.connect(path) as conn:
         assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
     with Store(path) as store:
-        assert store.db.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert store.db.execute("PRAGMA user_version").fetchone()[0] == storage.MIGRATIONS[-1][0]
         names = {r["name"] for r in store.all("SELECT name FROM sqlite_master WHERE type='table'")}
         assert {"market_activity", "price_history_fetches"} <= names
     before = path.stat().st_mtime_ns

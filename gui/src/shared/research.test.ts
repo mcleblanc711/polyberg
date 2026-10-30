@@ -10,6 +10,28 @@ describe('research operation boundary', () => {
     expect(validateResearchRequest({operation: 'price_history', market: '900001', span: 'max', refetch: true}).span).toBe('max')
     expect(validateResearchRequest({operation: 'book', market: '900001'}).operation).toBe('book')
   })
+  it('accepts venue searches, previews, links and comparisons with allowlisted enums', () => {
+    expect(validateResearchRequest({operation: 'venue_search', market: '900001', venue: 'kalshi', reference: 'strait hormuz', include_closed: true}).venue).toBe('kalshi')
+    expect(validateResearchRequest({operation: 'venue_preview', venue: 'manifold', external_id: 'SynthBin01'}).external_id).toBe('SynthBin01')
+    expect(validateResearchRequest({operation: 'venue_link', market: '900001', venue: 'kalshi', external_id: 'KXSYNTH-26NOV01-T25', outcome_id: '900001:0', external_outcome: 'yes', relation: 'near', orientation: 'inverted', text: 'Different threshold'}).relation).toBe('near')
+    expect(validateResearchRequest({operation: 'venue_unlink', market: '900001', link_id: 3}).link_id).toBe(3)
+    expect(validateResearchRequest({operation: 'venues', market: '900001', refetch: true}).operation).toBe('venues')
+  })
+  it.each([
+    {operation: 'venue_search', market: '900001', venue: 'metaculus'},
+    {operation: 'venue_search', market: '900001', venue: 'polymarket'},
+    {operation: 'venue_link', market: '900001', relation: 'equal'},
+    {operation: 'venue_link', market: '900001', orientation: 'flipped'},
+    {operation: 'venue_preview', venue: 'kalshi', external_id: '../etc/passwd'},
+    {operation: 'venue_preview', venue: 'kalshi', external_id: 'KX SYNTH'},
+    {operation: 'venue_preview', venue: 'kalshi', external_id: 7},
+    {operation: 'venue_unlink', market: '900001', link_id: 0},
+    {operation: 'venue_unlink', market: '900001', link_id: '1'},
+    {operation: 'venue_link', market: '900001', external_outcome: 'x'.repeat(201)},
+    {operation: 'venues', market: '900001', token: 'SYNTHETIC_SECRET'}
+  ])('rejects unsupported venue fields and values: %j', request => {
+    expect(() => validateResearchRequest(request)).toThrow()
+  })
   it.each([
     {operation: 'legacy'}, {operation: 'runStage', name: 'ladder'},
     {operation: 'list', wallet: 'SYNTHETIC_SECRET'}, {operation: 'list', db: '/legacy/account.json'},
