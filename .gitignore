@@ -51,5 +51,13 @@ gui/*.tsbuildinfo
 !gui/build/
 !gui/build/**
 
+# Independent local research workspace and exports
+data/research/
+reports/research/
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
 # Polymarket geoblock check for this machine's IP (`polyberg geo-check`)
 live/geo_status.json

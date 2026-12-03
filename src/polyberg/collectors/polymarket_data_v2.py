@@ -13,10 +13,7 @@ from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from polyberg.collectors.polymarket_account import (
-    AccountImportError,
-    ReadOnlyHttpClient,
-)
+from polyberg.http import HttpReadError, ReadOnlyHttpClient
 
 DATA_API_V2_BASE_URL = "https://data-api.polymarket.com/v2"
 USER_AGENT = "polyberg/0.1 (+https://github.com/mcleblanc711/polyberg)"
@@ -38,7 +35,7 @@ class DataApiV2Error(RuntimeError):
 def _get(client: ReadOnlyHttpClient, path: str, params: dict[str, Any]) -> Any:
     try:
         return client.get_json(path, params=params, headers=_HEADERS)
-    except AccountImportError as exc:
+    except HttpReadError as exc:
         raise DataApiV2Error(str(exc)) from exc
 
 

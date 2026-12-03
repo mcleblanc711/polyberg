@@ -14,11 +14,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from polyberg.collectors.polymarket_account import (
-    AccountImportError,
-    ReadOnlyHttpClient,
-)
 from polyberg.config import get_timezone, repo_path
+from polyberg.http import HttpReadError, ReadOnlyHttpClient
 
 # The check lives on the main website, not the API hosts.
 POLYMARKET_WEB_BASE_URL = "https://polymarket.com"
@@ -41,7 +38,7 @@ def fetch_geoblock(http: ReadOnlyHttpClient | None = None) -> dict[str, Any]:
     client = http or ReadOnlyHttpClient(POLYMARKET_WEB_BASE_URL)
     try:
         raw = client.get_json(GEOBLOCK_PATH, headers=_HEADERS)
-    except AccountImportError as exc:
+    except HttpReadError as exc:
         raise GeoblockError(str(exc)) from exc
     if not isinstance(raw, dict) or not isinstance(raw.get("blocked"), bool):
         raise GeoblockError(f"Unexpected geoblock response shape: {raw!r}"[:300])
