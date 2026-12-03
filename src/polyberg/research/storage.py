@@ -119,15 +119,95 @@ _IMMUTABLE = (
     "workspace_history",
     "exports",
 )
-MIGRATIONS[0] = (
-    1,
-    MIGRATIONS[0][1]
-    + "\n".join(
+
+
+def _immutable(tables: tuple[str, ...]) -> str:
+    return "\n".join(
         f"CREATE TRIGGER immutable_{table}_{action.lower()} BEFORE {action} ON {table} "
         "BEGIN SELECT RAISE(ABORT, 'Immutable research record'); END;"
-        for table in _IMMUTABLE
+        for table in tables
         for action in ("UPDATE", "DELETE")
-    ),
+    )
+
+
+MIGRATIONS[0] = (1, MIGRATIONS[0][1] + _immutable(_IMMUTABLE))
+# Activity is append-only provenance like snapshots. Price history is a prunable cache:
+# each (outcome, span) keeps only its latest successful retrieval.
+MIGRATIONS.append(
+    (
+        2,
+        """
+CREATE TABLE market_activity (
+ snapshot_id INTEGER PRIMARY KEY REFERENCES market_snapshots(snapshot_id),
+ market_id TEXT NOT NULL REFERENCES markets(market_id), data TEXT NOT NULL
+);
+CREATE INDEX market_activity_market ON market_activity(market_id, snapshot_id);
+CREATE TABLE price_history_fetches (
+ fetch_id INTEGER PRIMARY KEY, outcome_id TEXT NOT NULL REFERENCES outcomes(outcome_id),
+ span TEXT NOT NULL CHECK(span IN ('1d','1w','1m','max')),
+ source_url TEXT NOT NULL, retrieved_at TEXT NOT NULL, points TEXT NOT NULL,
+ warnings TEXT NOT NULL
+);
+CREATE INDEX price_history_latest ON price_history_fetches(outcome_id, span, fetch_id);
+"""
+        + _immutable(("market_activity",)),
+    )
+)
+# Other venues. Versioned rules and observations are append-only provenance shared by every
+# link to the same external market. Links are user assertions: they change only by removal.
+# `venue` has no CHECK so a venue can be added without rebuilding the table.
+_VENUE_LINK_COLUMNS = (
+    "link_id",
+    "market_id",
+    "outcome_id",
+    "venue",
+    "external_id",
+    "external_outcome",
+    "relation",
+    "orientation",
+    "note",
+    "linked_rules_version_id",
+    "created_at",
+)
+MIGRATIONS.append(
+    (
+        3,
+        """
+CREATE TABLE venue_rules_versions (
+ venue_rules_version_id INTEGER PRIMARY KEY, venue TEXT NOT NULL, external_id TEXT NOT NULL,
+ content_hash TEXT NOT NULL, data TEXT NOT NULL, first_retrieved_at TEXT NOT NULL,
+ UNIQUE(venue, external_id, content_hash)
+);
+CREATE TABLE venue_observations (
+ observation_id INTEGER PRIMARY KEY, venue TEXT NOT NULL, external_id TEXT NOT NULL,
+ data_source TEXT NOT NULL,
+ venue_rules_version_id INTEGER REFERENCES venue_rules_versions(venue_rules_version_id),
+ retrieved_at TEXT NOT NULL, market TEXT NOT NULL, quotes TEXT NOT NULL
+);
+CREATE INDEX venue_observations_latest ON venue_observations(venue, external_id, observation_id);
+CREATE TABLE venue_links (
+ link_id INTEGER PRIMARY KEY, market_id TEXT NOT NULL REFERENCES markets(market_id),
+ outcome_id TEXT NOT NULL REFERENCES outcomes(outcome_id), venue TEXT NOT NULL,
+ external_id TEXT NOT NULL, external_outcome TEXT NOT NULL,
+ relation TEXT NOT NULL CHECK(relation IN ('same','near','related','mirror')),
+ orientation TEXT NOT NULL CHECK(orientation IN ('same','inverted')), note TEXT NOT NULL,
+ linked_rules_version_id INTEGER REFERENCES venue_rules_versions(venue_rules_version_id),
+ created_at TEXT NOT NULL, removed_at TEXT
+);
+CREATE UNIQUE INDEX venue_links_active
+ ON venue_links(market_id, outcome_id, venue, external_id, external_outcome)
+ WHERE removed_at IS NULL;
+CREATE INDEX venue_links_market ON venue_links(market_id, link_id);
+CREATE TRIGGER venue_links_removal_only BEFORE UPDATE ON venue_links
+ WHEN OLD.removed_at IS NOT NULL OR NEW.removed_at IS NULL OR """
+        + " OR ".join(f"NEW.{c} IS NOT OLD.{c}" for c in _VENUE_LINK_COLUMNS)
+        + """
+ BEGIN SELECT RAISE(ABORT, 'Venue links change only by removal'); END;
+CREATE TRIGGER venue_links_no_delete BEFORE DELETE ON venue_links
+ BEGIN SELECT RAISE(ABORT, 'Immutable research record'); END;
+"""
+        + _immutable(("venue_rules_versions", "venue_observations")),
+    )
 )
 
 

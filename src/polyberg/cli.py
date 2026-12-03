@@ -7,10 +7,11 @@ import json
 import sqlite3
 import sys
 from pathlib import Path
+from typing import get_args
 
 from pydantic import ValidationError
 
-from polyberg.research.models import canonical
+from polyberg.research.models import Orientation, VenueName, VenueRelation, canonical
 from polyberg.research.service import Request, dispatch
 from polyberg.research.storage import Store
 from polyberg.research.workspace import Workspace
@@ -63,6 +64,13 @@ def build_parser() -> argparse.ArgumentParser:
         "relate",
         "compare",
         "history",
+        "price-history",
+        "book",
+        "venue-search",
+        "venue-preview",
+        "venue-link",
+        "venue-unlink",
+        "venues",
         "rpc",
     ]:
         p = sub.add_parser(op)
@@ -91,8 +99,35 @@ def build_parser() -> argparse.ArgumentParser:
             "relate",
             "compare",
             "history",
+            "price-history",
+            "book",
+            "venue-search",
+            "venue-link",
+            "venue-unlink",
+            "venues",
         }:
             p.add_argument("market")
+        if op in {"venue-search", "venue-preview", "venue-link"}:
+            p.add_argument("--venue", choices=get_args(VenueName), required=True)
+        if op == "venue-search":
+            p.add_argument("--query", dest="reference", help="Override the generated search terms")
+            p.add_argument("--include-closed", action="store_true")
+        if op == "venue-preview":
+            p.add_argument("external_id")
+        if op == "venue-link":
+            p.add_argument("--external-id", required=True)
+            p.add_argument("--external-outcome", help="Required for multi-outcome venue markets")
+            p.add_argument("--outcome", dest="outcome_id", help="Polymarket outcome ID")
+            p.add_argument("--relation", choices=get_args(VenueRelation), required=True)
+            p.add_argument("--orientation", choices=get_args(Orientation), default="same")
+            p.add_argument("--note", dest="text", default="")
+        if op == "venue-unlink":
+            p.add_argument("link_id", type=int)
+        if op == "venues":
+            p.add_argument("--refetch", action="store_true")
+        if op == "price-history":
+            p.add_argument("--span", choices=["1d", "1w", "1m", "max"], default="1w")
+            p.add_argument("--refetch", action="store_true")
         if op == "status":
             p.add_argument("status")
         if op == "tags":
@@ -158,6 +193,8 @@ def main(argv: list[str] | None = None) -> int:
                 args["operation"] = (
                     "packet" if args.pop("packet_operation") == "build" else "render"
                 )
+            if command == "research":
+                args["operation"] = args["operation"].replace("-", "_")
             if args.get("operation") == "projects":
                 action = args.pop("project_operation")
                 args["operation"] = "projects" if action == "list" else f"project_{action}"

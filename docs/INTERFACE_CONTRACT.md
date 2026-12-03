@@ -56,7 +56,7 @@ accepting an export. No legacy pointers or artifact names are used.
 Desktop IPC uses the strict `research.service.Request` contract over JSON stdin. The
 TypeScript allowlist is `gui/src/shared/research.ts`. Research requests cannot supply a
 legacy stage, arbitrary subprocess argument, database path, output path or legacy artifact.
-Database access and export verification belong to Python. Legacy IPC is gated on explicit
+Other-venue operations (`venue_search`, `venue_preview`, `venue_link`, `venue_unlink`, `venues`) take an allowlisted `venue`, `relation` and `orientation`, an `external_id` matching `^[A-Za-z0-9._:-]{1,200}$` and a positive `link_id`; their results and the `list` `venues` summary travel outside `polyberg_research_packet_v1`, which is unchanged. Database access and export verification belong to Python. Legacy IPC is gated on explicit
 per-window workspace selection. Research watchers cover only research database/sidecars
 and research exports.
 
