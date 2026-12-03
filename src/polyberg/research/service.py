@@ -9,8 +9,17 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from polyberg.config import get_max_context_age_hours
-from polyberg.research.models import HistorySpan, RulesVersion, Source, StrictModel
+from polyberg.research.models import (
+    HistorySpan,
+    Orientation,
+    RulesVersion,
+    Source,
+    StrictModel,
+    VenueName,
+    VenueRelation,
+)
 from polyberg.research.packets import export_packet, freeze, load_frozen, market_warnings, render
+from polyberg.research.venues import links as venue_links
 from polyberg.research.workspace import Workspace
 
 
@@ -44,6 +53,11 @@ class Request(StrictModel):
         "book",
         "packet",
         "render",
+        "venue_search",
+        "venue_preview",
+        "venue_link",
+        "venue_unlink",
+        "venues",
     ]
     reference: str | None = Field(default=None, max_length=2000)
     market: str | None = None
@@ -64,6 +78,13 @@ class Request(StrictModel):
     packet_id: str | None = None
     span: HistorySpan | None = None
     refetch: bool = False
+    venue: VenueName | None = None
+    external_id: str | None = Field(default=None, max_length=200, pattern=r"^[A-Za-z0-9._:-]+$")
+    external_outcome: str | None = Field(default=None, max_length=200)
+    outcome_id: str | None = Field(default=None, max_length=200)
+    relation: VenueRelation | None = None
+    orientation: Orientation | None = None
+    link_id: int | None = Field(default=None, ge=1)
 
     @model_validator(mode="after")
     def selection(self):
@@ -131,10 +152,12 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
         event_ids = {m.identification.event_id for m in markets}
         # Viewer context travels beside the packet-shaped markets, never inside them.
         activity = {m: workspace.activity(m) for m in ids}
+        venues = {m: venue_links.summary(workspace, m) for m in ids}
         return {
             "markets": [m.model_dump() for m in markets],
             "projects": workspace.projects(),
             "activity": {m: a.model_dump() for m, a in activity.items() if a},
+            "venues": {m: [s.model_dump() for s in v] for m, v in venues.items() if v},
             "events": {
                 e.event_id: {
                     "title": e.title,
@@ -154,6 +177,14 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
         return workspace.price_history(required(mid), r.span or "1w", r.refetch).model_dump()
     if op == "book":
         return workspace.book(required(mid)).model_dump()
+    if op == "venue_search":
+        return venue_links.search(
+            workspace, required(mid), required(r.venue), r.reference, r.include_closed
+        )
+    if op == "venue_preview":
+        return venue_links.preview(workspace, required(r.venue), required(r.external_id))
+    if op == "venues":
+        return venue_links.compare(workspace, required(mid), r.refetch)
     if op == "refresh":
         if r.event:
             return workspace.refresh_event(r.event)
@@ -209,6 +240,22 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
             required(r.text),
             r.source_url,
         )
+    elif op == "venue_link":
+        return {
+            "link_id": venue_links.link(
+                workspace,
+                required(mid),
+                required(r.venue),
+                required(r.external_id),
+                relation=required(r.relation),
+                orientation=required(r.orientation),
+                outcome_id=r.outcome_id,
+                external_outcome=r.external_outcome,
+                note=r.text or "",
+            )
+        }
+    elif op == "venue_unlink":
+        venue_links.unlink(workspace, required(mid), required(r.link_id))
     elif op == "history":
         workspace.require(required(mid))
         return {

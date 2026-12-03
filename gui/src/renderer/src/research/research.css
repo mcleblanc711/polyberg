@@ -86,4 +86,23 @@
 .market-row .row-price b { font-weight:normal; color:#a08aa0; }
 .market-row .row-price b.up { color:#00ffd1; }
 .market-row .row-price b.down { color:#ff3d6b; }
+.venue-banner { padding:12px 16px; margin:0; background:#0e0009; border:1px solid #2a0928; border-left:3px solid #ffb420; border-radius:4px; }
+.venue-badge { display:inline-block; padding:2px 8px; border:1px solid #2a0928; border-radius:10px; color:#a08aa0; font:10px 'JetBrains Mono',monospace; letter-spacing:.5px; text-transform:uppercase; white-space:nowrap; }
+.venue-badge.kind-real { color:#00ffd1; border-color:rgba(0,255,209,.4); }
+.venue-badge.kind-play { color:#ffb420; border-color:rgba(255,180,32,.4); }
+.venue-badge.kind-forecast { color:#b7a6ff; border-color:rgba(183,166,255,.4); }
+.venue-badge.relation-same { color:#00ffd1; border-color:rgba(0,255,209,.4); }
+.venue-badge.relation-near { color:#5cf3d3; }
+.venue-badge.relation-mirror { color:#ff3df0; border-color:rgba(255,61,240,.4); }
+.venue-row { display:flex; flex-direction:column; gap:10px; }
+.venue-row .research-stats { margin:4px 0 0; }
+.venue-row .research-stats strong.venue-depth { font-size:12px; overflow-wrap:anywhere; }
+.venue-rules h3 { margin-top:8px; }
+.venue-rules .verbatim { max-height:320px; }
+.venue-query { flex:1; min-width:260px; }
+.venue-group { margin:12px 0; padding-left:12px; border-left:2px solid #2a0928; }
+.venue-candidate { display:flex; flex-direction:column; gap:6px; padding:12px 0; border-bottom:1px solid #1a0512; }
+.venue-candidate.selected { padding:12px; background:#0e0009; border:1px solid #ff3df0; border-radius:6px; }
+.venue-link-form { margin-top:8px; }
+.research-app .venue-summary th,.research-app .venue-summary td { padding:8px 6px; }
 @media(max-width:950px) { .research-sidebar { width:220px; } .research-content { padding:20px 16px; } .workspace-switch span:last-child { display:none; } }

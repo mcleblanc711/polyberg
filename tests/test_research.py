@@ -530,7 +530,8 @@ class DenyLegacy(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
         blocked = ("polyberg.collectors.polymarket_account",
                    "polyberg.collectors.polymarket_clob_auth", "polyberg.loaders",
-                   "polyberg.legacy_cli", "polyberg.packet_builder", "cryptography")
+                   "polyberg.legacy_cli", "polyberg.packet_builder", "cryptography",
+                   "polyberg.registry_suggest", "polyberg.registry_editor", "polyberg.models")
         if fullname.startswith(blocked):
             raise AssertionError("Research reached a legacy import")
 sys.meta_path.insert(0, DenyLegacy())
@@ -549,6 +550,7 @@ commands = [["research", "init"], ["research", "search", "synthetic"],
  ["research", "note", "900001", "Synthetic sourced observation",
   "--source", "https://example.invalid/source"],
  ["research", "verify", "1"],
+ ["research", "venues", "900001"],
  ["packet", "build", "--market", "900001", "--output-dir", sys.argv[2]]]
 for command in commands:
     assert main(["--db", sys.argv[1], *command]) == 0
