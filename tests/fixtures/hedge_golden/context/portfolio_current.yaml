@@ -1,0 +1,13 @@
+# Synthetic holdings for the legacy hedge golden tests.
+as_of: "2026-12-01T12:00:00+00:00"
+portfolio_value: 1000.0
+cash_available: 100.0
+positions:
+  - {market_id: "ships_lt25", market_name: "x", side: "NO", avg_price: 0.37, mark_price: 0.4, shares: 103.5, current_value: 41.4, pnl: 0.0, thesis_bucket: ""}
+  - {market_id: "ships_2549", market_name: "x", side: "NO", avg_price: 0.41, mark_price: 0.4, shares: 97.25, current_value: 38.9, pnl: 0.0, thesis_bucket: ""}
+  - {market_id: "ships_50p", market_name: "x", side: "NO", avg_price: 0.83, mark_price: 0.8, shares: 120.0, current_value: 96.0, pnl: 0.0, thesis_bucket: ""}
+  - {market_id: "cpi_mid", market_name: "x", side: "YES", avg_price: 0.333, mark_price: 0.3, shares: 77.0, current_value: 23.1, pnl: 0.0, thesis_bucket: ""}
+  - {market_id: "cpi_hi", market_name: "x", side: "NO", avg_price: 0.7123, mark_price: 0.7, shares: 41.0, current_value: 28.7, pnl: 0.0, thesis_bucket: ""}
+  - {market_id: "peace_apr", market_name: "x", side: "NO", avg_price: 0.91, mark_price: 0.9, shares: 50.0, current_value: 45.0, pnl: 0.0, thesis_bucket: ""}
+  - {market_id: "peace_jun", market_name: "x", side: "YES", avg_price: 0.22, mark_price: 0.2, shares: 30.0, current_value: 6.0, pnl: 0.0, thesis_bucket: ""}
+  - {market_id: "solo_a", market_name: "x", side: "YES", avg_price: 0.6, mark_price: 0.6, shares: 100.0, current_value: 60.0, pnl: 0.0, thesis_bucket: ""}

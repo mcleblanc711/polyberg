@@ -1,0 +1,17 @@
+# Synthetic registry for the legacy hedge golden tests (invented IDs).
+markets:
+  # Complete neg-risk family: every band is held → residual infeasible, profit locked.
+  - {market_id: "ships_lt25", name: "Ships this week — <25", event_slug: "ships", neg_risk: true, polymarket_url: "https://example.invalid/ships", category: "maritime", rule_key: "k", oracle_type: "UMA", preferred_side: "NO", resolution_date: "2026-12-31", notes: ""}
+  - {market_id: "ships_2549", name: "Ships this week — 25-49", event_slug: "ships", neg_risk: true, polymarket_url: "https://example.invalid/ships", category: "maritime", rule_key: "k", oracle_type: "UMA", preferred_side: "NO", resolution_date: "2026-12-31", notes: ""}
+  - {market_id: "ships_50p", name: "Ships this week — 50+", event_slug: "ships", neg_risk: true, polymarket_url: "https://example.invalid/ships", category: "maritime", rule_key: "k", oracle_type: "UMA", preferred_side: "NO", resolution_date: "2026-12-31", notes: ""}
+  # Incomplete neg-risk family: two of four bands held.
+  - {market_id: "cpi_lo", name: "CPI print — below 2.5%", event_slug: "cpi", neg_risk: true, band_label: "<2.5%", polymarket_url: "https://example.invalid/cpi", category: "macro", rule_key: "k", oracle_type: "UMA", preferred_side: "NO", resolution_date: "2026-12-31", notes: ""}
+  - {market_id: "cpi_mid", name: "CPI print — 2.5-2.9%", event_slug: "cpi", neg_risk: true, band_label: "2.5-2.9%", polymarket_url: "https://example.invalid/cpi", category: "macro", rule_key: "k", oracle_type: "UMA", preferred_side: "NO", resolution_date: "2026-12-31", notes: ""}
+  - {market_id: "cpi_hi", name: "CPI print — 3.0-3.4%", event_slug: "cpi", neg_risk: true, band_label: "3.0-3.4%", polymarket_url: "https://example.invalid/cpi", category: "macro", rule_key: "k", oracle_type: "UMA", preferred_side: "NO", resolution_date: "2026-12-31", notes: ""}
+  - {market_id: "cpi_top", name: "CPI print — 3.5%+", event_slug: "cpi", neg_risk: true, band_label: "3.5%+", polymarket_url: "https://example.invalid/cpi", category: "macro", rule_key: "k", oracle_type: "UMA", preferred_side: "NO", resolution_date: "2026-12-31", notes: ""}
+  # Unverified (cumulative by-date) family.
+  - {market_id: "peace_apr", name: "Peace deal — by April", event_slug: "peace", neg_risk: false, polymarket_url: "https://example.invalid/peace", category: "geo", rule_key: "k", oracle_type: "UMA", preferred_side: "NO", resolution_date: "2026-12-31", notes: ""}
+  - {market_id: "peace_jun", name: "Peace deal — by June", event_slug: "peace", neg_risk: false, polymarket_url: "https://example.invalid/peace", category: "geo", rule_key: "k", oracle_type: "UMA", preferred_side: "NO", resolution_date: "2026-12-31", notes: ""}
+  # No event_slug → custom group.
+  - {market_id: "solo_a", name: "Party finishes 3rd", polymarket_url: "https://example.invalid/a", category: "election", rule_key: "k", oracle_type: "UMA", preferred_side: "YES", resolution_date: "2026-12-31", notes: ""}
+  - {market_id: "solo_b", name: "Party finishes 2nd", polymarket_url: "https://example.invalid/b", category: "election", rule_key: "k", oracle_type: "UMA", preferred_side: "YES", resolution_date: "2026-12-31", notes: ""}

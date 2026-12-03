@@ -1,0 +1,133 @@
+{
+  "groups": [
+    {
+      "group_id": "ships",
+      "name": "Ships this week",
+      "exclusivity_verified": true,
+      "has_held": true,
+      "total_cost": 180.7675,
+      "guaranteed_min": 19.9825,
+      "locked_profit": true,
+      "locked_loss": false,
+      "worst": {
+        "key": "ships_50p",
+        "label": "50+",
+        "feasible": true,
+        "leg_payoffs": [
+          65.205,
+          57.3775,
+          -99.6,
+          -3.0
+        ],
+        "net": 19.9825,
+        "return_pct": 11.054254774779759
+      },
+      "best": {
+        "key": "ships_2549",
+        "label": "25-49",
+        "feasible": true,
+        "leg_payoffs": [
+          65.205,
+          -39.8725,
+          20.4,
+          -3.0
+        ],
+        "net": 42.7325,
+        "return_pct": 23.639481654611586
+      },
+      "legs": [
+        {
+          "market_id": "ships_lt25",
+          "label": "<25",
+          "side": "NO",
+          "price": 0.37,
+          "shares": 103.5,
+          "cost": 38.295,
+          "source": "held"
+        },
+        {
+          "market_id": "ships_2549",
+          "label": "25-49",
+          "side": "NO",
+          "price": 0.41,
+          "shares": 97.25,
+          "cost": 39.8725,
+          "source": "held"
+        },
+        {
+          "market_id": "ships_50p",
+          "label": "50+",
+          "side": "NO",
+          "price": 0.83,
+          "shares": 120.0,
+          "cost": 99.6,
+          "source": "held"
+        },
+        {
+          "market_id": "ships_lt25",
+          "label": "<25",
+          "side": "YES",
+          "price": 0.6,
+          "shares": 5.0,
+          "cost": 3.0,
+          "source": "what-if"
+        }
+      ],
+      "scenarios": [
+        {
+          "key": "ships_2549",
+          "label": "25-49",
+          "feasible": true,
+          "leg_payoffs": [
+            65.205,
+            -39.8725,
+            20.4,
+            -3.0
+          ],
+          "net": 42.7325,
+          "return_pct": 23.639481654611586
+        },
+        {
+          "key": "ships_50p",
+          "label": "50+",
+          "feasible": true,
+          "leg_payoffs": [
+            65.205,
+            57.3775,
+            -99.6,
+            -3.0
+          ],
+          "net": 19.9825,
+          "return_pct": 11.054254774779759
+        },
+        {
+          "key": "ships_lt25",
+          "label": "<25",
+          "feasible": true,
+          "leg_payoffs": [
+            -38.295,
+            57.3775,
+            20.4,
+            2.0
+          ],
+          "net": 41.4825,
+          "return_pct": 22.947985672203245
+        },
+        {
+          "key": "__none__",
+          "label": "no tracked band resolves YES",
+          "feasible": false,
+          "leg_payoffs": [
+            65.205,
+            57.3775,
+            20.4,
+            -3.0
+          ],
+          "net": 139.9825,
+          "return_pct": 77.4378690859806
+        }
+      ],
+      "notes": []
+    }
+  ]
+}
