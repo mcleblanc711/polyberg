@@ -38,7 +38,9 @@ export const registerIpc = (): void => {
   })
   ipcMain.handle(IPC.writeClipboard, (_evt, text: string) => {
     if (typeof text !== 'string') throw new Error('writeClipboard expects a string')
-    clipboard.writeText(text)
+    // Async in the main process since Electron 44; return it so a failure
+    // rejects the renderer's invoke instead of being dropped.
+    return clipboard.writeText(text)
   })
   ipcMain.handle(IPC.openExternal, (_evt, url: string) => {
     if (typeof url !== 'string' || !/^https?:\/\//.test(url)) throw new Error('openExternal expects an http(s) URL')
