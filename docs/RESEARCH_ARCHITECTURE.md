@@ -79,3 +79,72 @@ No server, model-provider SDK, forecasting engine, trading subsystem, or databas
 Hermetic tests use invented market data and deny account imports and dotenv loading in a fresh process. They cover URL host/path parsing, child-contract selection, typed condition IDs, arbitrary outcomes, V2 assets, distributions, unsorted/malformed books, failed and partial refreshes, preserved timestamps, rules changes, sourced verification, archive history, project memberships, relationships, migration rollback, strict schemas, deterministic rendering and incomplete exports. Nested account-field injection sentinels are checked against storage, all exports and diagnostics. GUI tests exercise request rejection, fixed subprocess arguments, credential removal, isolated watchers, workspace access and empty startup. CI runs Python tests/lint and GUI tests/typecheck/build.
 
 Evidence verification remains a manual user action supported by references; it does not independently confirm the source claim. Rules depend on public-source availability. SQLite is local, single-user storage. Refresh and model handoffs are manual. Follow-up priorities: richer source capture, scheduled public refresh, optional quantitative-analysis inputs, Metaculus community forecasts, threshold-ladder and date-distribution normalization for other venues, and an opt-in packet section for venue evidence.
+
+## Relationships, scenarios and hedges (planned: M02–M06)
+
+This extends the research workspace from single markets to *sets* of related contracts. The
+questions are: which combinations of outcomes can actually happen, what a set of positions pays
+in each, and which cheap position pays where a primary thesis fails. Briefs:
+`docs/briefs/M02…M06`. It stays research only: positions are hypothetical, nothing places or
+sizes a real order, and `execution_allowed` stays `false`.
+
+### Principles
+
+- **One engine.** Arbitrage and hedging use the same scenario and payoff engine
+  (`polyberg/scenarios.py`, pure, no I/O). Guaranteed arbitrage is just the case where the
+  minimum net over feasible scenarios is positive. The legacy HEDGE tab moves onto the same
+  engine.
+- **Only verified logic removes scenarios.** A relationship constrains the scenario set only if
+  it is of a deterministic kind (`mutually_exclusive`, `exhaustive`, `implication`) and the user
+  has verified it, or if it is derived from two verified measurement specs. A probabilistic or
+  hypothesized relationship never becomes a hard constraint; it is shown as context.
+- **Payoffs are computed, not labelled.** Opportunity classes (`guaranteed_arbitrage`,
+  `full_downside_hedge`, `partial_hedge`, `no_protection`) come from the payoff matrix, never
+  from text.
+- **No invented probabilities.** Expected value, expected shortfall and probability of loss
+  appear only when the user enters scenario probabilities. Otherwise they are explicitly
+  unavailable.
+- **Executable prices.** Hedge costs walk the live public book (top 10 levels). A candidate
+  that the shown depth cannot fill is downgraded. Fees are an explicit, displayed assumption.
+- **Account-free.** Research positions are typed in by the user. Real holdings stay in the
+  legacy HEDGE tab.
+
+### Relationship classes
+
+Existing kinds keep their names. Each gets a fixed class; no new edge kinds are added.
+
+| Class | Kinds | Effect |
+| --- | --- | --- |
+| deterministic | `mutually_exclusive`, `exhaustive`, `implication` | Scenario constraint once verified |
+| probabilistic | `correlated`, `same_measurement`, `overlapping`, `complementary` | Context only |
+| hypothesis | `causal`, `prerequisite` | Context only; a research question |
+| context | `related`, `same_topic`, `alternative_deadline` | Context only |
+
+A neg-risk event contributes "exactly one" over its markets when every market in the event is
+known, and "at most one" otherwise. A cross-event exclusivity (for example "party finishes 2nd"
+vs "party finishes 3rd") is a verified pairwise `mutually_exclusive`.
+
+### Observables
+
+The one new entity is the **measurement spec**: a machine-readable reading of a market's
+resolution rule, with a quote of the rule text and the rules version it came from. It records
+the source, the metric, the aggregation (sum, max, mean, rolling mean, first passage), the
+window, the operator and the threshold. Specs sharing an `observable_key` (for example
+`portwatch:hormuz:transit_calls`) are transformations of the same underlying series.
+Deterministic rules derive implications between verified, compatible specs (for example a
+seven-day total ≥ 22 implies a daily peak ≥ 4). A rules change makes a spec stale until it is
+re-verified.
+
+### Deliberately not built
+
+These are out of scope until the work above proves useful:
+- a graph database, NetworkX, numpy/scipy or an LP solver (the relationships table already is
+  an edge list, and scenario sets are small);
+- LLM extraction of specs (the repository has no model integration);
+- probabilistic inference or correlation estimation;
+- forecasting of maritime traffic;
+- a daily-path constraint solver;
+- catalyst-triggered watchlists;
+- election or central-bank adapters (until such markets are followed);
+- BigQuery;
+- reading account holdings into research.
