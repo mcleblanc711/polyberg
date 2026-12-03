@@ -7,11 +7,14 @@ only on which band wins. This module enumerates every resolution scenario and
 reports the net P&L and return for each, plus the worst / best case and whether a
 profit (or loss) is locked in regardless of outcome.
 
-The math always models mutual exclusivity ("exactly one market in the group
-resolves YES"). Whether that assumption is *trustworthy* is tracked separately:
-a group is ``exclusivity_verified`` only when the registry recorded the parent
-event as neg-risk. Cumulative families (e.g. "peace deal by <date>") are NOT
-mutually exclusive — they surface unverified so the caller can warn or regroup.
+Scenarios and payoffs come from the shared engine in ``polyberg.scenarios``. A
+neg-risk event the registry records completely is ``exactly_one`` over the
+legged markets; anything else is ``at_most_one`` — the math always assumes no
+two markets in a group both resolve YES. Whether that assumption is
+*trustworthy* is tracked separately: a group is ``exclusivity_verified`` only
+when the registry recorded the parent event as neg-risk. Cumulative families
+(e.g. "peace deal by <date>") are NOT mutually exclusive — they surface
+unverified so the caller can warn or regroup.
 
 Pure and dependency-light: no network, no disk. The CLI loads the registry and
 portfolio and hands them in.
@@ -23,6 +26,14 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from polyberg.models import MarketRegistry, Portfolio
+from polyberg.scenarios import (
+    Constraint,
+    Leg,
+    Scenario,
+    ScenarioError,
+    enumerate_scenarios,
+    payoff_matrix,
+)
 
 RESIDUAL_KEY = "__none__"
 _EPS = 1e-9
@@ -104,20 +115,9 @@ def _ret(net: float, cost: float) -> float | None:
     return (net / cost * 100.0) if cost > _EPS else None
 
 
-def _leg_payoffs(legs: list[HedgeLeg], winner: str | None) -> tuple[list[float], float]:
-    """Per-leg net P&L if ``winner`` resolves YES and every other market NO.
-
-    A YES leg pays $1/share only when its own market wins; a NO leg pays
-    $1/share whenever a *different* market wins (or none does). ``winner`` of
-    ``None`` is the residual: no tracked market wins, so every NO leg pays.
-    """
-    payoffs: list[float] = []
-    for leg in legs:
-        won = (leg.side == "YES" and leg.market_id == winner) or (
-            leg.side == "NO" and leg.market_id != winner
-        )
-        payout = leg.shares if won else 0.0
-        payoffs.append(round(payout - leg.cost, 4))
+def _rounded(nets: tuple[float, ...]) -> tuple[list[float], float]:
+    """Per-leg nets rounded to 4 dp, and their sum rounded again (legacy display)."""
+    payoffs = [round(value, 4) for value in nets]
     return payoffs, round(sum(payoffs), 4)
 
 
@@ -134,27 +134,46 @@ def compute_group(
     """Build the scenario matrix and summary for one exclusive group.
 
     ``winners`` is the ordered list of ``(market_id, label)`` that can each be
-    the sole YES. A residual "none of these win" scenario is always appended but
-    only counts toward worst/best/guaranteed when ``residual_feasible``.
+    the sole YES. The group is ``at_most_one`` over them when
+    ``residual_feasible`` and ``exactly_one`` otherwise. A residual "none of
+    these win" row is always appended; it counts toward worst/best/guaranteed
+    only when the engine finds it feasible. A leg on a market outside
+    ``winners`` resolves NO in every row.
     """
-    total_cost = round(sum(leg.cost for leg in legs), 4)
+    ids = [market_id for market_id, _ in winners]
+    kind = "at_most_one" if residual_feasible else "exactly_one"
+    constraints = [Constraint(kind, tuple(ids), group_id)] if len(ids) >= 2 else []
+    try:
+        engine_legs = [
+            Leg(leg.market_id, leg.side, leg.shares, leg.price, leg.source, leg.label)
+            for leg in legs
+        ]
+        feasible_sets = {s.yes for s in enumerate_scenarios(ids, constraints)}
+    except ScenarioError as exc:
+        raise HedgeError(f"group {group_id}: {exc}") from exc
+    if len(ids) < 2 and not residual_feasible:
+        # A one-member exactly_one: that member must win (no constraint needed).
+        feasible_sets.discard(frozenset())
+
+    rows = [Scenario(frozenset({market_id}), label) for market_id, label in winners]
+    rows.append(Scenario(frozenset(), "no tracked band resolves YES"))
+    keys = [*ids, RESIDUAL_KEY]
+    matrix = payoff_matrix(engine_legs, rows)
+    total_cost = round(matrix.total_cost, 4)
+
     scenarios: list[ScenarioPayoff] = []
-    for market_id, label in winners:
-        payoffs, net = _leg_payoffs(legs, market_id)
+    for key, row in zip(keys, matrix.rows, strict=True):
+        payoffs, net = _rounded(row.leg_nets)
         scenarios.append(
-            ScenarioPayoff(market_id, label, True, payoffs, net, _ret(net, total_cost))
+            ScenarioPayoff(
+                key,
+                row.scenario.label,
+                row.scenario.yes in feasible_sets,
+                payoffs,
+                net,
+                _ret(net, total_cost),
+            )
         )
-    payoffs, net = _leg_payoffs(legs, None)
-    scenarios.append(
-        ScenarioPayoff(
-            RESIDUAL_KEY,
-            "no tracked band resolves YES",
-            residual_feasible,
-            payoffs,
-            net,
-            _ret(net, total_cost),
-        )
-    )
 
     feasible = [s for s in scenarios if s.feasible]
     worst = min(feasible, key=lambda s: s.net) if feasible else None
@@ -266,7 +285,12 @@ def build_hedge_groups(
             continue
 
         distinct = {leg.market_id for leg in legs}
-        winners = sorted({(leg.market_id, leg.label) for leg in legs}, key=lambda t: t[1])
+        # One winner row per market: held and what-if legs on the same market may
+        # carry different labels, so keep the first label seen.
+        first_label: dict[str, str] = {}
+        for leg in legs:
+            first_label.setdefault(leg.market_id, leg.label)
+        winners = sorted(first_label.items(), key=lambda t: (t[1], t[0]))
 
         if gk == "custom":
             groups.append(
