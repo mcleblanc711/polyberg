@@ -36,6 +36,18 @@ Migration 2 adds two tables. Databases at schema 1 upgrade in place on the next 
 
 `price_history_fetches` is the one deliberate exception to append-only storage. It is a cache of public series that can be re-read: a successful fetch inserts the new row and deletes older rows for that outcome and span in the same transaction. Failed fetches write nothing. Neither table is read by packet building, so `polyberg_research_packet_v1` is unchanged.
 
+## Schema 3
+
+Migration 3 adds other-venue context. Databases at schema 2 upgrade in place on the next open, and a failed upgrade rolls back to schema 2.
+
+| Table | Records |
+| --- | --- |
+| `venue_rules_versions` | Verbatim external rules (primary/secondary text with SHA-256, http(s) sources, terms URL) per (venue, external market), deduplicated by content hash. Append-only |
+| `venue_observations` | Every successful read of an external market: allowlisted market metadata, quotes, data source and rules version. Append-only, shared by every link to that market; the latest row serves the cache |
+| `venue_links` | User-confirmed links from a Polymarket outcome to an external market outcome, with relation, orientation, note and the rules version seen when linking |
+
+Links are user assertions. Triggers allow only setting `removed_at` once and reject deletes, so a link changes by unlink and relink, and every change is also recorded in `workspace_history`. A partial unique index prevents duplicate active links. Kalshi markets are stored by bare ticker, so links survive a change of data source. `venue` has no CHECK constraint, so another venue can be added without rebuilding the table. No venue table is read by packet building, so `polyberg_research_packet_v1` is unchanged.
+
 ## Backups and upgrades
 
 For a consistent backup while the application is open, use SQLite's backup API or the `sqlite3 .backup` command. A simple file copy is suitable when all CLI and desktop processes using the database are closed. Keep backups and exported packets private according to the content of your own research notes.
