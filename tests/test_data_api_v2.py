@@ -9,7 +9,6 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from polyberg.collectors.polymarket_account import AccountImportError
 from polyberg.collectors.polymarket_data_v2 import (
     RESOLUTIONS_BATCH_SIZE,
     DataApiV2Error,
@@ -17,6 +16,7 @@ from polyberg.collectors.polymarket_data_v2 import (
     fetch_resolutions,
     normalize_resolution,
 )
+from polyberg.http import HttpReadError
 
 YES_1E18 = "1000000000000000000"
 
@@ -85,7 +85,7 @@ def test_prices_history_rejects_shape_drift(payload: object, match: str) -> None
 def test_prices_history_wraps_transport_errors() -> None:
     class Boom:
         def get_json(self, *_args, **_kwargs):
-            raise AccountImportError("HTTP 503 while reading https://example")
+            raise HttpReadError("HTTP 503 while reading https://example")
 
     with pytest.raises(DataApiV2Error, match="HTTP 503"):
         fetch_prices_history_v2("tok", http=Boom())  # type: ignore[arg-type]
@@ -171,8 +171,8 @@ def test_fetch_resolutions_batches_dedupes_and_keys_lowercase() -> None:
 
 
 def test_fetch_resolutions_comma_list_survives_url_encoding() -> None:
-    from polyberg.collectors.polymarket_account import ReadOnlyHttpClient
     from polyberg.collectors.polymarket_data_v2 import DATA_API_V2_BASE_URL
+    from polyberg.http import ReadOnlyHttpClient
 
     url = ReadOnlyHttpClient(DATA_API_V2_BASE_URL).build_url(
         "/resolutions", {"condition": "0xa,0xb"}

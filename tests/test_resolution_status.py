@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from polyberg import cli
+from polyberg import legacy_cli as cli
 from polyberg.collectors.polymarket_data_v2 import DataApiV2Error
 from polyberg.lifecycle import suggest_lifecycle_from_oracle
 from polyberg.models import MarketRegistry

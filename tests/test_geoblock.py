@@ -8,14 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from polyberg import cli
-from polyberg.collectors.polymarket_account import AccountImportError
+from polyberg import legacy_cli as cli
 from polyberg.collectors.polymarket_geoblock import (
     GEOBLOCK_PATH,
     GeoblockError,
     fetch_geoblock,
     write_geo_status,
 )
+from polyberg.http import HttpReadError
 
 
 class FakeClient:
@@ -51,7 +51,7 @@ def test_fetch_geoblock_rejects_shape_drift(payload: object) -> None:
 def test_fetch_geoblock_wraps_transport_errors() -> None:
     class Boom:
         def get_json(self, *_args, **_kwargs):
-            raise AccountImportError("HTTP 503 while reading https://polymarket.com")
+            raise HttpReadError("HTTP 503 while reading https://polymarket.com")
 
     with pytest.raises(GeoblockError, match="HTTP 503"):
         fetch_geoblock(http=Boom())  # type: ignore[arg-type]
