@@ -56,3 +56,6 @@ reports/research/
 *.sqlite3-*
 *.db
 *.db-*
+
+# llmcrossreview artifacts (requests, replies, records)
+.llmcrossreview/
