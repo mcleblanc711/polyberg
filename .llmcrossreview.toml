@@ -1,0 +1,69 @@
+requires = ">=0.1,<0.2"
+contract = "bounded-rounds@1"
+
+[project]
+name = "polyberg"
+base = "origin/main"
+
+[roles]
+builder = "claude"
+reviewer = "codex"
+same_model = "refuse"
+
+[review]
+# context_file = "docs/PROJECT_CONTEXT.md"
+conventions_files = ["CLAUDE.md"]
+
+[[review.author_sections]]
+id = "decisions"
+heading = "Deliberate choices / out of scope"
+
+[[review.author_sections]]
+id = "risks"
+heading = "Risk areas to pressure-test"
+
+[[review.author_sections]]
+id = "dispositions"
+heading = "Prior findings and remediation"
+from_round = 2
+
+[artifacts]
+dir = ".llmcrossreview"
+
+[spec]
+provider = "brief"
+dir = "docs/briefs"
+
+[[gates]]
+name = "lint"
+run = [".venv/bin/ruff", "check", "src", "tests"]
+timeout_s = 300
+
+[[gates]]
+name = "test"
+run = [".venv/bin/pytest", "-q"]
+timeout_s = 1800
+
+[[gates]]
+name = "gui-test"
+run = ["npm", "test"]
+cwd = "gui"
+timeout_s = 1200
+
+[[gates]]
+name = "gui-typecheck"
+run = ["npm", "run", "typecheck"]
+cwd = "gui"
+timeout_s = 600
+
+[[gates]]
+name = "gui-build"
+run = ["npm", "run", "build"]
+cwd = "gui"
+timeout_s = 900
+
+[policy]
+watch_paths = ["pyproject.toml", "Makefile", "gui/package.json"]
+
+[reviewer.codex]
+readable_ignored = [".venv", "gui/node_modules"]

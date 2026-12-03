@@ -262,11 +262,29 @@ class FrozenPacket(StrictModel):
         return self
 
 
+class MarketActivity(StrictModel):
+    """Public trading activity. Stored beside snapshots; never part of a research packet."""
+
+    retrieved_at: str
+    volume_total: float | None = Field(default=None, ge=0)
+    volume_24h: float | None = Field(default=None, ge=0)
+    volume_1w: float | None = Field(default=None, ge=0)
+    liquidity: float | None = Field(default=None, ge=0)
+    price_change_1d: float | None = Field(default=None, ge=-1, le=1)
+    price_change_1w: float | None = Field(default=None, ge=-1, le=1)
+    spread: float | None = Field(default=None, ge=0, le=1)
+    open_interest: float | None = Field(default=None, ge=0)
+    open_interest_retrieved_at: str | None = None
+    source_urls: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
 class CollectedMarket(StrictModel):
     identification: Identification
     retrieved_at: str
     quotes: list[Quote]
     rules: RulesInput | None
+    activity: MarketActivity | None = None
     warnings: list[str] = Field(default_factory=list)
 
 
@@ -274,3 +292,226 @@ class Discovery(StrictModel):
     events: list[Event] = Field(default_factory=list)
     markets: list[CollectedMarket] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+
+
+# Viewer models below are returned beside, never inside, the research packet contract.
+HistorySpan = Literal["1d", "1w", "1m", "max"]
+
+
+class PricePoint(StrictModel):
+    t: int = Field(ge=0)
+    p: float = Field(ge=0, le=1)
+    r: int = Field(ge=0)
+
+
+class PriceSeries(StrictModel):
+    outcome_id: str
+    label: str
+    asset_id: str | None = None
+    span: HistorySpan
+    source_url: str | None = None
+    retrieved_at: str | None = None
+    points: list[PricePoint] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
+class PriceHistory(StrictModel):
+    market_id: str
+    span: HistorySpan
+    series: list[PriceSeries]
+
+
+class BookLevel(StrictModel):
+    price: float = Field(ge=0, le=1)
+    size: float = Field(ge=0)
+    cumulative: float = Field(ge=0)
+
+
+class OutcomeBook(StrictModel):
+    outcome_id: str
+    label: str
+    asset_id: str | None = None
+    bids: list[BookLevel] = Field(default_factory=list)
+    asks: list[BookLevel] = Field(default_factory=list)
+    bid_levels: int = 0
+    ask_levels: int = 0
+    best_bid: float | None = Field(default=None, ge=0, le=1)
+    best_ask: float | None = Field(default=None, ge=0, le=1)
+    spread: float | None = Field(default=None, ge=-1, le=1)
+    book_midpoint: float | None = Field(default=None, ge=0, le=1)
+    tick_size: float | None = Field(default=None, ge=0)
+    min_order_size: float | None = Field(default=None, ge=0)
+    book_timestamp: str | None = None
+    retrieved_at: str | None = None
+    source_url: str | None = None
+    warnings: list[str] = Field(default_factory=list)
+
+
+class MarketBook(StrictModel):
+    market_id: str
+    outcomes: list[OutcomeBook]
+
+
+# Other venues. Information only: Polymarket remains the sole trading venue. These models
+# are viewer data and never enter `polyberg_research_packet_v1`.
+VenueName = Literal["kalshi", "manifold"]
+VenueRelation = Literal["same", "near", "related", "mirror"]
+Orientation = Literal["same", "inverted"]
+MoneyKind = Literal["real", "play", "forecast"]
+PriceKind = Literal["last_trade", "midpoint", "play_money_probability", "community_forecast"]
+ExternalStatus = Literal["open", "closed", "resolved", "unknown"]
+PolymarketPriceKind = Literal["midpoint", "displayed_price", "last_trade"]
+
+
+def _http_url(value: str) -> str:
+    from urllib.parse import urlsplit
+
+    parsed = urlsplit(value)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        raise ValueError("Venue URLs must be http(s)")
+    return value
+
+
+class ExternalSource(StrictModel):
+    name: str
+    url: str
+
+    _url = field_validator("url")(_http_url)
+
+
+class ExternalRules(StrictModel):
+    """Verbatim resolution text as the venue words it; nothing is inferred or rewritten."""
+
+    primary: str
+    primary_sha256: str
+    secondary: str | None = None
+    secondary_sha256: str | None = None
+    sources: list[ExternalSource] = Field(default_factory=list)
+    terms_url: str | None = None
+
+    @model_validator(mode="after")
+    def check_hashes(self):
+        if self.primary_sha256 != digest(self.primary):
+            raise ValueError("Venue rules hash does not match verbatim text")
+        if (self.secondary is None) != (self.secondary_sha256 is None) or (
+            self.secondary is not None and self.secondary_sha256 != digest(self.secondary)
+        ):
+            raise ValueError("Venue secondary rules hash does not match verbatim text")
+        if self.terms_url is not None:
+            _http_url(self.terms_url)
+        return self
+
+
+class ExternalOutcome(StrictModel):
+    key: str
+    label: str
+
+
+class ExternalQuote(StrictModel):
+    outcome_key: str
+    probability: float | None = Field(default=None, ge=0, le=1)
+    price_kind: PriceKind
+    best_bid: float | None = Field(default=None, ge=0, le=1)
+    best_ask: float | None = Field(default=None, ge=0, le=1)
+    volume: float | None = Field(default=None, ge=0)
+    volume_unit: str | None = None
+    volume_24h: float | None = Field(default=None, ge=0)
+    open_interest: float | None = Field(default=None, ge=0)
+    open_interest_unit: str | None = None
+    traders: int | None = Field(default=None, ge=0)
+    forecasters: int | None = Field(default=None, ge=0)
+    upstream_as_of: str | None = None
+    warnings: list[str] = Field(default_factory=list)
+
+
+class ExternalMarket(StrictModel):
+    venue: VenueName
+    external_id: str
+    parent_id: str | None = None
+    title: str
+    url: str | None = None
+    api_url: str
+    status: ExternalStatus
+    close_time: str | None = None
+    market_type: str | None = None
+    money_kind: MoneyKind
+    data_source: str
+    delay_note: str | None = None
+    mirror_hint: bool = False
+    outcomes: list[ExternalOutcome]
+    warnings: list[str] = Field(default_factory=list)
+
+    @field_validator("url", "api_url")
+    @classmethod
+    def http_urls(cls, value: str | None) -> str | None:
+        return None if value is None else _http_url(value)
+
+
+class VenueObservation(StrictModel):
+    market: ExternalMarket
+    rules: ExternalRules | None = None
+    quotes: list[ExternalQuote] = Field(default_factory=list)
+    retrieved_at: str
+
+
+class VenueCandidate(StrictModel):
+    venue: VenueName
+    external_id: str
+    parent_id: str | None = None
+    title: str
+    url: str | None = None
+    status: ExternalStatus
+    close_time: str | None = None
+    market_type: str | None = None
+    money_kind: MoneyKind
+    probability: float | None = Field(default=None, ge=0, le=1)
+    price_kind: PriceKind
+    traders: int | None = Field(default=None, ge=0)
+    open_interest: float | None = Field(default=None, ge=0)
+    mirror_hint: bool = False
+    score: float = Field(default=0, ge=0, le=1)
+
+
+class VenueLink(StrictModel):
+    link_id: int
+    market_id: str
+    outcome_id: str
+    venue: VenueName
+    external_id: str
+    external_outcome: str
+    relation: VenueRelation
+    orientation: Orientation
+    note: str
+    linked_rules_version_id: int | None = None
+    created_at: str
+
+
+class VenueComparison(StrictModel):
+    """One user-confirmed link with the latest cached venue observation beside Polymarket."""
+
+    link: VenueLink
+    market: ExternalMarket | None = None
+    rules: ExternalRules | None = None
+    rules_version_id: int | None = None
+    rules_changed_since_link: bool = False
+    quote: ExternalQuote | None = None
+    effective_probability: float | None = Field(default=None, ge=0, le=1)
+    derivation: Literal["direct", "inverted"]
+    polymarket_probability: float | None = Field(default=None, ge=0, le=1)
+    polymarket_price_kind: PolymarketPriceKind | None = None
+    polymarket_as_of: str | None = None
+    gap_pp: float | None = None
+    retrieved_at: str | None = None
+    warnings: list[str] = Field(default_factory=list)
+
+
+class VenueSummary(StrictModel):
+    link_id: int
+    venue: VenueName
+    relation: VenueRelation
+    title: str | None = None
+    money_kind: MoneyKind | None = None
+    price_kind: PriceKind | None = None
+    effective_probability: float | None = Field(default=None, ge=0, le=1)
+    gap_pp: float | None = None
+    retrieved_at: str | None = None

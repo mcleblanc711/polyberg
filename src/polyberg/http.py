@@ -18,6 +18,23 @@ class HttpReadError(RuntimeError):
     pass
 
 
+class HttpStatusError(HttpReadError):
+    """Non-2xx response. Carries the status and a bounded Retry-After, never the body."""
+
+    def __init__(self, message: str, status: int, retry_after: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+        self.retry_after = retry_after
+
+
+def _retry_after(headers: Any) -> int | None:
+    value = headers.get("Retry-After") if headers is not None else None
+    if isinstance(value, str) and value.strip().isdigit():
+        seconds = int(value.strip())
+        return seconds if seconds <= 3600 else None
+    return None
+
+
 class InvalidJsonResponseError(HttpReadError):
     """HTTP request succeeded but the body is not JSON. Carries the raw text
     for endpoints that legitimately return empty/plain-text bodies."""
@@ -66,7 +83,9 @@ class ReadOnlyHttpClient:
             with self.opener(request, timeout=self.timeout) as response:
                 raw = response.read()
         except HTTPError as exc:
-            raise HttpReadError(f"HTTP {exc.code} while reading {url}") from exc
+            raise HttpStatusError(
+                f"HTTP {exc.code} while reading {url}", exc.code, _retry_after(exc.headers)
+            ) from exc
         except URLError as exc:
             raise HttpReadError(f"Unable to read {url}: {exc.reason}") from exc
         try:

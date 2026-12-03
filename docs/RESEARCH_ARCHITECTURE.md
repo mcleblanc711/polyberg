@@ -7,7 +7,9 @@ The default CLI and desktop workspace use public market data and a new local SQL
 | Component | Role | Permitted inputs |
 | --- | --- | --- |
 | `polyberg.cli` | Default CLI and structured stdin RPC | Validated research requests, explicit database path |
-| `research.public` | Discovery, identifiers, public normalization and prices | Gamma events/markets/search; CLOB public book, midpoint and last-trade endpoints |
+| `research.public` | Discovery, identifiers, public normalization, prices, activity and on-demand depth | Gamma events/markets/search; CLOB public book, midpoint and last-trade endpoints; Data API v2 open interest |
+| `research.history` | Outcome price history | Data API v2 `/v2/prices-history`; CLOB `/prices-history` fallback |
+| `research.venues` | Other-venue search, preview, user-confirmed links and cached comparisons (information only) | Adjacent public `/api/v1/public/markets` (Kalshi); Manifold `/v0/search-markets`, `/v0/market/{id}` |
 | `research.storage` | Python-owned SQLite access and numbered migrations | Validated research records |
 | `research.workspace` | Follow, refresh, research entries, projects, rules and relationships | Research database and public client |
 | `research.packets` | Freeze, render and publish packets | Explicitly allowlisted research records; persisted packet snapshots |
@@ -49,7 +51,15 @@ Displayed prices, best bid, best ask, midpoint, and last trade are independent f
 
 Market `description` is preserved byte-for-byte as a Python string, with a SHA-256 of its UTF-8 representation. Event descriptions remain separate. The collector never invents rules or substitutes event text. Rules and displayed quotes record the actual supplying API URL, including when market data came from an event response. Rules versions include source URLs and established public resolution source/status; retrieval observations retain every successful observation, including unavailable rules. Identical rules versions deduplicate. Changes flag prior annotations for review. Annotation kinds cover conditions, oracle, resolution source, fallback, ambiguity, dispute, measurement period and resolution deadline. Unknowns stay empty. Trading start/end values are explicitly labelled trading dates.
 
+Market activity uses only allowlisted Gamma figures from the payload a refresh already fetches, plus one batched open-interest read. Values that are missing or out of range stay missing. Price history is validated point by point; malformed points are dropped with a warning. The series served is the latest successful retrieval, and its supplying URL is recorded. Book depth is a read-only live view: levels are sorted by price, the top 10 per side are kept, and nothing is stored. The book's market-wide `last_trade_price` is not attributed to an outcome. All viewer data travels in separate models and response keys outside `ResearchPacket`.
+
 Network requests finish before transactional writes. Metadata failure records a failed attempt and preserves the last snapshot and successful retrieval time. Component failures retain historical quotes only for matching outcome assets, with their original retrieval timestamps and explicit warnings. A valid empty book replaces the old book with unavailable best quotes; it does not resurrect old liquidity.
+
+## Other venues
+
+Other venues are read-only context and never a trading or resolution source. Kalshi data comes from Adjacent's free public tier: no key, about a 15-minute delay, and a last-traded price on a 0–100 scale with no bid/ask. The Kalshi adapter takes a swappable source, so Kalshi's own public API can replace Adjacent without changing stored links. Before relying on Adjacent, review its terms of service at https://adjacent.markets/terms; its docs restrict only paid plans (no redistribution or use in a financial product). Kalshi's developer agreement restricts its own API to members' trading. Manifold is public play money.
+
+Matching is deterministic: the copied registry tokenizer plus number overlap and close-date distance. No model is called, and nothing is linked without explicit confirmation. Adapters allowlist fields: Manifold's rich-text `description` object is ignored in favour of `textDescription`; non-http(s) source URLs are dropped; invalid, non-finite or out-of-range numbers stay missing with a warning. Every transport or shape failure becomes a fixed message (status class and a bounded Retry-After at most) and never carries upstream text. Venue reads finish before transactions; a cache hit writes nothing. Venue results travel in separate response keys outside `ResearchPacket`.
 
 ## Dependencies
 
@@ -68,4 +78,4 @@ No server, model-provider SDK, forecasting engine, trading subsystem, or databas
 
 Hermetic tests use invented market data and deny account imports and dotenv loading in a fresh process. They cover URL host/path parsing, child-contract selection, typed condition IDs, arbitrary outcomes, V2 assets, distributions, unsorted/malformed books, failed and partial refreshes, preserved timestamps, rules changes, sourced verification, archive history, project memberships, relationships, migration rollback, strict schemas, deterministic rendering and incomplete exports. Nested account-field injection sentinels are checked against storage, all exports and diagnostics. GUI tests exercise request rejection, fixed subprocess arguments, credential removal, isolated watchers, workspace access and empty startup. CI runs Python tests/lint and GUI tests/typecheck/build.
 
-Evidence verification remains a manual user action supported by references; it does not independently confirm the source claim. Rules depend on public-source availability. SQLite is local, single-user storage. Refresh and model handoffs are manual. Follow-up priorities: richer source capture, scheduled public refresh, and optional quantitative-analysis inputs.
+Evidence verification remains a manual user action supported by references; it does not independently confirm the source claim. Rules depend on public-source availability. SQLite is local, single-user storage. Refresh and model handoffs are manual. Follow-up priorities: richer source capture, scheduled public refresh, optional quantitative-analysis inputs, Metaculus community forecasts, threshold-ladder and date-distribution normalization for other venues, and an opt-in packet section for venue evidence.
