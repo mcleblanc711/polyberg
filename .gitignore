@@ -61,3 +61,6 @@ reports/research/
 
 # Polymarket geoblock check for this machine's IP (`polyberg geo-check`)
 live/geo_status.json
+
+# llmcrossreview artifacts (requests, replies, records)
+.llmcrossreview/
