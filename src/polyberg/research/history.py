@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from polyberg.collectors.polymarket_gamma import GammaCollectorError, fetch_price_history
+from polyberg.collectors.polymarket_gamma import GammaCollectorError, fetch_clob_price_history
 from polyberg.http import HttpReadError, ReadOnlyHttpClient
 from polyberg.research.models import HistorySpan, PricePoint
 from polyberg.research.public import CLOB, DATA, PublicDataError, price
@@ -77,7 +77,7 @@ def fetch_series(
         pass
     fidelity = bucket // 60
     try:
-        rows = fetch_price_history(asset_id, interval=span, fidelity=fidelity, http=clob)
+        rows = fetch_clob_price_history(asset_id, interval=span, fidelity=fidelity, http=clob)
     except (GammaCollectorError, HttpReadError, OSError, TimeoutError) as exc:
         raise PublicDataError("Public price history unavailable") from exc
     points, warnings = _points(rows, resolution=bucket)
