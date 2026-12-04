@@ -273,8 +273,11 @@ _SENTENCE = re.compile(r"(?<=[.”\"])\s+|\n+")
 
 
 def _unread_sentence(rest: str) -> str | None:
-    """The first sentence of ``rest`` that is not known boilerplate, if any."""
-    for sentence in _SENTENCE.split(rest):
+    """The first sentence of ``rest`` that is not known boilerplate, if any.
+
+    Whitespace is collapsed first, so a sentence wrapped across lines still matches.
+    """
+    for sentence in _SENTENCE.split(" ".join(rest.split())):
         sentence = sentence.strip()
         if sentence and _MONTH_DATE.sub("<DATE>", sentence) not in _BOILERPLATE:
             return sentence

@@ -618,6 +618,7 @@ def test_cli_spec_operations(workspace, fake, monkeypatch, capsys, tmp_path):
 def test_derivation_rules_are_pure_functions_of_two_specs():
     """Each named rule only reads its two specs; a direct check of the ceiling arithmetic."""
     base = dict(spec_id=1, market_id="m1", rules_version_id=1, rules_sha256="h", status="verified",
+                question_sha256="q",
                 source="manual", created_at="t", observable_key="portwatch:hormuz:transit_calls",
                 window_start="2026-05-11", window_end="2026-05-17", operator=">=",
                 revision_policy="final_published", vessel_scope=SCOPE, rule_quote="q")  # fmt: skip
@@ -1101,3 +1102,55 @@ def test_r6_paragraph_break_conflict_keeps_the_losing_scenario(workspace, fake):
     assert proposal["spec_id"] is None and "rounding" in proposal["reason"]
     keys = [s["key"] for s in op(workspace, operation="scenarios", market_ids=[a, b])["scenarios"]]
     assert a in keys and len(keys) == 4
+
+
+# --- round 7 review regressions ----------------------------------------------------------
+
+
+def retitle(w: Workspace, fake: FakePublic, mid: str, old: str, new: str) -> None:
+    """A title-only Gamma correction, ingested like a refresh would."""
+    raw = dict(fake.markets[mid])
+    raw["question"] = raw["question"].replace(old, new)
+    add_market(w, fake, raw)
+
+
+def test_r7_a_title_correction_makes_the_spec_stale(workspace, fake):
+    """Round 7: the threshold came from the title, so a new title must withdraw the spec."""
+    total, peak = weekly_pair(workspace, fake)
+    retitle(workspace, fake, peak, "4+", "5+")
+    [entry] = op(workspace, operation="specs", market_ids=[peak])["specs"]
+    assert entry["current"]["effective"] == "stale"
+    assert "title" in entry["current"]["stale_reason"]
+    assert derived(workspace, total)[0].verified_at is None
+    keys = [s["key"] for s in op(workspace, operation="scenarios",
+                                 market_ids=[total, peak])["scenarios"]]  # fmt: skip
+    assert total in keys and len(keys) == 4
+    book(fake, peak, "YES", asks=[(0.50, 1000)])
+    result = op(workspace, operation="hedge", candidates=[peak], fee_rate=0,
+                primary=dict(market=total, side="NO", shares=100, entry_price=0.30),
+                sizing=dict(mode="shares", value=100))  # fmt: skip
+    yes = next(c for c in result["candidates"] if c["side"] == "YES")
+    assert yes["kind"] != "guaranteed_arbitrage" and yes["min_pnl"] == pytest.approx(-80)
+
+
+def test_r7_a_retitled_spec_needs_a_fresh_proposal(workspace, fake):
+    total, peak = weekly_pair(workspace, fake)
+    retitle(workspace, fake, peak, "4+", "5+")
+    with pytest.raises(ValueError, match="title changed"):
+        op(workspace, operation="spec_verify", spec_id=measurement.current(workspace, peak).spec_id)
+    proposal = op(workspace, operation="spec_propose", market=peak)["proposals"][0]
+    assert proposal["spec_id"] and measurement.current(workspace, peak).threshold == 5
+    op(workspace, operation="spec_verify", spec_id=proposal["spec_id"])
+    # >= 22 over 7 days only guarantees a day of 4, so >= 5 is not implied.
+    assert all(d.verified_at is None for d in derived(workspace, total))
+
+
+def test_r7_wrapped_boilerplate_still_reads():
+    """Non-blocking: whitespace wrapping inside a known sentence changes nothing."""
+    raw = RULES["950142"]
+    sentence = "Revisions to previously published data points made within this market’s timeframe"
+    assert sentence in raw["description"]
+    wrapped = raw["description"].replace(sentence, sentence.replace(" made ", "\nmade "))
+    before = parse(raw["question"], raw["description"], raw["startDate"]).fields
+    after = parse(raw["question"], wrapped, raw["startDate"]).fields
+    assert after == before

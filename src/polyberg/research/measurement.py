@@ -13,6 +13,7 @@ account, and no spec is part of research packet v1.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from datetime import date
 from typing import Literal
@@ -81,14 +82,23 @@ class Spec(SpecFields):
     market_id: str
     rules_version_id: int
     rules_sha256: str
+    question_sha256: str  # the market question the spec was written against
     status: SpecStatus
     source: str
     created_at: str
 
 
 class SpecView(Spec):
-    stale: bool  # the market's rules changed since this spec was written
+    stale: bool  # the market's rules text or question changed since this spec was written
+    stale_reason: str | None
     effective: Literal["proposed", "verified", "rejected", "stale"]
+
+
+def question_hash(workspace: Workspace, market_id: str) -> str:
+    question = Identification.model_validate_json(
+        workspace.require(market_id)["identification"]
+    ).question
+    return hashlib.sha256(question.encode()).hexdigest()
 
 
 def current_rules(workspace: Workspace, market_id: str) -> tuple[int, RulesInput] | None:
@@ -112,9 +122,15 @@ def _spec(row: dict) -> Spec:
 
 def view(workspace: Workspace, spec: Spec) -> SpecView:
     rules = current_rules(workspace, spec.market_id)
-    stale = rules is None or rules[1].text_sha256 != spec.rules_sha256
+    reasons = []
+    if rules is None or rules[1].text_sha256 != spec.rules_sha256:
+        reasons.append("the rules text changed")
+    if question_hash(workspace, spec.market_id) != spec.question_sha256:
+        reasons.append("the market's title changed")
+    stale = bool(reasons)
     effective = "stale" if stale and spec.status != "rejected" else spec.status
-    return SpecView(**spec.model_dump(), stale=stale, effective=effective)
+    return SpecView(**spec.model_dump(), stale=stale, effective=effective,
+                    stale_reason=" and ".join(reasons) or None)  # fmt: skip
 
 
 def history(workspace: Workspace, market_id: str) -> list[Spec]:
@@ -160,12 +176,13 @@ def _insert(
     values = fields.model_dump()
     spec_id = workspace.db.execute(
         f"INSERT INTO measurement_specs({_COLUMNS},market_id,rules_version_id,rules_sha256,"
-        "status,source,created_at) VALUES (" + ",".join("?" * 20) + ")",
+        "question_sha256,status,source,created_at) VALUES (" + ",".join("?" * 21) + ")",
         (
             *(values[c] for c in _COLUMNS.split(",")),
             market_id,
             version_id,
             text.text_sha256,
+            question_hash(workspace, market_id),
             status,
             source,
             utcnow(),
@@ -264,6 +281,11 @@ def review(workspace: Workspace, spec_id: int, verified: bool) -> tuple[int, dic
         latest = current(workspace, spec.market_id)
         if latest is None or latest.spec_id != spec_id:
             raise ValueError(f"Spec {spec_id} is not the market's current spec")
+        if verified and question_hash(workspace, spec.market_id) != spec.question_sha256:
+            raise ValueError(
+                "The market's title changed since this spec was written, and its threshold may "
+                "come from the title; propose or set the spec again"
+            )
         rules = current_rules(workspace, spec.market_id)
         if rules is None or spec.rule_quote not in rules[1].text:
             if verified:
