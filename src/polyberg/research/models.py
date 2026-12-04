@@ -45,6 +45,23 @@ SYMMETRIC = {
     "alternative_deadline",
     "same_measurement",
 }
+# Each relationship kind has a fixed class (docs/RESEARCH_ARCHITECTURE.md). Only a verified
+# deterministic relationship between Yes/No markets becomes a scenario constraint.
+RelationshipClass = Literal["deterministic", "probabilistic", "hypothesis", "context"]
+RELATIONSHIP_CLASSES: dict[str, RelationshipClass] = {
+    "mutually_exclusive": "deterministic",
+    "exhaustive": "deterministic",
+    "implication": "deterministic",
+    "correlated": "probabilistic",
+    "same_measurement": "probabilistic",
+    "overlapping": "probabilistic",
+    "complementary": "probabilistic",
+    "causal": "hypothesis",
+    "prerequisite": "hypothesis",
+    "related": "context",
+    "same_topic": "context",
+    "alternative_deadline": "context",
+}
 AnnotationKind = Literal[
     "conditions",
     "oracle",
@@ -214,6 +231,14 @@ class Relationship(StrictModel):
     created_at: str
 
 
+class RelationshipDetail(Relationship):
+    """A relationship as research responses show it. Never part of research packet v1."""
+
+    verified_at: str | None = None
+    relationship_class: RelationshipClass
+    role: Literal["constraint", "context"]
+
+
 class ResearchMarket(StrictModel):
     identification: Identification
     status: Status
@@ -288,10 +313,20 @@ class CollectedMarket(StrictModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+class EventFlags(StrictModel):
+    """Gamma's negRisk / negRiskAugmented for a fully retrieved event; None when not reported."""
+
+    event_id: str
+    neg_risk: bool | None = None
+    neg_risk_augmented: bool | None = None
+
+
 class Discovery(StrictModel):
     events: list[Event] = Field(default_factory=list)
     markets: list[CollectedMarket] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+    # Stored as events-table columns, never inside the Event JSON that packet v1 renders.
+    event_flags: list[EventFlags] = Field(default_factory=list)
 
 
 # Viewer models below are returned beside, never inside, the research packet contract.
@@ -350,6 +385,22 @@ class OutcomeBook(StrictModel):
 class MarketBook(StrictModel):
     market_id: str
     outcomes: list[OutcomeBook]
+
+
+class FeeSchedule(StrictModel):
+    """A market's taker fee as Gamma reports it (docs.polymarket.com/trading/fees).
+
+    fee = shares × rate × (p × (1 − p)) ** exponent, in USDC, charged to takers only.
+    """
+
+    market_id: str
+    fees_enabled: bool | None = None
+    rate: float | None = Field(default=None, ge=0, le=1)
+    exponent: float | None = Field(default=None, ge=0)
+    taker_only: bool | None = None
+    source_url: str
+    retrieved_at: str
+    warnings: list[str] = Field(default_factory=list)
 
 
 # Other venues. Information only: Polymarket remains the sole trading venue. These models

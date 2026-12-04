@@ -757,7 +757,7 @@ def test_version_two_database_upgrades_to_three_and_reopens_without_writes(tmp_p
         patch.setattr(storage, "MIGRATIONS", storage.MIGRATIONS[:2])
         Store(path).close()
     with Store(path) as store:
-        assert store.db.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert store.db.execute("PRAGMA user_version").fetchone()[0] == storage.MIGRATIONS[-1][0]
         names = {r["name"] for r in store.all("SELECT name FROM sqlite_master WHERE type='table'")}
         assert {"venue_links", "venue_observations", "venue_rules_versions"} <= names
     before = path.stat().st_mtime_ns

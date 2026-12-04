@@ -71,6 +71,10 @@ def build_parser() -> argparse.ArgumentParser:
         "venue-link",
         "venue-unlink",
         "venues",
+        "relationship-verify",
+        "relationship-unverify",
+        "scenarios",
+        "hedge",
         "rpc",
     ]:
         p = sub.add_parser(op)
@@ -150,6 +154,34 @@ def build_parser() -> argparse.ArgumentParser:
         if op == "relate":
             p.add_argument("--kind", required=True)
             p.add_argument("--source-url")
+        if op in {"relationship-verify", "relationship-unverify"}:
+            p.add_argument("relationship_id", type=int)
+        if op == "scenarios":
+            p.add_argument("market_ids", nargs="+")
+            p.add_argument(
+                "--leg",
+                dest="legs",
+                action="append",
+                default=[],
+                metavar="MARKET:SIDE:SHARES:PRICE",
+            )
+        if op == "hedge":
+            p.add_argument("market", help="Primary market (hypothetical position)")
+            p.add_argument("--side", choices=["YES", "NO"], required=True)
+            p.add_argument("--shares", type=float, required=True)
+            p.add_argument("--entry-price", type=float, required=True)
+            p.add_argument("--candidate", dest="candidates", action="append")
+            p.add_argument(
+                "--sizing",
+                choices=["shares", "budget", "max_loss_in_target", "min_retained_profit"],
+                required=True,
+            )
+            p.add_argument("--size", type=float, required=True, help="The sizing mode's value")
+            p.add_argument("--fee-rate", type=float, help="Override the market's taker fee rate")
+            p.add_argument(
+                "--probability", action="append", default=[], metavar="SCENARIO_KEY=P"
+            )
+            p.add_argument("--reduce-fraction", type=float, default=0.5)
     projects = sub.add_parser("projects")
     _db(projects)
     project_sub = projects.add_subparsers(dest="project_operation", required=True)
@@ -172,6 +204,26 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("packet_id")
         p.add_argument("--output-dir", type=Path)
     return parser
+
+
+def _leg(spec: str) -> dict:
+    parts = spec.split(":")
+    if len(parts) != 4:
+        raise ValueError(f"Leg {spec!r} must be MARKET:SIDE:SHARES:PRICE")
+    market, side, shares, price = parts
+    try:
+        return {"market": market, "side": side.upper(), "shares": float(shares),
+                "price": float(price)}  # fmt: skip
+    except ValueError:
+        raise ValueError(f"Leg {spec!r} has a non-numeric share count or price") from None
+
+
+def _probability(spec: str) -> tuple[str, float]:
+    key, _, value = spec.partition("=")
+    try:
+        return key, float(value)
+    except ValueError:
+        raise ValueError(f"Probability {spec!r} must be SCENARIO_KEY=P") from None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -198,6 +250,18 @@ def main(argv: list[str] | None = None) -> int:
             if args.get("operation") == "projects":
                 action = args.pop("project_operation")
                 args["operation"] = "projects" if action == "list" else f"project_{action}"
+            if args.get("operation") == "scenarios":
+                args["legs"] = [_leg(spec) for spec in args["legs"]]
+            if args.get("operation") == "hedge":
+                args["primary"] = {
+                    "market": args.pop("market"),
+                    "side": args.pop("side"),
+                    "shares": args.pop("shares"),
+                    "entry_price": args.pop("entry_price"),
+                }
+                args["sizing"] = {"mode": args.pop("sizing"), "value": args.pop("size")}
+                given = args.pop("probability")
+                args["scenario_probabilities"] = dict(_probability(p) for p in given) or None
             if args.get("operation") == "note":
                 published, observed = args.pop("published_at"), args.pop("observed_at")
                 args["sources"] = [

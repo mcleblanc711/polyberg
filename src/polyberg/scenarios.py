@@ -258,7 +258,8 @@ def payoff_matrix(
     resolves NO). Cost is ``price × shares × (1 + fee_rate)``. Values are not
     rounded here; presentation layers round.
     """
-    if not (fee_rate >= 0):
+    # A Decimal NaN raises InvalidOperation on comparison; report it like any other bad fee.
+    if (isinstance(fee_rate, Decimal) and fee_rate.is_nan()) or not (fee_rate >= 0):
         raise ScenarioError("fee_rate must be ≥ 0")
     legs = tuple(legs)
     rows = []
