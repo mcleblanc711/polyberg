@@ -294,6 +294,7 @@ export function validateSpecFields(value: unknown): SpecFields {
   if (s.window_start != null && (s.window_start as string) > (s.window_end as string)) throw new Error('Invalid measurement window')
   if (s.rolling_days != null && (!Number.isSafeInteger(s.rolling_days) || (s.rolling_days as number) < 1 || (s.rolling_days as number) > 366)) throw new Error('Invalid rolling days')
   if (['ROLLING_MEAN_ON', 'MAX_ROLLING_MEAN'].includes(s.aggregation as string) !== (s.rolling_days != null)) throw new Error('Invalid rolling days')
+  if (s.aggregation === 'ROLLING_MEAN_ON' && s.window_start !== s.window_end) throw new Error('Invalid measurement window')
   for (const key of ['threshold', 'band_low', 'band_high']) if (s[key] != null && !finite(s[key], 0, 1e12)) throw new Error('Invalid measurement threshold')
   if (s.operator === 'between' ? s.band_low == null || s.band_high == null || s.threshold != null || (s.band_low as number) > (s.band_high as number) : s.threshold == null || s.band_low != null || s.band_high != null) throw new Error('Invalid measurement condition')
   if (!text(s.vessel_scope, 500) || !text(s.rule_quote, 5000) || (s.rounding != null && !text(s.rounding, 100)) || (s.note != null && (typeof s.note !== 'string' || s.note.length > 2000))) throw new Error('Invalid measurement spec text')

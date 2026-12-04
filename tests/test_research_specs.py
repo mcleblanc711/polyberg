@@ -1030,3 +1030,34 @@ def test_r4_every_real_fixture_reads_completely():
     for fixture in EXPECTED:
         raw = RULES[fixture]
         assert parse(raw["question"], raw["description"], raw["startDate"]).fields, fixture
+
+
+# --- round 5 review regressions ----------------------------------------------------------
+
+
+def _override() -> str:
+    return " Where " + RULES["950133"]["description"].rsplit(" Where ", 1)[1]
+
+
+def test_r5_conflicting_rounding_clauses_decline():
+    """Round 5: chart settlement plus an 'unrounded value will be used' override."""
+    raw = RULES["950131"]
+    proposal = parse(raw["question"], raw["description"] + _override(), raw["startDate"])
+    assert proposal.fields is None and "rounding" in proposal.reason
+
+
+def test_r5_conflicting_rounding_keeps_the_losing_scenario(workspace, fake):
+    a, b = "960011", "960012"
+    market(workspace, fake, a, "950131")
+    market(workspace, fake, b, "950131", description=RULES["950131"]["description"] + _override())
+    propose_and_verify(workspace, a)
+    proposal = op(workspace, operation="spec_propose", market=b)["proposals"][0]
+    assert proposal["spec_id"] is None and "rounding" in proposal["reason"]
+    keys = [s["key"] for s in op(workspace, operation="scenarios", market_ids=[a, b])["scenarios"]]
+    assert a in keys and len(keys) == 4  # A YES / B NO stays possible
+    book(fake, b, "YES", asks=[(0.50, 1000)])
+    result = op(workspace, operation="hedge", candidates=[b], fee_rate=0,
+                primary=dict(market=a, side="NO", shares=100, entry_price=0.30),
+                sizing=dict(mode="shares", value=100))  # fmt: skip
+    yes = next(c for c in result["candidates"] if c["side"] == "YES")
+    assert yes["kind"] != "guaranteed_arbitrage" and yes["min_pnl"] == pytest.approx(-80)
