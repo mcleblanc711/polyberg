@@ -186,7 +186,10 @@ def _side_book(book: MarketBook, workspace: Workspace, side: str) -> tuple[list,
     outcome = pair[0] if side == "YES" else pair[1]
     for ob in book.outcomes:
         if ob.outcome_id == outcome.outcome_id:
-            return ob.asks, ob.bids, [f"{book.market_id} {side}: {w}" for w in ob.warnings]
+            # "Incomplete order book" means one side is empty; the explorer says so itself for
+            # the side it needs ("No visible asks", "No visible bids"), so it is not repeated.
+            notes = [w for w in ob.warnings if w != "Incomplete order book"]
+            return ob.asks, ob.bids, [f"{book.market_id} {side}: {w}" for w in notes]
     return [], [], [f"{book.market_id} {side}: order book unavailable"]
 
 
