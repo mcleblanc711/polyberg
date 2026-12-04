@@ -63,6 +63,9 @@ class ConstraintSet:
     excluded: list[ExcludedMarket]
     labels: dict[str, str]
     warnings: list[str] = field(default_factory=list)
+    # Markets with a verified link the MAX_LINKED limit left unfollowed. A scenario space that
+    # reaches one of them may list scenarios that link rules out.
+    cut: set[str] = field(default_factory=set)
 
 
 def build_constraints(workspace: Workspace, market_ids: Iterable[str]) -> ConstraintSet:
@@ -115,6 +118,7 @@ def build_constraints(workspace: Workspace, market_ids: Iterable[str]) -> Constr
                 if other in reachable:
                     continue
                 if len(linked) >= MAX_LINKED:
+                    result.cut.add(market_id)
                     warning = (
                         f"More than {MAX_LINKED} markets are linked by verified constraints; "
                         "constraints through further markets are not applied"
@@ -281,6 +285,7 @@ class ScenarioSpace:
     # False when the cap forced a fallback: the list may then include impossible scenarios,
     # so nothing that weighs scenarios (probabilities) may be computed over it.
     complete: bool = True
+    incomplete_reason: str | None = None
 
 
 def scenario_key(scenario: Scenario, order: Sequence[str]) -> str:
@@ -315,7 +320,18 @@ def scenario_space(
             changed = True
     order = keep + [c for c in constraint_set.contracts if c in component and c not in keep]
     warnings: list[str] = []
-    complete = True
+    complete, reason = True, None
+    if component & constraint_set.cut:
+        complete = False
+        reason = (
+            f"the linked-market limit ({MAX_LINKED}) left verified links unfollowed, so "
+            "feasibility is unresolved"
+        )
+        warnings.append(
+            f"The linked-market limit ({MAX_LINKED}) left verified links of "
+            f"{len(component & constraint_set.cut)} of these markets unfollowed; some listed "
+            "scenarios may be impossible"
+        )
     try:
         full = enumerate_scenarios(*_collapse(order, used, keep), cap=cap)
     except ScenarioError:
@@ -329,6 +345,7 @@ def scenario_space(
         )
         used = local
         complete = False
+        reason = reason or ("the enumeration cap forced a fallback, so feasibility is unresolved")
     labels = constraint_set.labels
     seen: dict[frozenset[str], Scenario] = {}
     for scenario in full:
@@ -345,4 +362,4 @@ def scenario_space(
             f"No verified constraint links these contracts; all {free} combinations are "
             "treated as possible"
         )
-    return ScenarioSpace(ordered, used, warnings, complete)
+    return ScenarioSpace(ordered, used, warnings, complete, reason)
