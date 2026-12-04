@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 
 from polyberg.models import MarketRegistry, Portfolio
 from polyberg.scenarios import (
+    DEFAULT_CAP,
     Constraint,
     Leg,
     Scenario,
@@ -148,7 +149,15 @@ def compute_group(
             Leg(leg.market_id, leg.side, leg.shares, leg.price, leg.source, leg.label)
             for leg in legs
         ]
-        feasible_sets = {s.yes for s in enumerate_scenarios(ids, constraints)}
+        # The legacy calculator had no cap and its groups grow linearly (n winners give
+        # n + 1 candidates), so size the cap to the group; direct engine callers keep
+        # the default.
+        feasible_sets = {
+            s.yes
+            for s in enumerate_scenarios(
+                ids, constraints, cap=max(DEFAULT_CAP, len(ids) + 1)
+            )
+        }
     except ScenarioError as exc:
         raise HedgeError(f"group {group_id}: {exc}") from exc
     if len(ids) < 2 and not residual_feasible:
@@ -290,7 +299,9 @@ def build_hedge_groups(
         first_label: dict[str, str] = {}
         for leg in legs:
             first_label.setdefault(leg.market_id, leg.label)
-        winners = sorted(first_label.items(), key=lambda t: (t[1], t[0]))
+        # Legacy order: a set of (id, label) pairs sorted by label alone. Equal labels
+        # keep the set's iteration order, which the pinned output depends on.
+        winners = sorted(set(first_label.items()), key=lambda t: t[1])
 
         if gk == "custom":
             groups.append(
