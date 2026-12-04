@@ -7,7 +7,7 @@ const STATUS_TEXT: Record<MeasurementSpec['effective'], string> = {
   proposed: 'Proposed: not used until you verify it',
   verified: 'Verified: derives implications with matching specs',
   rejected: 'Rejected',
-  stale: 'Stale: the rules changed since this spec was written; it does not count as verified'
+  stale: 'Stale: the rules or title changed since this spec was written; it does not count as verified'
 }
 
 const MEANS: string[] = ['MEAN', 'ROLLING_MEAN_ON', 'MAX_ROLLING_MEAN']
@@ -28,7 +28,7 @@ export function SpecCard({entry, busy, onReview}: {entry: SpecEntry; busy?: bool
   if (!spec) return <div className="research-card"><h3>Measurement spec</h3><p className="muted">No measurement spec. Propose one from the rules, or enter it by hand.</p></div>
   return <div className="research-card spec-card">
     <div className="research-row"><h3>Measurement spec #{spec.spec_id}</h3><span className={`badge spec-${spec.effective}`}>{spec.effective}</span></div>
-    <p>{STATUS_TEXT[spec.effective]}</p>
+    <p>{STATUS_TEXT[spec.effective]}</p>{spec.stale_reason && <p className="warning">Stale because {spec.stale_reason}.</p>}
     <p><strong>{describeSpec(spec)}</strong></p>
     <dl>
       <dt>Rounding</dt><dd>{spec.rounding || (MEANS.includes(spec.aggregation) ? 'Unknown (mean derivations refuse)' : 'None stated')}</dd>
