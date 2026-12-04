@@ -14,6 +14,7 @@ account, and no spec is part of research packet v1.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from datetime import date
 from typing import Literal
@@ -82,23 +83,26 @@ class Spec(SpecFields):
     market_id: str
     rules_version_id: int
     rules_sha256: str
-    question_sha256: str  # the market question the spec was written against
+    identity_sha256: str  # the market question and trading start the spec was written against
     status: SpecStatus
     source: str
     created_at: str
 
 
 class SpecView(Spec):
-    stale: bool  # the market's rules text or question changed since this spec was written
+    stale: bool  # the rules text, question or trading start changed since this spec was written
     stale_reason: str | None
+    identity_stale: bool  # the question or trading start changed: re-verifying cannot rebind it
     effective: Literal["proposed", "verified", "rejected", "stale"]
 
 
-def question_hash(workspace: Workspace, market_id: str) -> str:
-    question = Identification.model_validate_json(
-        workspace.require(market_id)["identification"]
-    ).question
-    return hashlib.sha256(question.encode()).hexdigest()
+def identity_hash(workspace: Workspace, market_id: str) -> str:
+    """Hash of the market metadata a spec is read from besides its rules text: the question
+    (thresholds, dates and subject come from the title) and the trading start (windows that
+    run from market creation start there)."""
+    identity = Identification.model_validate_json(workspace.require(market_id)["identification"])
+    key = json.dumps([identity.question, identity.trading_start])
+    return hashlib.sha256(key.encode()).hexdigest()
 
 
 def current_rules(workspace: Workspace, market_id: str) -> tuple[int, RulesInput] | None:
@@ -125,12 +129,14 @@ def view(workspace: Workspace, spec: Spec) -> SpecView:
     reasons = []
     if rules is None or rules[1].text_sha256 != spec.rules_sha256:
         reasons.append("the rules text changed")
-    if question_hash(workspace, spec.market_id) != spec.question_sha256:
-        reasons.append("the market's title changed")
+    identity_stale = identity_hash(workspace, spec.market_id) != spec.identity_sha256
+    if identity_stale:
+        reasons.append("the market's title or trading start changed")
     stale = bool(reasons)
     effective = "stale" if stale and spec.status != "rejected" else spec.status
     return SpecView(**spec.model_dump(), stale=stale, effective=effective,
-                    stale_reason=" and ".join(reasons) or None)  # fmt: skip
+                    stale_reason=" and ".join(reasons) or None,
+                    identity_stale=identity_stale)  # fmt: skip
 
 
 def history(workspace: Workspace, market_id: str) -> list[Spec]:
@@ -176,13 +182,13 @@ def _insert(
     values = fields.model_dump()
     spec_id = workspace.db.execute(
         f"INSERT INTO measurement_specs({_COLUMNS},market_id,rules_version_id,rules_sha256,"
-        "question_sha256,status,source,created_at) VALUES (" + ",".join("?" * 21) + ")",
+        "identity_sha256,status,source,created_at) VALUES (" + ",".join("?" * 21) + ")",
         (
             *(values[c] for c in _COLUMNS.split(",")),
             market_id,
             version_id,
             text.text_sha256,
-            question_hash(workspace, market_id),
+            identity_hash(workspace, market_id),
             status,
             source,
             utcnow(),
@@ -242,6 +248,7 @@ def _propose_one(workspace: Workspace, market_id: str) -> dict:
         and existing.source == proposal.source
         and existing.rules_version_id == rules[0]
         and _fields(existing) == proposal.fields
+        and existing.identity_sha256 == identity_hash(workspace, market_id)
     ):
         return {**result, "spec_id": existing.spec_id}  # the same reading again: keep it
     kept = existing is not None and existing.status == "verified"
@@ -281,10 +288,10 @@ def review(workspace: Workspace, spec_id: int, verified: bool) -> tuple[int, dic
         latest = current(workspace, spec.market_id)
         if latest is None or latest.spec_id != spec_id:
             raise ValueError(f"Spec {spec_id} is not the market's current spec")
-        if verified and question_hash(workspace, spec.market_id) != spec.question_sha256:
+        if verified and identity_hash(workspace, spec.market_id) != spec.identity_sha256:
             raise ValueError(
-                "The market's title changed since this spec was written, and its threshold may "
-                "come from the title; propose or set the spec again"
+                "The market's title or trading start changed since this spec was written, and "
+                "its threshold or window may come from them; propose or set the spec again"
             )
         rules = current_rules(workspace, spec.market_id)
         if rules is None or spec.rule_quote not in rules[1].text:

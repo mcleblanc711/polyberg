@@ -12,8 +12,8 @@ const spec = (overrides: Partial<MeasurementSpec> = {}): MeasurementSpec => ({
   band_low: null, band_high: null, rounding: null, revision_policy: 'final_published',
   vessel_scope: 'container, dry bulk, roll-on/roll-off, general cargo, tanker',
   rule_quote: 'This market will resolve to “Yes” if the total number of transit calls through the Bab el-Mandeb Strait …',
-  note: null, rules_version_id: 2, rules_sha256: 'abc', question_sha256: 'def', status: 'proposed', source: 'parser:portwatch',
-  created_at: '2026-12-04T12:00:00+00:00', stale: false, stale_reason: null, effective: 'proposed', ...overrides
+  note: null, rules_version_id: 2, rules_sha256: 'abc', identity_sha256: 'def', status: 'proposed', source: 'parser:portwatch',
+  created_at: '2026-12-04T12:00:00+00:00', stale: false, stale_reason: null, identity_stale: false, effective: 'proposed', ...overrides
 })
 const entry = (current: MeasurementSpec | null, extra: Partial<SpecEntry> = {}): SpecEntry => ({
   market_id: '960011', current, history: current ? [current] : [], siblings: [], derivations: [], ...extra
@@ -32,9 +32,13 @@ describe('measurement spec card', () => {
     expect(html).not.toContain('mean derivations refuse')
   })
   it('flags a stale spec and offers re-verification against the current rules', () => {
-    const html = text(React.createElement(SpecCard, {entry: entry(spec({status: 'verified', stale: true, stale_reason: "the market's title changed", effective: 'stale'})), onReview: () => undefined}))
+    const html = text(React.createElement(SpecCard, {entry: entry(spec({status: 'verified', stale: true, stale_reason: 'the rules text changed', effective: 'stale'})), onReview: () => undefined}))
     expect(html).toContain('spec-stale')
-    expect(html).toContain('Stale because the market&#x27;s title changed.')
+    expect(html).toContain('Stale because the rules text changed.')
+    expect(html).toContain('Re-verify against current rules')
+    const moved = text(React.createElement(SpecCard, {entry: entry(spec({status: 'verified', stale: true, identity_stale: true, stale_reason: "the market's title changed", effective: 'stale'})), onReview: () => undefined}))
+    expect(moved).not.toContain('Re-verify against current rules')
+    expect(moved).toContain('Propose the spec again or edit it')
     expect(html).toContain('does not count as verified')
     expect(html).toContain('Re-verify against current rules')
   })

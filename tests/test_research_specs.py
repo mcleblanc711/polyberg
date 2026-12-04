@@ -618,7 +618,7 @@ def test_cli_spec_operations(workspace, fake, monkeypatch, capsys, tmp_path):
 def test_derivation_rules_are_pure_functions_of_two_specs():
     """Each named rule only reads its two specs; a direct check of the ceiling arithmetic."""
     base = dict(spec_id=1, market_id="m1", rules_version_id=1, rules_sha256="h", status="verified",
-                question_sha256="q",
+                identity_sha256="q",
                 source="manual", created_at="t", observable_key="portwatch:hormuz:transit_calls",
                 window_start="2026-05-11", window_end="2026-05-17", operator=">=",
                 revision_policy="final_published", vessel_scope=SCOPE, rule_quote="q")  # fmt: skip
@@ -1120,7 +1120,7 @@ def test_r7_a_title_correction_makes_the_spec_stale(workspace, fake):
     retitle(workspace, fake, peak, "4+", "5+")
     [entry] = op(workspace, operation="specs", market_ids=[peak])["specs"]
     assert entry["current"]["effective"] == "stale"
-    assert "title" in entry["current"]["stale_reason"]
+    assert "title" in entry["current"]["stale_reason"] and entry["current"]["identity_stale"]
     assert derived(workspace, total)[0].verified_at is None
     keys = [s["key"] for s in op(workspace, operation="scenarios",
                                  market_ids=[total, peak])["scenarios"]]  # fmt: skip
@@ -1136,7 +1136,7 @@ def test_r7_a_title_correction_makes_the_spec_stale(workspace, fake):
 def test_r7_a_retitled_spec_needs_a_fresh_proposal(workspace, fake):
     total, peak = weekly_pair(workspace, fake)
     retitle(workspace, fake, peak, "4+", "5+")
-    with pytest.raises(ValueError, match="title changed"):
+    with pytest.raises(ValueError, match="title or trading start changed"):
         op(workspace, operation="spec_verify", spec_id=measurement.current(workspace, peak).spec_id)
     proposal = op(workspace, operation="spec_propose", market=peak)["proposals"][0]
     assert proposal["spec_id"] and measurement.current(workspace, peak).threshold == 5
@@ -1154,3 +1154,56 @@ def test_r7_wrapped_boilerplate_still_reads():
     before = parse(raw["question"], raw["description"], raw["startDate"]).fields
     after = parse(raw["question"], wrapped, raw["startDate"]).fields
     assert after == before
+
+
+# --- round 8 review regressions ----------------------------------------------------------
+
+
+def restart(w: Workspace, fake: FakePublic, mid: str, start: str) -> None:
+    """A trading-start-only Gamma correction, ingested like a refresh would."""
+    add_market(w, fake, {**fake.markets[mid], "startDate": start})
+
+
+def containment_pair(w: Workspace, fake: FakePublic) -> tuple[str, str]:
+    a, b = "960021", "960022"
+    market(w, fake, a, "950141", question=REACH_60 + "January 31?",
+           startDate="2026-12-10T00:00:00Z")  # fmt: skip
+    market(w, fake, b, "950141", question=REACH_60 + "January 31?",
+           startDate="2026-11-25T00:00:00Z")  # fmt: skip
+    propose_and_verify(w, a)
+    propose_and_verify(w, b)
+    assert derived(w, a)[0].verified_at is not None  # a's later window implies b's
+    return a, b
+
+
+def test_r8_a_trading_start_correction_makes_the_spec_stale(workspace, fake):
+    """Round 8: the window starts at trading start, so a new start withdraws the spec."""
+    a, b = containment_pair(workspace, fake)
+    restart(workspace, fake, b, "2026-12-20T00:00:00Z")
+    current = op(workspace, operation="specs", market_ids=[b])["specs"][0]["current"]
+    assert current["effective"] == "stale" and "trading start" in current["stale_reason"]
+    assert current["identity_stale"]
+    assert derived(workspace, a)[0].verified_at is None
+    keys = [s["key"] for s in op(workspace, operation="scenarios", market_ids=[a, b])["scenarios"]]
+    assert a in keys and len(keys) == 4
+    book(fake, b, "YES", asks=[(0.50, 1000)])
+    result = op(workspace, operation="hedge", candidates=[b], fee_rate=0,
+                primary=dict(market=a, side="NO", shares=100, entry_price=0.30),
+                sizing=dict(mode="shares", value=100))  # fmt: skip
+    yes = next(c for c in result["candidates"] if c["side"] == "YES")
+    assert yes["kind"] != "guaranteed_arbitrage" and yes["min_pnl"] == pytest.approx(-80)
+    with pytest.raises(ValueError, match="trading start"):
+        op(workspace, operation="spec_verify", spec_id=current["spec_id"])
+
+
+def test_r8_propose_refreshes_a_stale_spec_with_identical_fields(workspace, fake):
+    """Non-blocking: a title edit that changes no parsed field still gets a fresh row."""
+    mid = "960031"
+    market(workspace, fake, mid, "950142")
+    old = propose_and_verify(workspace, mid)
+    add_market(workspace, fake, {**fake.markets[mid],
+                                 "question": fake.markets[mid]["question"] + " "})  # fmt: skip
+    proposal = op(workspace, operation="spec_propose", market=mid)["proposals"][0]
+    assert proposal["spec_id"] not in (None, old)
+    op(workspace, operation="spec_verify", spec_id=proposal["spec_id"])
+    assert measurement.view(workspace, measurement.current(workspace, mid)).effective == "verified"

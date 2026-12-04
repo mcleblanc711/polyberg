@@ -7,7 +7,7 @@ const STATUS_TEXT: Record<MeasurementSpec['effective'], string> = {
   proposed: 'Proposed: not used until you verify it',
   verified: 'Verified: derives implications with matching specs',
   rejected: 'Rejected',
-  stale: 'Stale: the rules or title changed since this spec was written; it does not count as verified'
+  stale: 'Stale: the rules, title or trading start changed since this spec was written; it does not count as verified'
 }
 
 const MEANS: string[] = ['MEAN', 'ROLLING_MEAN_ON', 'MAX_ROLLING_MEAN']
@@ -39,7 +39,8 @@ export function SpecCard({entry, busy, onReview}: {entry: SpecEntry; busy?: bool
     <blockquote className="verbatim spec-quote">{spec.rule_quote}</blockquote>
     {spec.note && <small>{spec.note}</small>}
     {onReview && spec.effective !== 'rejected' && <div className="research-row">
-      {spec.effective !== 'verified' && <button disabled={busy} onClick={() => onReview(spec.spec_id, true)}>{spec.stale ? 'Re-verify against current rules' : 'Verify spec'}</button>}
+      {spec.identity_stale && <p className="hint">Propose the spec again or edit it: re-verifying cannot carry it over.</p>}
+      {spec.effective !== 'verified' && !spec.identity_stale && <button disabled={busy} onClick={() => onReview(spec.spec_id, true)}>{spec.stale ? 'Re-verify against current rules' : 'Verify spec'}</button>}
       <button disabled={busy} onClick={() => onReview(spec.spec_id, false)}>Reject spec</button>
     </div>}
     {entry.derivations.length > 0 && <><h4>Derivations</h4><ul className="spec-derivations">{entry.derivations.map(d => <li key={`${d.from_spec}:${d.to_spec}`}>
