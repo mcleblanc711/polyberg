@@ -296,7 +296,9 @@ def test_non_yes_no_markets_are_excluded_with_a_reason(workspace, fake):
     workspace.set_relationship_verified(rid, True)
     result = build_constraints(workspace, [THIRD, "910005"])
     assert [(e.market_id, e.reason) for e in result.excluded] == [("910005", "not a Yes/No market")]
-    assert result.constraints == []
+    # 910005 never constrains; THIRD's verified link to SECOND is followed (a chain).
+    assert all("910005" not in c.members for c in result.constraints)
+    assert result.contracts == [THIRD, SECOND]
     assert "Yes/No" in result.context[0].reason
 
 
@@ -646,3 +648,200 @@ def test_gui_fixture_matches_the_engine(workspace, fake):
 
     with open(path, encoding="utf-8") as handle:
         assert scrub(handle.read()) == scrub(json.dumps(analysis.model_dump()))
+
+
+# --- M03 round 1 review findings, each reproduced before the fix -------------------------
+
+
+PAIR_A, PAIR_B = "940001", "940002"
+
+
+def complete_pair(w: Workspace, fake: FakePublic) -> None:
+    add_event(
+        w, fake, "840001", [yes_no_market(PAIR_A, "A wins?"), yes_no_market(PAIR_B, "B wins?")]
+    )
+
+
+def test_r1_exact_break_even_is_not_arbitrage(workspace, fake):
+    """Finding 1: $1.80 + $4.20 against a $6 payout nets exactly zero in both scenarios."""
+    complete_pair(workspace, fake)
+    book(fake, PAIR_B, "YES", asks=[(0.70, 6)])
+    primary = PrimaryInput(market=PAIR_A, side="YES", shares=6, entry_price=0.30)
+    analysis = analyze_hedge(
+        workspace, primary, candidates=[PAIR_B], sizing=SizingInput(mode="shares", value=6)
+    )
+    yes = candidate(analysis, PAIR_B)
+    assert yes.kind != "guaranteed_arbitrage"
+    assert [r.combined_lifetime for r in yes.scenarios] == [0.0, 0.0]
+    assert yes.min_pnl == 0.0
+
+
+def test_r1_fees_above_a_dollar_a_share_are_not_clamped(workspace, fake):
+    """A level whose price plus fee exceeds $1 costs what it costs."""
+    complete_pair(workspace, fake)
+    book(fake, PAIR_B, "YES", asks=[(0.99, 10)])
+    fake.markets[PAIR_B] = {**fake.markets[PAIR_B], "feesEnabled": True,
+                            "feeSchedule": {"rate": 0.05, "exponent": 0}}  # fmt: skip
+    primary = PrimaryInput(market=PAIR_A, side="YES", shares=10, entry_price=0.30)
+    analysis = analyze_hedge(
+        workspace, primary, candidates=[PAIR_B], sizing=SizingInput(mode="shares", value=10)
+    )
+    yes = candidate(analysis, PAIR_B)
+    assert yes.hedge_cost == pytest.approx(10.4)
+    assert [r.hedge for r in yes.scenarios] == pytest.approx([-10.4, -0.4])
+
+
+def test_r1_incomplete_gamma_event_keeps_the_residual_outcome(workspace, fake):
+    """Finding 2: a child without an ID makes the event incomplete; never exactly one."""
+    children = [yes_no_market(PAIR_A, "A wins?"), yes_no_market(PAIR_B, "B wins?"),
+                {"question": "C wins?", "outcomes": '["Yes", "No"]'}]  # fmt: skip
+    fake.events["840000"] = {"id": "840000", "slug": "e", "title": "E", "markets": children,
+                             "negRisk": True, "negRiskAugmented": False}  # fmt: skip
+    for child in children[:2]:
+        fake.markets[child["id"]] = child
+    workspace.ingest(workspace.public.resolve("event:840000"))
+    result = dispatch(workspace, Request(operation="scenarios", market_ids=[PAIR_A, PAIR_B]))
+    assert [c["kind"] for c in result["constraints"]] == ["at_most_one"]
+    assert len(result["scenarios"]) == 3
+    assert any("could not be identified" in w for w in result["warnings"])
+
+
+def test_r1_max_loss_sizing_finds_the_first_level_that_reaches_the_target(workspace, fake):
+    """Finding 3: the second level costs $1.04 a share, so more depth only hurts."""
+    election(workspace, fake)
+    book(fake, SECOND, "YES", asks=[(0.50, 100), (0.99, 1000)])
+    fake.markets[SECOND] = {**fake.markets[SECOND], "feesEnabled": True,
+                            "feeSchedule": {"rate": 0.05, "exponent": 0}}  # fmt: skip
+    analysis = analyze_hedge(workspace, PRIMARY, candidates=[SECOND],
+                             sizing=SizingInput(mode="max_loss_in_target", value=20))  # fmt: skip
+    yes = candidate(analysis, SECOND)
+    # Target 910002: −60 + q·(1 − 0.55) ≥ −20  ⇒  q = 88.89
+    assert yes.hedge_shares == pytest.approx(40 / 0.45, abs=1e-4)
+    assert yes.target_pnl == pytest.approx(-20, abs=1e-4)
+    assert not yes.insufficient_depth
+
+
+def test_r1_unreachable_target_sizes_at_the_closest_point(workspace, fake):
+    election(workspace, fake)
+    book(fake, SECOND, "YES", asks=[(0.50, 10), (0.99, 1000)])
+    fake.markets[SECOND] = {**fake.markets[SECOND], "feesEnabled": True,
+                            "feeSchedule": {"rate": 0.05, "exponent": 0}}  # fmt: skip
+    analysis = analyze_hedge(workspace, PRIMARY, candidates=[SECOND],
+                             sizing=SizingInput(mode="max_loss_in_target", value=20))  # fmt: skip
+    yes = candidate(analysis, SECOND)
+    assert yes.hedge_shares == pytest.approx(10)  # more shares only make the target worse
+    assert not yes.insufficient_depth
+    assert any("cannot bring the target" in w for w in yes.warnings)
+
+
+def test_r1_reduce_baseline_uses_the_shares_actually_sold(workspace, fake):
+    """Finding 4: 20 of 50 fill, so 80 are kept."""
+    election(workspace, fake)
+    book(fake, THIRD, "YES", bids=[(0.58, 20)])
+    analysis = analyze_hedge(workspace, PRIMARY, candidates=[SECOND],
+                             sizing=SizingInput(mode="shares", value=60))  # fmt: skip
+    reduce = next(b for b in analysis.baselines if b.name == "reduce")
+    assert reduce.pnl_by_scenario[THIRD] == pytest.approx(20 * 0.58 - 12 + 80 * 0.40)  # +31.60
+    exit_ = next(b for b in analysis.baselines if b.name == "exit")
+    assert exit_.pnl_by_scenario[THIRD] == pytest.approx(20 * 0.58 - 12 + 80 * 0.40)
+    assert exit_.warnings
+
+
+def test_r1_baselines_stay_visible_without_bids(workspace, fake):
+    election(workspace, fake)
+    book(fake, THIRD, "YES", bids=[])
+    analysis = analyze_hedge(workspace, PRIMARY, candidates=[SECOND],
+                             sizing=SizingInput(mode="shares", value=60))  # fmt: skip
+    by_name = {b.name: b for b in analysis.baselines}
+    assert list(by_name) == ["unchanged", "exit", "reduce"]
+    for name in ("exit", "reduce"):
+        assert by_name[name].available is False
+        assert by_name[name].min_pnl is None
+        assert any("No visible bids" in w for w in by_name[name].warnings)
+
+
+def chain(w: Workspace, fake: FakePublic) -> None:
+    ids = ["930001", "930002", "930003"]
+    for mid in ids:
+        add_market(w, fake, yes_no_market(mid, f"Market {mid}?"))
+    for a, b in zip(ids, ids[1:], strict=False):
+        w.relate(a, b, "implication", "Chain")
+    for detail in {d.relationship_id: d for m in ids for d in w.relationship_details(m)}.values():
+        w.set_relationship_verified(detail.relationship_id, True)
+    book(fake, "930003", "YES", asks=[(0.20, 100)])
+
+
+def test_r1_scenarios_do_not_depend_on_which_other_candidates_were_named(workspace, fake):
+    """Finding 5: 930001 ⇒ 930002 ⇒ 930003 holds whether or not 930002 is a candidate."""
+    chain(workspace, fake)
+    primary = PrimaryInput(market="930001", side="YES", shares=100, entry_price=0.60)
+    probabilities = {"930001+930003": 0.5, "930003": 0.3, "none": 0.2}
+    both = analyze_hedge(workspace, primary, candidates=["930002", "930003"],
+                         sizing=SizingInput(mode="shares", value=60),
+                         scenario_probabilities=probabilities)  # fmt: skip
+    alone = analyze_hedge(workspace, primary, candidates=["930003"],
+                          sizing=SizingInput(mode="shares", value=60),
+                          scenario_probabilities=probabilities)  # fmt: skip
+    for analysis in (both, alone):
+        yes = candidate(analysis, "930003")
+        assert [r.key for r in yes.scenarios] == ["930001+930003", "930003", "none"]
+        assert yes.expected_pnl == pytest.approx(26)
+
+
+def test_r1_excluded_candidates_keep_their_relationships_as_context(workspace, fake):
+    """Finding 6."""
+    election(workspace, fake)
+    raw = yes_no_market("910005", "Turnout band?", outcomes='["Above", "Below"]')
+    add_market(workspace, fake, raw)
+    workspace.relate(THIRD, "910005", "mutually_exclusive", "Synthetic")
+    rid = next(d.relationship_id for d in workspace.relationship_details("910005"))
+    workspace.set_relationship_verified(rid, True)
+    analysis = analyze_hedge(workspace, PRIMARY, sizing=SizingInput(mode="shares", value=60))
+    assert [e.market_id for e in analysis.excluded] == ["910005"]
+    assert [c.relationship_id for c in analysis.context] == [rid]
+    assert "not a Yes/No market" in analysis.context[0].reason
+    assert all("910005" not in c.members for c in analysis.constraints)
+
+
+def test_r1_candidates_sort_by_final_class_then_efficiency(workspace, fake):
+    """Finding 7: a depth-limited full hedge still ranks above a filled no-protection."""
+    complete_pair(workspace, fake)
+    book(fake, PAIR_B, "YES", asks=[(0.30, 10)])
+    book(fake, PAIR_B, "NO", asks=[(0.50, 30)])
+    primary = PrimaryInput(market=PAIR_A, side="YES", shares=10, entry_price=0.40)
+    analysis = analyze_hedge(workspace, primary, candidates=[PAIR_B],
+                             sizing=SizingInput(mode="shares", value=20))  # fmt: skip
+    assert [(c.side, c.kind, c.insufficient_depth) for c in analysis.candidates] == [
+        ("YES", "full_downside_hedge", True),
+        ("NO", "no_protection", False),
+    ]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"operation": "scenarios", "market_ids": [str(900000 + i) for i in range(51)]},
+        {"operation": "hedge", "candidates": [str(900000 + i) for i in range(101)]},
+        {"operation": "scenarios", "market_ids": [""]},
+        {"operation": "hedge", "candidates": ["9" * 201]},
+    ],
+)
+def test_request_list_limits_match_the_desktop_validator(payload):
+    """The same limits as validateResearchRequest (gui/src/shared/research.ts)."""
+    with pytest.raises(ValidationError):
+        Request(**payload)
+
+
+def test_constraint_chains_add_at_most_max_linked_markets_and_say_so(workspace, fake):
+    from polyberg.research.constraints import MAX_LINKED
+
+    ids = [str(950000 + i) for i in range(MAX_LINKED + 3)]
+    for mid in ids:
+        add_market(workspace, fake, yes_no_market(mid, f"Step {mid}?"))
+    for a, b in zip(ids, ids[1:], strict=False):
+        workspace.relate(a, b, "implication", "Chain")
+    for rid in {d.relationship_id for m in ids for d in workspace.relationship_details(m)}:
+        workspace.set_relationship_verified(rid, True)
+    result = build_constraints(workspace, [ids[0]])
+    assert result.contracts == ids[: MAX_LINKED + 1]
+    assert any(f"More than {MAX_LINKED} markets" in w for w in result.warnings)

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 
 from polyberg.research.models import BookLevel
 
@@ -32,6 +33,23 @@ class FeeTerms:
             return 0.0
         return self.rate * (price * (1 - price)) ** self.exponent
 
+    def exact_per_share(self, price: float) -> Fraction:
+        """``per_share`` in exact rational arithmetic on the printed decimals.
+
+        Exact for whole-number exponents (the documented case); any other exponent goes
+        through the float result.
+        """
+        if self.rate <= 0:
+            return Fraction(0)
+        if float(self.exponent).is_integer():
+            p = _exact(price)
+            return _exact(self.rate) * (p * (1 - p)) ** int(self.exponent)
+        return _exact(self.per_share(price))
+
+
+def _exact(value: float) -> Fraction:
+    return Fraction(repr(float(value)))
+
 
 @dataclass(frozen=True)
 class Fill:
@@ -47,6 +65,11 @@ class Fill:
     fees: float
     levels_used: int
     insufficient_depth: bool
+    # The same walk in exact rational arithmetic on the printed decimals, so a fill that
+    # exactly breaks even is never classified from float dust.
+    exact_shares: Fraction = Fraction(0)
+    exact_notional: Fraction = Fraction(0)
+    exact_fees: Fraction = Fraction(0)
 
     @property
     def average_price(self) -> float | None:
@@ -69,6 +92,7 @@ def vwap_for_shares(
         raise ValueError("shares must be ≥ 0")
     fee = fee or FeeTerms()
     remaining, filled, notional, fees, used = shares, 0.0, 0.0, 0.0, 0
+    exact = [Fraction(0)] * 3
     for level in levels:
         if remaining <= _EPS:
             break
@@ -78,9 +102,17 @@ def vwap_for_shares(
         filled += take
         notional += take * level.price
         fees += take * fee.per_share(level.price)
+        _add_exact(exact, take, level.price, fee)
         remaining -= take
         used += 1
-    return Fill(shares, filled, notional, fees, used, remaining > _EPS)
+    return Fill(shares, filled, notional, fees, used, remaining > _EPS, *exact)
+
+
+def _add_exact(exact: list[Fraction], take: float, price: float, fee: FeeTerms) -> None:
+    q = _exact(take)
+    exact[0] += q
+    exact[1] += q * _exact(price)
+    exact[2] += q * fee.exact_per_share(price)
 
 
 def shares_for_budget(
@@ -91,6 +123,7 @@ def shares_for_budget(
         raise ValueError("budget must be ≥ 0")
     fee = fee or FeeTerms()
     remaining, filled, notional, fees, used = budget, 0.0, 0.0, 0.0, 0
+    exact = [Fraction(0)] * 3
     exhausted = True
     for level in levels:
         unit = level.price + fee.per_share(level.price)
@@ -103,6 +136,7 @@ def shares_for_budget(
         filled += take
         notional += take * level.price
         fees += take * fee.per_share(level.price)
+        _add_exact(exact, take, level.price, fee)
         remaining -= take * unit
         used += 1
         if take < level.size:
@@ -110,7 +144,7 @@ def shares_for_budget(
             break
     # The visible book ran out with budget left over.
     insufficient = exhausted and remaining > _EPS
-    return Fill(None, filled, notional, fees, used, insufficient)
+    return Fill(None, filled, notional, fees, used, insufficient, *exact)
 
 
 def visible_shares(levels: Sequence[BookLevel]) -> float:

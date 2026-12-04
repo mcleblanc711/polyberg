@@ -1,9 +1,9 @@
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import type { HedgeAnalysis, ResearchMarket, ResearchRelationship } from '../../../shared/research'
+import type { HedgeAnalysis, HedgeCandidate, ResearchMarket, ResearchRelationship } from '../../../shared/research'
 import election from './fixtures/hedge-election.json'
-import { HedgePanel, HedgeResult } from './HedgePanel'
+import { HedgePanel, HedgeResult, ScenarioMatrix, sortCandidates, withProbabilities } from './HedgePanel'
 import { ResearchProvider } from './ResearchProvider'
 import { RelationshipBadges } from './ResearchScreen'
 
@@ -52,5 +52,34 @@ describe('hedge explorer', () => {
     expect(verified).toContain('constraint')
     const unverified = text(React.createElement(RelationshipBadges, {relationship: {...base, verified_at: null, relationship_class: 'deterministic', role: 'context'}}))
     expect(unverified).toContain('Unverified: does not constrain scenarios')
+  })
+  it('shows Primary, Hedge and Combined in both the lifetime and incremental views', () => {
+    const html = text(React.createElement(ScenarioMatrix, {candidate: analysis.candidates[0]}))
+    expect(html).toContain('colSpan="3">Incremental (from exit value)')
+    expect(html.match(/<th>Hedge<\/th>/g)).toHaveLength(2)
+    expect(html.match(/<th>Combined<\/th>/g)).toHaveLength(2)
+  })
+  it('sorts candidates by class, then efficiency, whatever the order they arrive in', () => {
+    const [yes, no] = analysis.candidates
+    const shallowFull: HedgeCandidate = {...yes, kind: 'full_downside_hedge', insufficient_depth: true, capital_efficiency: 0.1}
+    const filledNone: HedgeCandidate = {...no, kind: 'no_protection', insufficient_depth: false, capital_efficiency: 9}
+    const better: HedgeCandidate = {...yes, market: '910009', kind: 'full_downside_hedge', capital_efficiency: 2}
+    expect(sortCandidates([filledNone, shallowFull, better]).map(c => [c.market, c.kind])).toEqual([
+      ['910009', 'full_downside_hedge'], ['910002', 'full_downside_hedge'], ['910002', 'no_protection']])
+  })
+  it('keeps the selected candidate and re-sends the original candidates with probabilities', () => {
+    const html = text(React.createElement(HedgeResult, {analysis, selected: '910002:NO'}))
+    expect(html).toContain('No protection · NO Party finishes 2nd?')
+    const shown = {operation: 'hedge' as const, primary: {market: '930001', side: 'YES' as const, shares: 100, entry_price: 0.6},
+      candidates: ['930002', '930003'], sizing: {mode: 'shares' as const, value: 60}}
+    expect(withProbabilities(shown, {none: 1})).toEqual({...shown, scenario_probabilities: {none: 1}})
+  })
+  it('keeps exit and reduce visible when there is no bid', () => {
+    const noBids: HedgeAnalysis = {...analysis, baselines: analysis.baselines.map(b => b.name === 'unchanged' ? b
+      : {...b, available: false, pnl_by_scenario: {}, min_pnl: null, max_pnl: null, warnings: ['No visible bids for the primary side; selling now is unavailable']})}
+    const html = text(React.createElement(HedgeResult, {analysis: noBids}))
+    expect(html).toContain('Exit now')
+    expect(html).toContain('Reduce 50%')
+    expect(html.match(/<p>unavailable<\/p>/g)).toHaveLength(2)
   })
 })

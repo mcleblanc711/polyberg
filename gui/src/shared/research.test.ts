@@ -57,7 +57,10 @@ describe('research operation boundary', () => {
     {operation: 'hedge', candidates: [7]},
     {operation: 'scenarios', legs: [{market: '910003', side: 'YES', shares: 1, price: 0.5, balance: 1}]},
     {operation: 'scenarios', legs: [{market: '910003', side: 'YES', shares: Number.POSITIVE_INFINITY, price: 0.5}]},
-    {operation: 'relationship_verify', relationship_id: '4'}
+    {operation: 'relationship_verify', relationship_id: '4'},
+    {operation: 'scenarios', market_ids: Array.from({length: 51}, (_, i) => String(900000 + i))},
+    {operation: 'hedge', candidates: Array.from({length: 101}, (_, i) => String(900000 + i))},
+    {operation: 'scenarios', market_ids: ['']}
   ])('rejects account-shaped or invalid hedge fields: %j', request => {
     expect(() => validateResearchRequest(request)).toThrow()
   })

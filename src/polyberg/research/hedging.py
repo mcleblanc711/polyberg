@@ -10,6 +10,7 @@ probabilities. Nothing is stored and nothing is placed.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from fractions import Fraction
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -143,9 +144,10 @@ class CandidateResult(_Out):
 class Baseline(_Out):
     name: Literal["unchanged", "exit", "reduce"]
     description: str
+    available: bool  # False when there is no visible bid to sell into
     pnl_by_scenario: dict[str, float]
-    min_pnl: float
-    max_pnl: float
+    min_pnl: float | None
+    max_pnl: float | None
     warnings: list[str]
 
 
@@ -239,9 +241,8 @@ def _default_candidates(workspace: Workspace, primary: str) -> list[str]:
     return [m for m in dict.fromkeys(linked + siblings) if m != primary]
 
 
-def _smallest(predicate: Callable[[float], bool], high: float) -> float:
-    """Smallest q in [0, high] with predicate(q), for a predicate that turns true and stays."""
-    low = 0.0
+def _smallest(predicate: Callable[[float], bool], high: float, low: float = 0.0) -> float:
+    """Smallest q in [low, high] with predicate(q), for a predicate that turns true and stays."""
     while high - low > 1e-6:
         mid = (low + high) / 2
         if predicate(mid):
@@ -251,9 +252,8 @@ def _smallest(predicate: Callable[[float], bool], high: float) -> float:
     return high
 
 
-def _largest(predicate: Callable[[float], bool], high: float) -> float:
-    """Largest q in [0, high] with predicate(q), for a predicate that is true then false."""
-    low = 0.0
+def _largest(predicate: Callable[[float], bool], high: float, low: float = 0.0) -> float:
+    """Largest q in [low, high] with predicate(q), for a predicate that is true then false."""
     while high - low > 1e-6:
         mid = (low + high) / 2
         if predicate(mid):
@@ -261,6 +261,33 @@ def _largest(predicate: Callable[[float], bool], high: float) -> float:
         else:
             high = mid
     return low
+
+
+def _bounds(asks: Sequence[BookLevel]) -> list[float]:
+    """Share counts at which each visible ask level starts and ends: [0, s1, s1+s2, ...].
+
+    Within one level the cost is linear in the shares bought, so every P&L figure is linear
+    (or, for a minimum over scenarios, concave) between consecutive bounds. Across levels it
+    need not be monotone: a level whose price plus fee exceeds $1 reverses the improvement.
+    """
+    bounds = [0.0]
+    for level in asks:
+        if level.size > 0:
+            bounds.append(bounds[-1] + level.size)
+    return bounds
+
+
+def _concave_peak(g: Callable[[float], float], low: float, high: float) -> float:
+    """Where a concave ``g`` is highest on [low, high] (ternary search)."""
+    for _ in range(200):
+        if high - low <= 1e-9:
+            break
+        a, b = low + (high - low) / 3, high - (high - low) / 3
+        if g(a) < g(b):
+            low = a
+        else:
+            high = b
+    return (low + high) / 2
 
 
 def analyze_hedge(
@@ -316,7 +343,9 @@ def analyze_hedge(
         fees[market_id] = terms
         warnings.extend(f"{market_id}: {w}" for w in fee_warnings)
 
-    constraint_set = build_constraints(workspace, markets)
+    # Excluded candidates still go in, so their relationships are returned as context; the
+    # constraint set never makes them contracts.
+    constraint_set = build_constraints(workspace, [*markets, *(e.market_id for e in excluded)])
     warnings.extend(constraint_set.warnings)
     labels = constraint_set.labels
 
@@ -331,7 +360,7 @@ def analyze_hedge(
     if exit_fill and exit_fill.insufficient_depth:
         warnings.append(
             f"Visible bids fill only {exit_fill.shares:g} of {primary.shares:g} primary shares; "
-            "exit value counts the unfilled shares at 0"
+            "the incremental view counts the unfilled shares at 0"
         )
     if exit_fill is None:
         warnings.append("No visible bids for the primary side; exit value is unavailable")
@@ -356,9 +385,9 @@ def analyze_hedge(
     rank = {kind: i for i, kind in enumerate(CLASSES)}
     results.sort(
         key=lambda r: (
-            r.insufficient_depth,
             rank[r.kind],
             -(r.capital_efficiency if r.capital_efficiency is not None else float("-inf")),
+            r.insufficient_depth,
         )
     )
 
@@ -460,19 +489,33 @@ def _candidate(
             if best is not None and best < 1:
                 closed_form = max(0.0, (-base - sizing.value) / (1 - best))
 
-            def reaches(q: float) -> bool:
-                return base + q - cost(q) >= limit - _EPS
+            def target_pnl(q: float) -> float:
+                return base + q - cost(q)
 
+            def reaches(q: float) -> bool:
+                return target_pnl(q) >= limit - _EPS
+
+            # Level by level: the first level whose end reaches the limit holds the smallest
+            # size, and the target P&L is linear inside it.
+            bounds = _bounds(asks)
+            found = None
             if reaches(0):
-                q = 0.0
-            elif not reaches(depth):
-                q, insufficient = depth, True
+                found = 0.0
+            for low, high in zip(bounds, bounds[1:], strict=False):
+                if found is None and reaches(high):
+                    found = _smallest(reaches, high, low)
+            if found is not None:
+                q = found
+            else:
+                q = max(bounds, key=target_pnl)  # the closest the visible book gets
+                last = asks[-1].price if asks else 1.0
+                more_helps = bool(asks) and q == bounds[-1] and last + fee.per_share(last) < 1
+                insufficient = more_helps
                 warnings.append(
                     f"Visible asks ({depth:g} shares) cannot bring the target scenario loss "
-                    f"within {sizing.value:g}"
+                    f"within {sizing.value:g}; sized at {q:g} shares, the closest they get"
+                    + ("" if more_helps else " (each further share costs more than it pays)")
                 )
-            else:
-                q = _smallest(reaches, depth)
             fill = vwap_for_shares(asks, q, fee)
     else:  # min_retained_profit
         if not wins:
@@ -484,24 +527,38 @@ def _candidate(
                 c = cost(q)
                 return min(primary_net[s] + (q if probe.pays(s) else 0) - c for s in wins)
 
-            if retained(0) < sizing.value - _EPS:
-                q = 0.0
-                warnings.append(
-                    f"The primary's win P&L is already below {sizing.value:g}; no hedge fits"
-                )
-            elif retained(depth) >= sizing.value - _EPS:
-                q = depth
+            def keeps(q: float) -> bool:
+                return retained(q) >= sizing.value - _EPS
+
+            # Largest q: walk the levels from the top. ``retained`` is concave inside a level
+            # (a minimum of linear functions), so from its peak to the level's end it only
+            # falls, and bisection there is exact.
+            bounds = _bounds(asks)
+            found = None
+            if len(bounds) > 1 and keeps(bounds[-1]):
+                found = bounds[-1]
                 warnings.append("Sized to all visible asks; a larger hedge may also fit")
-            else:
-                q = _largest(lambda x: retained(x) >= sizing.value - _EPS, depth)
+            for low, high in reversed(list(zip(bounds, bounds[1:], strict=False))):
+                if found is not None:
+                    break
+                peak = _concave_peak(retained, low, high)
+                if keeps(peak):
+                    found = _largest(keeps, high, peak)
+            if found is None and keeps(0):
+                found = 0.0
+            if found is None:
+                found = 0.0
+                warnings.append(
+                    f"The primary's win P&L is below {sizing.value:g} at every visible hedge "
+                    "size; no hedge fits"
+                )
+            q = found
             fill = vwap_for_shares(asks, q, fee)
     if not asks:
         warnings.append("No visible asks for this side")
 
     shares = fill.shares
-    price = min(1.0, fill.cost / shares) if shares > _EPS else 0.0
-    hedge_leg = Leg(market_id, side, shares, price)
-    result = classify([primary_leg], [hedge_leg], scenarios)
+    result = classify([primary_leg], _hedge_legs(market_id, side, fill), scenarios)
     kind = _downgrade(result.kind, bool(result.losing)) if insufficient else result.kind
     if insufficient:
         warnings.append(
@@ -558,10 +615,17 @@ def _candidate(
         closed_form_estimate=closed_form,
         scenarios=rows,
         target_scenario=keys[target] if target is not None else None,
-        target_pnl=next((r.combined_lifetime for r in rows if target and r.key == keys[target]),
-                        None),  # fmt: skip
-        primary_win_pnl=min((r.combined_lifetime for r, s in zip(rows, scenarios, strict=True)
-                             if primary_leg.pays(s)), default=None),  # fmt: skip
+        target_pnl=next(
+            (r.combined_lifetime for r in rows if target and r.key == keys[target]), None
+        ),  # fmt: skip
+        primary_win_pnl=min(
+            (
+                r.combined_lifetime
+                for r, s in zip(rows, scenarios, strict=True)
+                if primary_leg.pays(s)
+            ),
+            default=None,
+        ),  # fmt: skip
         min_pnl=min(combined),
         max_pnl=max(combined),
         worst_case_change=result.worst_case_change,
@@ -580,6 +644,21 @@ def _candidate(
         ],
         warnings=warnings,
     )
+
+
+def _hedge_legs(market_id: str, side: Side, fill: Fill) -> list[Leg]:
+    """The fill as exact legs: the shares at their fee-free VWAP, plus the taker fees as a
+    leg that never pays (``price`` 1, ``shares`` = the fee in dollars).
+
+    So the class is decided on the exact executable cost: never a unit price rebuilt from a
+    float total, and never clamped when price plus fee exceeds $1 a share.
+    """
+    if fill.exact_shares <= 0:
+        return [Leg(market_id, side, 0, 0)]
+    legs = [Leg(market_id, side, fill.exact_shares, fill.exact_notional / fill.exact_shares)]
+    if fill.exact_fees > 0:
+        legs.append(Leg(f"taker-fee:{market_id}", "YES", fill.exact_fees, Fraction(1)))
+    return legs
 
 
 def _probabilities(
@@ -612,49 +691,55 @@ def _baselines(
 ) -> list[Baseline]:
     space = scenario_space(constraint_set, [primary.market])
     keys = {s: scenario_key(s, [primary.market]) for s in space.scenarios}
-    entry = primary.shares * primary.entry_price
 
     def baseline(name, description, values: dict[Scenario, float], warnings) -> Baseline:
         by_key = {keys[s]: v for s, v in values.items()}
         return Baseline(
             name=name,
             description=description,
+            available=True,
             pnl_by_scenario=by_key,
             min_pnl=min(by_key.values()),
             max_pnl=max(by_key.values()),
             warnings=warnings,
         )
 
+    def held(sold: Fill, scenario: Scenario) -> float:
+        """Sell what the bids fill, hold the rest to resolution."""
+        kept = primary.shares - sold.shares
+        pays = 1.0 if primary_leg.pays(scenario) else 0.0
+        return (
+            sold.proceeds - sold.shares * primary.entry_price + kept * (pays - primary.entry_price)
+        )
+
+    def unavailable(name, description) -> Baseline:
+        return Baseline(
+            name=name,
+            description=description,
+            available=False,
+            pnl_by_scenario={},
+            min_pnl=None,
+            max_pnl=None,
+            warnings=["No visible bids for the primary side; selling now is unavailable"],
+        )
+
     unchanged = {s: primary_leg.net(s) for s in space.scenarios}
     result = [baseline("unchanged", "Hold the primary as entered", unchanged, [])]
-    if exit_fill is not None:
-        realised = exit_fill.proceeds - entry
-        result.append(
-            baseline(
-                "exit",
-                "Sell the whole primary now at the visible bid VWAP, after taker fees",
-                {s: realised for s in space.scenarios},
-                ["visible bids do not fill the whole position"]
-                if exit_fill.insufficient_depth
-                else [],
+    exit_text = "Sell the whole primary now at the visible bid VWAP, after taker fees"
+    reduce_text = f"Sell {reduce_fraction:.0%} now at the visible bid VWAP and hold the rest"
+    if exit_fill is None or exit_fill.shares <= _EPS:
+        return [*result, unavailable("exit", exit_text), unavailable("reduce", reduce_text)]
+    for name, text, sold in (
+        ("exit", exit_text, exit_fill),
+        ("reduce", reduce_text, vwap_for_shares(bids, primary.shares * reduce_fraction, fee)),
+    ):
+        notes = []
+        if sold.insufficient_depth:
+            notes.append(
+                f"Visible bids fill only {sold.shares:g} of {sold.requested:g} shares; the "
+                f"other {primary.shares - sold.shares:g} are held to resolution"
             )
-        )
-        sold = primary.shares * reduce_fraction
-        partial = vwap_for_shares(bids, sold, fee)
-        kept = primary.shares - sold
-        result.append(
-            baseline(
-                "reduce",
-                f"Sell {reduce_fraction:.0%} now at the visible bid VWAP and hold the rest",
-                {
-                    s: partial.proceeds
-                    - sold * primary.entry_price
-                    + kept * ((1.0 if primary_leg.pays(s) else 0.0) - primary.entry_price)
-                    for s in space.scenarios
-                },
-                ["visible bids do not fill the reduction"] if partial.insufficient_depth else [],
-            )
-        )
+        result.append(baseline(name, text, {s: held(sold, s) for s in space.scenarios}, notes))
     return result
 
 

@@ -24,6 +24,10 @@ from polyberg.scenarios import (
 )
 
 NOT_YES_NO = "not a Yes/No market"
+# Markets a chain of verified constraints may add beyond the requested ones. Implication
+# chains enumerate as free booleans, so the scenario count can double with each one.
+MAX_LINKED = 8
+UNIDENTIFIED = "A child contract could not be identified"
 _KINDS = {
     "mutually_exclusive": "at_most_one",
     "exhaustive": "at_least_one",
@@ -63,9 +67,12 @@ class ConstraintSet:
 def build_constraints(workspace: Workspace, market_ids: Iterable[str]) -> ConstraintSet:
     """Constraints and context relationships among ``market_ids``.
 
-    Markets of a constraining neg-risk event that were not requested are added to
-    ``contracts`` (after the requested ones), because "exactly one" is only true over the
-    whole event. Callers project the scenarios back onto the contracts they leg.
+    Verified constraints are followed beyond the requested markets: a market linked to the
+    set by a chain of them is added to ``contracts`` (at most ``MAX_LINKED``, with a warning
+    past that), so A ⇒ B ⇒ C constrains A and C whether or not B was requested. Markets of a
+    constraining neg-risk event that were not requested are added too, because "exactly one"
+    is only true over the whole event. Callers project the scenarios back onto the contracts
+    they leg. Context relationships are reported only between requested markets.
     """
     requested = list(dict.fromkeys(market_ids))
     contracts: list[str] = []
@@ -77,13 +84,38 @@ def build_constraints(workspace: Workspace, market_ids: Iterable[str]) -> Constr
         else:
             contracts.append(market_id)
     result = ConstraintSet(contracts, [], [], excluded, {}, [])
-    in_set = set(requested)
+    asked = set(requested)
+    reachable = set(requested)
+    linked: list[str] = []
+    frontier = list(contracts)
+    while frontier:
+        for detail in workspace.relationship_details(frontier.pop(0)):
+            if detail.role != "constraint":
+                continue
+            for other in (detail.from_market, detail.to_market):
+                if other in reachable:
+                    continue
+                if len(linked) >= MAX_LINKED:
+                    warning = (
+                        f"More than {MAX_LINKED} markets are linked by verified constraints; "
+                        "constraints through further markets are not applied"
+                    )
+                    if warning not in result.warnings:
+                        result.warnings.append(warning)
+                    continue
+                reachable.add(other)
+                linked.append(other)
+                frontier.append(other)
+    contracts.extend(linked)
 
     seen: set[int] = set()
-    for market_id in requested:
+    for market_id in [*requested, *linked]:
         for detail in workspace.relationship_details(market_id):
             rid = detail.relationship_id
-            if rid in seen or not {detail.from_market, detail.to_market} <= in_set:
+            ends = {detail.from_market, detail.to_market}
+            if rid in seen or not ends <= reachable:
+                continue
+            if detail.role != "constraint" and not ends <= asked:
                 continue
             seen.add(rid)
             if detail.role == "constraint":
@@ -150,7 +182,11 @@ def _event_constraint(workspace: Workspace, event_id: str, result: ConstraintSet
         if workspace.store.one("SELECT 1 FROM markets WHERE market_id=?", (m,))
         and workspace.yes_no(m) is not None
     ]
-    missing = len(expected) - len(known)
+    # Children the public response carried without an ID are recorded only as warnings; they
+    # are outcomes too, so they count as missing.
+    unidentified = sum(1 for w in event.warnings if w.startswith(UNIDENTIFIED))
+    missing = len(expected) - len(known) + unidentified
+    total = len(expected) + unidentified
     kind = "exactly_one"
     if flags.neg_risk_augmented:
         kind = "at_most_one"
@@ -160,9 +196,14 @@ def _event_constraint(workspace: Workspace, event_id: str, result: ConstraintSet
         )
     if missing:
         kind = "at_most_one"
+        detail = (
+            f" ({unidentified} could not be identified in the public event response)"
+            if unidentified
+            else ""
+        )
         result.warnings.append(
-            f"Event {event_id} is neg-risk but {missing} of its {len(expected)} markets are not "
-            "known Yes/No markets in the workspace; treated as at most one YES"
+            f"Event {event_id} is neg-risk but {missing} of its {total} markets are not known "
+            f"Yes/No markets in the workspace{detail}; treated as at most one YES"
         )
     if len(known) < 2:
         if known:
