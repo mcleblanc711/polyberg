@@ -118,14 +118,7 @@ def build_constraints(workspace: Workspace, market_ids: Iterable[str]) -> Constr
                 if other in reachable:
                     continue
                 if len(linked) >= MAX_LINKED:
-                    result.cut.add(market_id)
-                    warning = (
-                        f"More than {MAX_LINKED} markets are linked by verified constraints; "
-                        "constraints through further markets are not applied"
-                    )
-                    if warning not in result.warnings:
-                        result.warnings.append(warning)
-                    continue
+                    continue  # an event may still add it; the cut is decided below
                 reachable.add(other)
                 linked.append(other)
                 contracts.append(other)
@@ -136,6 +129,11 @@ def build_constraints(workspace: Workspace, market_ids: Iterable[str]) -> Constr
         for detail in workspace.relationship_details(market_id):
             rid = detail.relationship_id
             ends = {detail.from_market, detail.to_market}
+            if detail.role == "constraint" and not ends <= reachable:
+                # A verified link whose other end is still unreached after traversal: the
+                # MAX_LINKED limit left it unfollowed.
+                result.cut.add(market_id)
+                continue
             if rid in seen or not ends <= reachable:
                 continue
             if detail.role != "constraint" and not ends <= asked:
@@ -171,6 +169,11 @@ def build_constraints(workspace: Workspace, market_ids: Iterable[str]) -> Constr
             )
 
     result.constraints.extend(events)
+    if result.cut:
+        result.warnings.append(
+            f"More than {MAX_LINKED} markets are linked by verified constraints; constraints "
+            "through further markets are not applied"
+        )
     for event_id in sorted(seen_events):
         flags = workspace.event_flags(event_id)
         members = [m for m in result.contracts if _event_of(workspace, m) == event_id]
