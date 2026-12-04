@@ -308,21 +308,22 @@ def classify(
     ``partial_hedge`` when some are, and ``no_protection`` when none are or
     nothing loses.
 
-    Every one of those signs is decided strictly against zero, in exact rational
-    arithmetic on the decimal values the inputs print as (``0.3`` is 3/10), so a
-    net of ``5e-10`` counts and float dust such as ``3 − 0.3·3 − 0.7·3 =
-    4.4e-16`` does not. The matrices and worst cases returned are the ordinary
-    float values.
+    Every figure here is computed in exact rational arithmetic on the decimal
+    values the inputs print as (``0.3`` is 3/10) and converted to float only at
+    the end: the signs that decide the class, and the returned matrices, worst
+    cases and change in worst case. So a net of ``5e-10`` counts, float dust such
+    as ``3 − 0.3·3 − 0.7·3 = 4.4e-16`` does not, and the class can never disagree
+    with the returned figures (``guaranteed_arbitrage`` always comes with a
+    positive ``combined_worst``). ``payoff_matrix`` itself stays plain float, as
+    the legacy calculator needs.
     """
     scenarios = list(scenarios)
     primary_legs, hedge_legs = list(primary_legs), list(hedge_legs)
-    primary = payoff_matrix(primary_legs, scenarios, fee_rate=fee_rate)
-    hedge = payoff_matrix(hedge_legs, scenarios, fee_rate=fee_rate)
-    combined = payoff_matrix([*primary_legs, *hedge_legs], scenarios, fee_rate=fee_rate)
-
+    payoff_matrix([], [], fee_rate=fee_rate)  # the same fee validation as payoff_matrix
     fee = _exact(fee_rate, "fee_rate")
-    primary_exact = [_exact_net(primary_legs, s, fee) for s in scenarios]
-    hedge_exact = [_exact_net(hedge_legs, s, fee) for s in scenarios]
+    primary, primary_exact = _exact_matrix(primary_legs, scenarios, fee)
+    hedge, hedge_exact = _exact_matrix(hedge_legs, scenarios, fee)
+    combined, combined_exact = _exact_matrix([*primary_legs, *hedge_legs], scenarios, fee)
 
     losing, covered, uncovered = [], [], []
     for scenario, p_net, h_net in zip(scenarios, primary_exact, hedge_exact, strict=True):
@@ -330,9 +331,9 @@ def classify(
             losing.append(scenario)
             (covered if h_net > 0 else uncovered).append(scenario)
 
-    p_sum, c_sum = summarize(primary), summarize(combined)
-    combined_exact = [p + h for p, h in zip(primary_exact, hedge_exact, strict=True)]
-    if combined_exact and min(combined_exact) > 0:
+    p_min = min(primary_exact) if primary_exact else None
+    c_min = min(combined_exact) if combined_exact else None
+    if c_min is not None and c_min > 0:
         kind = "guaranteed_arbitrage"
     elif losing and not uncovered:
         kind = "full_downside_hedge"
@@ -341,9 +342,7 @@ def classify(
     else:
         kind = "no_protection"
 
-    change = None
-    if p_sum.guaranteed_min is not None and c_sum.guaranteed_min is not None:
-        change = c_sum.guaranteed_min - p_sum.guaranteed_min
+    change = None if p_min is None or c_min is None else float(c_min - p_min)
     return Classification(
         kind=kind,
         primary=primary,
@@ -352,23 +351,55 @@ def classify(
         losing=tuple(losing),
         covered=tuple(covered),
         uncovered=tuple(uncovered),
-        primary_worst=p_sum.guaranteed_min,
-        combined_worst=c_sum.guaranteed_min,
+        primary_worst=None if p_min is None else float(p_min),
+        combined_worst=None if c_min is None else float(c_min),
         worst_case_change=change,
     )
 
 
 def _exact(value: float, what: str) -> Fraction:
-    """``value`` as the decimal it prints as, exactly (``0.1`` is 1/10)."""
-    if not math.isfinite(value):
+    """``value`` as the decimal it prints as, exactly (``0.1`` is 1/10).
+
+    Integers (and int subclasses) convert exactly; ``Fraction`` and ``Decimal`` as they
+    are; any other real number, including float subclasses such as a float-backed
+    ``Enum`` preset, through its plain ``float`` value.
+    """
+    if isinstance(value, Fraction):
+        return value
+    if isinstance(value, int):
+        return Fraction(int(value))
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            raise ScenarioError(f"{what} must be finite to classify")
+        return Fraction(value)
+    number = float(value)
+    if not math.isfinite(number):
         raise ScenarioError(f"{what} must be finite to classify")
-    return Fraction(repr(value))
+    return Fraction(repr(number))
 
 
-def _exact_net(legs: Sequence[Leg], scenario: Scenario, fee: Fraction) -> Fraction:
-    total = Fraction(0)
+def _exact_matrix(
+    legs: Sequence[Leg], scenarios: Sequence[Scenario], fee: Fraction
+) -> tuple[PayoffMatrix, list[Fraction]]:
+    """``payoff_matrix`` computed exactly; floats only at the output boundary."""
+    costs = []
     for leg in legs:
         shares = _exact(leg.shares, f"leg {leg.contract_id!r} shares")
-        cost = _exact(leg.price, f"leg {leg.contract_id!r} price") * shares * (1 + fee)
-        total += (shares if leg.pays(scenario) else 0) - cost
-    return total
+        price = _exact(leg.price, f"leg {leg.contract_id!r} price")
+        costs.append((shares, price * shares * (1 + fee)))
+    rows, nets = [], []
+    for scenario in scenarios:
+        leg_nets = [
+            (shares if leg.pays(scenario) else 0) - cost
+            for leg, (shares, cost) in zip(legs, costs, strict=True)
+        ]
+        net = sum(leg_nets, Fraction(0))
+        nets.append(net)
+        rows.append(PayoffRow(scenario, tuple(float(n) for n in leg_nets), float(net)))
+    matrix = PayoffMatrix(
+        legs=tuple(legs),
+        rows=tuple(rows),
+        fee_rate=float(fee),
+        total_cost=float(sum((cost for _, cost in costs), Fraction(0))),
+    )
+    return matrix, nets

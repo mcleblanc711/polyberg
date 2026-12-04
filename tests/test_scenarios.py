@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 from decimal import Decimal
+from enum import Enum
 
 import pytest
 
@@ -285,14 +286,51 @@ def test_classify_compares_strictly_against_zero(primary: Leg, hedge: Leg, kind:
 def test_classify_ignores_float_dust() -> None:
     scenarios = enumerate_scenarios(["a"])
     # 3 − 0.3·3 − 0.7·3 is +4.4e-16 in floats and exactly 0 in decimals: not arbitrage.
-    flat = classify([Leg("a", "YES", 3, 0.3)], [Leg("a", "NO", 3, 0.7)], scenarios)
-    assert all(row.net > 0 for row in flat.combined.rows)  # the float dust is there
+    legs = [Leg("a", "YES", 3, 0.3), Leg("a", "NO", 3, 0.7)]
+    assert all(row.net > 0 for row in payoff_matrix(legs, scenarios).rows)  # the float dust
+    flat = classify(legs[:1], legs[1:], scenarios)
     assert flat.kind != "guaranteed_arbitrage"
+    assert [row.net for row in flat.combined.rows] == [0.0, 0.0]
+    assert flat.combined_worst == 0.0
     # 3 − 0.2·3 − 0.8·3 is −4.4e-16 in floats: a break-even primary, not a losing one.
-    even = classify([Leg("a", "YES", 3, 0.2), Leg("a", "NO", 3, 0.8)], [], scenarios)
-    assert all(row.net < 0 for row in even.primary.rows)
+    even_legs = [Leg("a", "YES", 3, 0.2), Leg("a", "NO", 3, 0.8)]
+    assert all(row.net < 0 for row in payoff_matrix(even_legs, scenarios).rows)
+    even = classify(even_legs, [], scenarios)
     assert even.losing == ()
     assert even.kind == "no_protection"
+    assert even.primary_worst == 0.0
+
+
+def test_classify_figures_never_contradict_its_class() -> None:
+    # The float sum of these legs is −1.9e-9 (a "locked loss" past the 1e-9 epsilon);
+    # the exact net is +1e-10. The class and every returned figure must agree.
+    result = classify(
+        [Leg("a", "YES", 10_000_000.01, 0.06999999999999999)],
+        [Leg("a", "NO", 10_000_000.01, 0.93)],
+        enumerate_scenarios(["a"]),
+    )
+    assert result.kind == "guaranteed_arbitrage"
+    assert result.combined_worst is not None and result.combined_worst > 0
+    assert all(row.net > 0 for row in result.combined.rows)
+    assert not summarize(result.combined).locked_loss
+    assert result.worst_case_change == pytest.approx(
+        result.combined_worst - result.primary_worst, abs=1e-6
+    )
+
+
+def test_classify_accepts_float_int_and_decimal_subclasses() -> None:
+    class Fee(float, Enum):
+        STANDARD = 0.02
+
+    class Shares(int):
+        pass
+
+    states = enumerate_scenarios(["a"])
+    plain = classify([Leg("a", "YES", 100, 0.5)], [], states, fee_rate=0.02)
+    for fee in (Fee.STANDARD, Decimal("0.02")):
+        same = classify([Leg("a", "YES", Shares(100), 0.5)], [], states, fee_rate=fee)
+        assert (same.kind, same.primary_worst) == (plain.kind, plain.primary_worst)
+        assert same.primary.fee_rate == 0.02
 
 
 def test_classify_rejects_non_finite_inputs() -> None:
