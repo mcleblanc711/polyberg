@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from decimal import Decimal
 
 import pytest
 
@@ -14,6 +15,7 @@ from polyberg.scenarios import (
     Scenario,
     ScenarioError,
     classify,
+    default_label,
     enumerate_scenarios,
     payoff_matrix,
     project,
@@ -95,6 +97,19 @@ def test_cap_raises_and_names_count() -> None:
         enumerate_scenarios(["a", "b", "c"], cap=4)
 
 
+def test_cap_error_names_a_count_past_the_int_str_limit() -> None:
+    # 2**14300 has 4,305 digits: past the interpreter's default int→str limit, which
+    # used to escape as a plain ValueError instead of a ScenarioError.
+    with pytest.raises(ScenarioError, match="candidate scenarios exceed") as excinfo:
+        enumerate_scenarios([f"m{i}" for i in range(14300)])
+    count = str(excinfo.value).split(" ", 1)[0]
+    assert len(count) == 4305 and Decimal(count) == Decimal(2**14300)
+
+
+def test_default_label_accepts_a_one_shot_iterator() -> None:
+    assert default_label(iter(["a", "b"]), ["a", "b", "c"], {}) == "a + b"
+
+
 def test_ordering_is_deterministic_and_follows_contract_order() -> None:
     contracts = ["z", "y", "x"]
     constraints = [Constraint("at_most_one", ("x", "y"))]
@@ -138,6 +153,16 @@ def test_project_merges_identical_scenarios() -> None:
     projected = project(scenarios, ["a"])
     assert _yes_sets(projected) == [{"a"}, set()]
     assert [s.label for s in projected] == ["A", "B or C"]
+
+
+def test_project_keeps_each_repeated_label_once_in_first_seen_order() -> None:
+    scenarios = [
+        Scenario(frozenset({"x"}), "A"),
+        Scenario(frozenset({"y"}), "B"),
+        Scenario(frozenset({"z"}), "A"),
+    ]
+    (merged,) = project(scenarios, ["a"])
+    assert merged == Scenario(frozenset(), "A or B")
 
 
 # --- payoffs ------------------------------------------------------------------
@@ -242,6 +267,42 @@ def test_classify_no_protection() -> None:
     assert nothing_loses.kind == "no_protection"
 
 
+@pytest.mark.parametrize(
+    ("primary", "hedge", "kind"),
+    [
+        # a primary loss of −5e-10 is still a loss, and the hedge covers it
+        (Leg("a", "YES", 1e-9, 0.5), Leg("a", "NO", 1, 0.5), "full_downside_hedge"),
+        # a hedge gain of 5e-10 still covers
+        (Leg("a", "YES", 1, 0.5), Leg("a", "NO", 1e-9, 0.5), "full_downside_hedge"),
+        # a combined minimum of +5e-10 is arbitrage
+        (Leg("a", "NO", 1, 0.5), Leg("a", "YES", 1, 0.4999999995), "guaranteed_arbitrage"),
+    ],
+)
+def test_classify_compares_strictly_against_zero(primary: Leg, hedge: Leg, kind: str) -> None:
+    assert classify([primary], [hedge], enumerate_scenarios(["a"])).kind == kind
+
+
+def test_classify_ignores_float_dust() -> None:
+    scenarios = enumerate_scenarios(["a"])
+    # 3 − 0.3·3 − 0.7·3 is +4.4e-16 in floats and exactly 0 in decimals: not arbitrage.
+    flat = classify([Leg("a", "YES", 3, 0.3)], [Leg("a", "NO", 3, 0.7)], scenarios)
+    assert all(row.net > 0 for row in flat.combined.rows)  # the float dust is there
+    assert flat.kind != "guaranteed_arbitrage"
+    # 3 − 0.2·3 − 0.8·3 is −4.4e-16 in floats: a break-even primary, not a losing one.
+    even = classify([Leg("a", "YES", 3, 0.2), Leg("a", "NO", 3, 0.8)], [], scenarios)
+    assert all(row.net < 0 for row in even.primary.rows)
+    assert even.losing == ()
+    assert even.kind == "no_protection"
+
+
+def test_classify_rejects_non_finite_inputs() -> None:
+    scenarios = enumerate_scenarios(["a"])
+    with pytest.raises(ScenarioError, match="shares must be finite"):
+        classify([Leg("a", "YES", float("inf"), 0.5)], [], scenarios)
+    with pytest.raises(ScenarioError, match="fee_rate must be finite"):
+        classify([Leg("a", "YES", 1, 0.5)], [], scenarios, fee_rate=float("inf"))
+
+
 # --- legacy calculator: duplicate-winner fix -----------------------------------
 
 
@@ -293,6 +354,54 @@ def test_held_and_whatif_with_different_labels_give_one_winner_row() -> None:
     assert winner_keys == ["lt25", RESIDUAL_KEY]
     lt25 = next(s for s in group.scenarios if s.key == "lt25")
     assert lt25.label == "Under 25"  # first label seen (the held leg)
+
+
+def _two_market_registry(labels: dict[str, str]) -> MarketRegistry:
+    base = {
+        "polymarket_url": "https://example.invalid",
+        "category": "c",
+        "rule_key": "k",
+        "oracle_type": "UMA",
+        "preferred_side": "NO",
+        "resolution_date": "2026-12-31",
+        "notes": "",
+        "event_slug": "cpi",
+        "neg_risk": True,
+    }
+    return MarketRegistry.model_validate(
+        {
+            "markets": [
+                {**base, "market_id": mid, "name": f"CPI — {label}", "band_label": label}
+                for mid, label in labels.items()
+            ]
+        }
+    )
+
+
+def test_distinct_markets_with_one_label_keep_the_legacy_winner_order() -> None:
+    # Legacy order is a set of (id, label) pairs, built in leg order and sorted by
+    # label alone; equal labels keep the set's iteration order. Rebuild it the same way.
+    registry = _two_market_registry({"cpi_top": "Same", "cpi_lo": "Same"})
+    specs = ["cpi_lo:YES:0.40:10", "cpi_top:YES:0.40:10"]
+    (group,) = build_hedge_groups(registry, None, from_holdings=False, what_if_specs=specs)
+    legacy = sorted({("cpi_lo", "Same"), ("cpi_top", "Same")}, key=lambda t: t[1])
+    assert [s.key for s in group.scenarios] == [*(mid for mid, _ in legacy), RESIDUAL_KEY]
+
+
+def test_a_legacy_group_past_the_engine_default_cap_still_computes() -> None:
+    from polyberg.hedge import HedgeLeg, compute_group
+
+    group = compute_group(
+        "custom",
+        "Custom group",
+        [HedgeLeg("market_0", "Band 0", "YES", 0.5, 10.0, "held")],
+        winners=[(f"market_{i}", f"Band {i}") for i in range(4096)],
+        residual_feasible=True,
+        exclusivity_verified=False,
+    )
+    assert len(group.scenarios) == 4097
+    assert group.scenarios[-1].feasible
+    assert group.guaranteed_min == -5.0
 
 
 # --- import hygiene -----------------------------------------------------------

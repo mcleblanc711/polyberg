@@ -23,12 +23,15 @@ import itertools
 import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
+from fractions import Fraction
 
 CONSTRAINT_KINDS = ("exactly_one", "at_most_one", "at_least_one", "implies")
 SIDES = ("YES", "NO")
 CLASSES = ("guaranteed_arbitrage", "full_downside_hedge", "partial_hedge", "no_protection")
 NONE_LABEL = "none of these"
 EPS = 1e-9
+DEFAULT_CAP = 4096  # candidate scenarios before filtering
 
 
 class ScenarioError(ValueError):
@@ -154,7 +157,8 @@ def satisfies(yes: frozenset[str], constraint: Constraint) -> bool:
 
 
 def default_label(yes: Iterable[str], contracts: Sequence[str], labels: Mapping[str, str]) -> str:
-    chosen = [cid for cid in contracts if cid in set(yes)]
+    yes = frozenset(yes)  # once: ``yes`` may be a one-shot iterator
+    chosen = [cid for cid in contracts if cid in yes]
     if not chosen:
         return NONE_LABEL
     return " + ".join(labels.get(cid, cid) for cid in chosen)
@@ -165,7 +169,7 @@ def enumerate_scenarios(
     constraints: Sequence[Constraint] = (),
     *,
     labels: Mapping[str, str] | None = None,
-    cap: int = 4096,
+    cap: int = DEFAULT_CAP,
 ) -> list[Scenario]:
     """Every YES-set over ``contracts`` that satisfies all ``constraints``.
 
@@ -209,8 +213,10 @@ def enumerate_scenarios(
 
     total = math.prod(len(opts) for _, opts in dimensions)
     if total > cap:
+        # Decimal formats any int exactly; f"{total}" hits the interpreter's 4300-digit
+        # str limit for a few thousand free contracts and raises a plain ValueError.
         raise ScenarioError(
-            f"{total} candidate scenarios exceed the cap of {cap}; "
+            f"{Decimal(total)} candidate scenarios exceed the cap of {cap}; "
             "narrow the contracts or add constraints"
         )
 
@@ -226,7 +232,8 @@ def project(scenarios: Iterable[Scenario], keep: Iterable[str]) -> list[Scenario
     """Restrict scenarios to the contracts in ``keep``.
 
     Scenarios that become identical are merged in first-seen order; the merged
-    label joins the distinct original labels with " or ".
+    label joins the distinct original labels with " or ", each once, in first-seen
+    order (labels ``A``, ``B``, ``A`` merge to ``"A or B"``).
     """
     keep_set = frozenset(keep)
     merged: dict[frozenset[str], list[str]] = {}
@@ -300,20 +307,32 @@ def classify(
     ``full_downside_hedge`` when every losing scenario is covered,
     ``partial_hedge`` when some are, and ``no_protection`` when none are or
     nothing loses.
+
+    Every one of those signs is decided strictly against zero, in exact rational
+    arithmetic on the decimal values the inputs print as (``0.3`` is 3/10), so a
+    net of ``5e-10`` counts and float dust such as ``3 − 0.3·3 − 0.7·3 =
+    4.4e-16`` does not. The matrices and worst cases returned are the ordinary
+    float values.
     """
     scenarios = list(scenarios)
+    primary_legs, hedge_legs = list(primary_legs), list(hedge_legs)
     primary = payoff_matrix(primary_legs, scenarios, fee_rate=fee_rate)
     hedge = payoff_matrix(hedge_legs, scenarios, fee_rate=fee_rate)
     combined = payoff_matrix([*primary_legs, *hedge_legs], scenarios, fee_rate=fee_rate)
 
+    fee = _exact(fee_rate, "fee_rate")
+    primary_exact = [_exact_net(primary_legs, s, fee) for s in scenarios]
+    hedge_exact = [_exact_net(hedge_legs, s, fee) for s in scenarios]
+
     losing, covered, uncovered = [], [], []
-    for p_row, h_row in zip(primary.rows, hedge.rows, strict=True):
-        if p_row.net < -EPS:
-            losing.append(p_row.scenario)
-            (covered if h_row.net > EPS else uncovered).append(p_row.scenario)
+    for scenario, p_net, h_net in zip(scenarios, primary_exact, hedge_exact, strict=True):
+        if p_net < 0:
+            losing.append(scenario)
+            (covered if h_net > 0 else uncovered).append(scenario)
 
     p_sum, c_sum = summarize(primary), summarize(combined)
-    if c_sum.guaranteed_min is not None and c_sum.guaranteed_min > EPS:
+    combined_exact = [p + h for p, h in zip(primary_exact, hedge_exact, strict=True)]
+    if combined_exact and min(combined_exact) > 0:
         kind = "guaranteed_arbitrage"
     elif losing and not uncovered:
         kind = "full_downside_hedge"
@@ -337,3 +356,19 @@ def classify(
         combined_worst=c_sum.guaranteed_min,
         worst_case_change=change,
     )
+
+
+def _exact(value: float, what: str) -> Fraction:
+    """``value`` as the decimal it prints as, exactly (``0.1`` is 1/10)."""
+    if not math.isfinite(value):
+        raise ScenarioError(f"{what} must be finite to classify")
+    return Fraction(repr(value))
+
+
+def _exact_net(legs: Sequence[Leg], scenario: Scenario, fee: Fraction) -> Fraction:
+    total = Fraction(0)
+    for leg in legs:
+        shares = _exact(leg.shares, f"leg {leg.contract_id!r} shares")
+        cost = _exact(leg.price, f"leg {leg.contract_id!r} price") * shares * (1 + fee)
+        total += (shares if leg.pays(scenario) else 0) - cost
+    return total
