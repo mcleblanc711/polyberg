@@ -101,7 +101,10 @@ _SCOPE_LEAD = (
 # parser cannot read declines instead of being mistaken for "not stated".
 _VESSEL = r"(?:container|dry bulk|roll-on/roll-off|ro-ro|general cargo|tanker|bulk|cargo|lng|lpg)"
 _SCOPE = re.compile(
-    rf"{_SCOPE_LEAD} ({_VESSEL}(?:(?:, and |, | and ){_VESSEL})*) (?:ships|vessels)\b"
+    rf"{_SCOPE_LEAD} ({_VESSEL}(?:(?:, and |, | and ){_VESSEL})*) (?:ships|vessels)"
+    # The clause must end where the real texts end it; anything else (a tonnage, a flag, an
+    # exclusion) is a restriction the parser does not read, so the scope is declined.
+    r"(?:\.|,? that IMF Port[Ww]atch publishes for each date\.)"
 )
 _SCOPE_ANY = re.compile(_SCOPE_LEAD)
 _VESSEL_WORDS = re.compile(r"\b(?:container|dry bulk|roll-on|ro-ro|general cargo|tanker|lng|lpg)\b",
