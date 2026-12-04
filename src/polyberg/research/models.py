@@ -231,12 +231,30 @@ class Relationship(StrictModel):
     created_at: str
 
 
+# Implications derived from measurement specs (M04) carry this explanation prefix:
+# "derived:<rule>:<from_spec_id>,<to_spec_id>". Users may not write it themselves.
+DERIVED_PREFIX = "derived:"
+
+
+def parse_derived(explanation: str) -> tuple[str, list[int]] | None:
+    """(rule, spec IDs) of a derived implication's explanation, else None."""
+    if not explanation.startswith(DERIVED_PREFIX):
+        return None
+    try:
+        rule, ids = explanation[len(DERIVED_PREFIX) :].split(":")
+        return rule, [int(i) for i in ids.split(",")]
+    except ValueError:
+        return None
+
+
 class RelationshipDetail(Relationship):
     """A relationship as research responses show it. Never part of research packet v1."""
 
     verified_at: str | None = None
     relationship_class: RelationshipClass
     role: Literal["constraint", "context"]
+    derived_rule: str | None = None  # set on implications derived from measurement specs
+    derived_specs: list[int] = Field(default_factory=list)
 
 
 class ResearchMarket(StrictModel):

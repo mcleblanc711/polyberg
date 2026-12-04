@@ -75,6 +75,12 @@ def build_parser() -> argparse.ArgumentParser:
         "relationship-unverify",
         "scenarios",
         "hedge",
+        "spec-propose",
+        "spec-set",
+        "spec-verify",
+        "spec-reject",
+        "specs",
+        "observables",
         "rpc",
     ]:
         p = sub.add_parser(op)
@@ -178,10 +184,22 @@ def build_parser() -> argparse.ArgumentParser:
             )
             p.add_argument("--size", type=float, required=True, help="The sizing mode's value")
             p.add_argument("--fee-rate", type=float, help="Override the market's taker fee rate")
-            p.add_argument(
-                "--probability", action="append", default=[], metavar="SCENARIO_KEY=P"
-            )
+            p.add_argument("--probability", action="append", default=[], metavar="SCENARIO_KEY=P")
             p.add_argument("--reduce-fraction", type=float, default=0.5)
+        if op == "spec-propose":
+            target = p.add_mutually_exclusive_group(required=True)
+            target.add_argument("--market")
+            target.add_argument("--event")
+        if op == "spec-set":
+            p.add_argument("market")
+            for name, kind in _SPEC_FLAGS:
+                flag = "--" + name.replace("_", "-")
+                required = name in _SPEC_REQUIRED
+                p.add_argument(flag, dest=f"spec_{name}", type=kind, required=required)
+        if op in {"spec-verify", "spec-reject"}:
+            p.add_argument("spec_id", type=int)
+        if op == "specs":
+            p.add_argument("market_ids", nargs="+")
     projects = sub.add_parser("projects")
     _db(projects)
     project_sub = projects.add_subparsers(dest="project_operation", required=True)
@@ -204,6 +222,26 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("packet_id")
         p.add_argument("--output-dir", type=Path)
     return parser
+
+
+_SPEC_FLAGS = [
+    ("observable_key", str),
+    ("aggregation", str),
+    ("window_start", str),
+    ("window_end", str),
+    ("rolling_days", int),
+    ("operator", str),
+    ("threshold", float),
+    ("band_low", float),
+    ("band_high", float),
+    ("rounding", str),
+    ("revision_policy", str),
+    ("vessel_scope", str),
+    ("rule_quote", str),
+    ("note", str),
+]
+_SPEC_REQUIRED = {"observable_key", "aggregation", "window_end", "operator", "revision_policy",
+                  "vessel_scope", "rule_quote"}  # fmt: skip
 
 
 def _leg(spec: str) -> dict:
@@ -262,6 +300,9 @@ def main(argv: list[str] | None = None) -> int:
                 args["sizing"] = {"mode": args.pop("sizing"), "value": args.pop("size")}
                 given = args.pop("probability")
                 args["scenario_probabilities"] = dict(_probability(p) for p in given) or None
+            if args.get("operation") == "spec_set":
+                fields = {name: args.pop(f"spec_{name}") for name, _ in _SPEC_FLAGS}
+                args["spec"] = {k: v for k, v in fields.items() if v is not None}
             if args.get("operation") == "note":
                 published, observed = args.pop("published_at"), args.pop("observed_at")
                 args["sources"] = [

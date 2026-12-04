@@ -144,7 +144,10 @@ def build_constraints(workspace: Workspace, market_ids: Iterable[str]) -> Constr
                     Constraint(
                         _KINDS[detail.kind],
                         (detail.from_market, detail.to_market),
-                        f"relationship {rid} ({detail.kind}, verified {detail.verified_at})",
+                        f"relationship {rid} (implication derived by {detail.derived_rule} "
+                        f"from specs {', '.join(map(str, detail.derived_specs))})"
+                        if detail.derived_rule
+                        else f"relationship {rid} ({detail.kind}, verified {detail.verified_at})",
                     )
                 )
                 continue
@@ -349,6 +352,15 @@ def scenario_space(
         used = local
         complete = False
         reason = reason or ("the enumeration cap forced a fallback, so feasibility is unresolved")
+    if not full:
+        # Verified constraints (user-entered or derived from measurement specs) that no
+        # assignment satisfies: report them instead of computing over an empty set.
+        named = sorted({c.provenance for c in used if c.provenance}) or ["(unnamed)"]
+        raise ScenarioError(
+            "The verified constraints among these markets contradict each other: no scenario "
+            f"satisfies all of them ({'; '.join(named)}). Unverify a relationship or reject a "
+            "measurement spec to resolve it"
+        )
     labels = constraint_set.labels
     seen: dict[frozenset[str], Scenario] = {}
     for scenario in full:
