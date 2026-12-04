@@ -1083,3 +1083,31 @@ def test_r4_markets_away_from_the_cut_stay_complete(workspace, fake):
     cs = build_constraints(workspace, [ids[0], THIRD, SECOND])
     assert scenario_space(cs, [THIRD, SECOND]).complete
     assert not scenario_space(cs, [ids[0]]).complete
+
+
+# --- M03 round 5 review finding, reproduced before the fix --------------------------------
+
+
+def test_r5_an_event_that_recovers_a_skipped_link_leaves_the_space_complete(workspace, fake):
+    """The ninth linked market is skipped at first, then added by its neg-risk event."""
+    election(workspace, fake)
+    a, c = THIRD, SECOND
+    ids = [str(i) for i in range(963001, 963010)]
+    add_event(workspace, fake, "863000", [yes_no_market(m, m) for m in (ids[0], ids[-1])])
+    for mid in ids[1:-1]:
+        add_market(workspace, fake, yes_no_market(mid, mid))
+    for x, y in [(a, m) for m in ids[:-1]] + [(ids[-1], a)]:
+        workspace.relate(x, y, "implication", "Synthetic implication")
+    for detail in workspace.relationship_details(a):
+        workspace.set_relationship_verified(detail.relationship_id, True)
+    space = scenario_space(build_constraints(workspace, [a, c]), [a, c])
+    assert space.complete
+    assert not any("linked-market limit" in w for w in space.warnings)
+    out = dispatch(workspace, Request(operation="hedge", primary=PRIMARY.model_dump(),
+                   candidates=[c], sizing={"mode": "shares", "value": 60},
+                   scenario_probabilities={a: 0.5, c: 0.3, "none": 0.2}))  # fmt: skip
+    row = next(r for r in out["candidates"] if r["side"] == "YES")
+    assert [r["combined_lifetime"] for r in row["scenarios"]] == [37, -3, -63]
+    assert row["expected_pnl"] == pytest.approx(5)
+    assert row["probability_of_loss"] == pytest.approx(0.5)
+    assert row["expected_shortfall"] == pytest.approx(27)
