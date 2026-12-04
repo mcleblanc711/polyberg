@@ -41,9 +41,9 @@ export interface SpecFields {
   revision_policy: typeof REVISION_POLICIES[number]; vessel_scope: string; rule_quote: string; note?: string | null
 }
 export interface MeasurementSpec extends SpecFields {
-  spec_id: number; market_id: string; rules_version_id: number; rules_sha256: string; question_sha256: string
+  spec_id: number; market_id: string; rules_version_id: number; rules_sha256: string; identity_sha256: string
   status: 'proposed' | 'verified' | 'rejected'; source: string; created_at: string
-  stale: boolean; stale_reason: string | null; effective: 'proposed' | 'verified' | 'rejected' | 'stale'
+  stale: boolean; stale_reason: string | null; identity_stale: boolean; effective: 'proposed' | 'verified' | 'rejected' | 'stale'
 }
 export interface SpecDerivation {
   from_market: string; to_market: string; from_spec: number; to_spec: number; observable_key: string
