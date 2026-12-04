@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import difflib
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
@@ -24,6 +24,9 @@ from polyberg.research.packets import export_packet, freeze, load_frozen, market
 from polyberg.research.venues import links as venue_links
 from polyberg.research.workspace import Workspace
 from polyberg.scenarios import Leg, ScenarioError, payoff_matrix, summarize
+
+# The same limits as validateResearchRequest in gui/src/shared/research.ts.
+MarketId = Annotated[str, Field(min_length=1, max_length=200)]
 
 
 class LegInput(StrictModel):
@@ -102,10 +105,10 @@ class Request(StrictModel):
     # Relationships, scenarios and the hedge explorer. Positions here are hypothetical legs the
     # user types in; the names avoid every account-shaped key the isolation tests reject.
     relationship_id: int | None = Field(default=None, ge=1)
-    market_ids: list[str] = Field(default_factory=list, max_length=50)
+    market_ids: list[MarketId] = Field(default_factory=list, max_length=50)
     legs: list[LegInput] = Field(default_factory=list, max_length=50)
     primary: PrimaryInput | None = None
-    candidates: list[str] | None = Field(default=None, max_length=100)
+    candidates: list[MarketId] | None = Field(default=None, max_length=100)
     sizing: SizingInput | None = None
     fee_rate: float | None = Field(default=None, ge=0, le=1)
     scenario_probabilities: dict[str, float] | None = Field(default=None, max_length=64)
@@ -367,8 +370,11 @@ def scenarios(workspace: Workspace, market_ids: list[str], legs: list[LegInput])
         result["matrix"] = {
             "legs": [leg.model_dump() for leg in legs],
             "rows": [
-                {"key": scenario_key(row.scenario, keep), "leg_nets": list(row.leg_nets),
-                 "net": row.net}  # fmt: skip
+                {
+                    "key": scenario_key(row.scenario, keep),
+                    "leg_nets": list(row.leg_nets),
+                    "net": row.net,
+                }
                 for row in matrix.rows
             ],
             "total_cost": matrix.total_cost,

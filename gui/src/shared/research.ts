@@ -201,8 +201,8 @@ export interface HedgeCandidate {
   constraints: HedgeConstraint[]; warnings: string[]
 }
 export interface HedgeBaseline {
-  name: 'unchanged' | 'exit' | 'reduce'; description: string; pnl_by_scenario: Record<string, number>
-  min_pnl: number; max_pnl: number; warnings: string[]
+  name: 'unchanged' | 'exit' | 'reduce'; description: string; available: boolean; pnl_by_scenario: Record<string, number>
+  min_pnl: number | null; max_pnl: number | null; warnings: string[]
 }
 export interface HedgeAnalysis {
   primary: HedgePrimary; primary_label: string; sizing: HedgeSizing; reduce_fraction: number
@@ -259,9 +259,10 @@ function exactKeys(value: unknown, keys: string[], what: string): Record<string,
 }
 // Hypothetical legs and hedge parameters: exact allowlists, so account-shaped keys never pass.
 function validateHedgeFields(v: Record<string, unknown>): void {
-  for (const key of ['market_ids', 'candidates']) {
+  // The same limits as polyberg.research.service.Request.
+  for (const [key, most] of [['market_ids', 50], ['candidates', 100]] as const) {
     const list = v[key]
-    if (list !== undefined && (!Array.isArray(list) || list.length > 100 || !list.every(marketId))) throw new Error('Invalid market list')
+    if (list !== undefined && (!Array.isArray(list) || list.length > most || !list.every(marketId))) throw new Error('Invalid market list')
   }
   if (v.legs !== undefined) {
     if (!Array.isArray(v.legs) || v.legs.length > 50) throw new Error('Invalid legs')

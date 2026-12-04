@@ -1,6 +1,7 @@
 {
   "baselines": [
     {
+      "available": true,
       "description": "Hold the primary as entered",
       "max_pnl": 40.0,
       "min_pnl": -60.0,
@@ -12,6 +13,7 @@
       "warnings": []
     },
     {
+      "available": true,
       "description": "Sell the whole primary now at the visible bid VWAP, after taker fees",
       "max_pnl": -2.000000000000007,
       "min_pnl": -2.000000000000007,
@@ -23,6 +25,7 @@
       "warnings": []
     },
     {
+      "available": true,
       "description": "Sell 50% now at the visible bid VWAP and hold the rest",
       "max_pnl": 18.999999999999996,
       "min_pnl": -31.000000000000004,
@@ -45,7 +48,7 @@
             "910002",
             "910003"
           ],
-          "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T19:40:18.267613+00:00)"
+          "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T19:50:57.142894+00:00)"
         }
       ],
       "covered": [
@@ -132,7 +135,7 @@
             "910002",
             "910003"
           ],
-          "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T19:40:18.267613+00:00)"
+          "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T19:50:57.142894+00:00)"
         }
       ],
       "covered": [],
@@ -219,7 +222,7 @@
         "910002",
         "910003"
       ],
-      "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T19:40:18.267613+00:00)"
+      "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T19:50:57.142894+00:00)"
     }
   ],
   "context": [],
