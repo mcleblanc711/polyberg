@@ -175,6 +175,38 @@ Candidates are listed by class, then capital efficiency; insufficient depth only
 
 Sizing modes are `shares N`, `budget B`, `max_loss_in_target L` (the smallest hedge that keeps the target scenario's loss within L) and `min_retained_profit R` (the largest hedge that keeps at least R when the primary wins). Both are solved level by level against the book and fee: a level whose price plus fee exceeds $1 a share makes more shares worse, so when no size reaches L the hedge is sized where the visible book gets closest, with a warning. Expected P&L, probability of loss and expected shortfall appear only when you supply probabilities for the candidate's scenarios (keys as returned, summing to 1); in the desktop, Apply re-runs the same analysis with them. Baselines always show holding unchanged, exiting now, and reducing by `--reduce-fraction`. Selling sells what the visible bids fill and holds the rest to resolution; with no bids, exit and reduce are shown as unavailable. Every result lists its constraints, context relationships, fee assumption and limitations. Only the top 10 book levels are visible. Nothing is stored or placed.
 
+## Measurement specs and derived implications
+
+```bash
+python -m polyberg.cli research spec-propose --market MARKET_ID     # or --event EVENT_ID
+python -m polyberg.cli research specs MARKET_ID [OTHER_MARKET_ID ...]
+python -m polyberg.cli research spec-verify SPEC_ID
+python -m polyberg.cli research spec-reject SPEC_ID
+python -m polyberg.cli research spec-set MARKET_ID --observable-key portwatch:hormuz:transit_calls \
+  --aggregation SUM --window-start 2026-05-11 --window-end 2026-05-17 --operator ">=" \
+  --threshold 80 --revision-policy final_published --vessel-scope "container, tanker" \
+  --rule-quote "EXACT SPAN OF THE RULES TEXT" [--rolling-days 7] [--rounding ...] [--note ...]
+python -m polyberg.cli research observables
+```
+
+A measurement spec says what a market measures: the observable series, how the rule aggregates it over which window, and the condition for YES. It quotes the exact rule text it reads and is bound to that rules version.
+
+1. **Propose.** `spec-propose` runs a deterministic parser (no model) over the market's verbatim rules. It reads the IMF PortWatch transit-call families Polymarket lists for Hormuz, Bab el-Mandeb, Suez, Panama and Malacca: weekly and period totals (`SUM`), "on any single date" peaks (`MAX`), the 7-day moving average on a date (`ROLLING_MEAN_ON`), and "for any date between market creation and D" (`MAX_ROLLING_MEAN`, starting at the market's creation date). Where the rule says "the number specified in the title", the threshold or band comes from the question. The revision policy is `sticky_first_qualifying` when the rules say revisions "will not disqualify a previously published data point", `final_published` when they say later revisions are not considered, and otherwise `unknown`. Text the parser cannot read fully gives no proposal and a reason, never a partial guess.
+2. **Check and verify.** A proposal is only `proposed`. Read it against the quoted rules, edit it with `spec-set` (a new proposed row) if needed, then `spec-verify` it. `spec-set` is also how you enter a spec for anything the parser declines; its quote must be an exact span of the current rules.
+3. **Derivations.** After every spec change and every refresh, pairs of **verified, current** specs on the same observable are compared, provided they have the same vessel scope, the same rounding and the same known revision policy. Each inference is a named rule:
+   - `higher_threshold`, `band_bound`, `band_within`: the same aggregation and window, and one condition lies inside the other (≥ 30 ⇒ ≥ 25; a band of 20–39 ⇒ ≥ 20);
+   - `window_containment`: a peak or first passage reached in a window was reached in any window containing it. Markets created later start later, so "by January 31" created in December implies "by January 31" created in November, but not the reverse;
+   - `sum_to_max`: a total of at least s over n days means a day of at least ⌈s/n⌉ (whole daily counts);
+   - `max_to_sum`: a day of at least m in a window means the total over any window containing it is at least m;
+   - `rolling_on_to_max`: a moving average on date d is one of the values a peak over a window containing d ranges over.
+
+   Mean rules refuse when the rounding is unknown. A derived implication is written as a verified `implication` whose explanation names the rule and the two spec IDs, so scenarios and the hedge explorer apply it. Pairs that derive nothing are reported with the reason (windows not nested, different revision policies or vessel scopes, unknown rounding, a threshold the arithmetic does not reach).
+4. **Staleness.** When a refresh brings new rules text, specs written against the old text become stale and their derived implications are unverified. Re-verifying a stale spec binds it to the new text if its quote is still there; otherwise propose or set it again.
+
+Derived implications follow their specs: `relationship-verify` and `relationship-unverify` refuse them. A user's own implication for the same pair is never overwritten; the derivation is reported as confirming it. If verified constraints contradict each other (no scenario satisfies them all), `scenarios` and `hedge` stop with an error naming them.
+
+In the desktop, the Rules sub-tab shows the current spec with its status, stale flag and quote, with Propose / Edit / Verify / Reject and a manual form. The Relationships sub-tab labels derived implications with their rule and spec IDs and lists sibling markets on the same observable.
+
 ## Build and reuse packets
 
 ```bash

@@ -81,6 +81,12 @@ site is only needed to place an order:
   worst case, a class (arbitrage, full or partial hedge, no protection), baselines, and a
   Limitations block as prominent as the benefits. Expected values appear only from
   probabilities you enter. Nothing is placed.
+- **Measurement specs** (M04): propose a machine-readable reading of a market's rules (IMF
+  PortWatch transit-call families are parsed deterministically; anything else is entered by
+  hand), check it against the quoted text and verify it. Verified specs on the same series
+  derive implications automatically, for example a weekly total of at least 22 transits
+  implies some day had at least 4, and the hedge explorer uses them. A rules change makes a
+  spec stale and withdraws what it derived.
 
 ![Research Overview: price history, outcome quotes and activity](design/screenshots/06-research-overview.png)
 
@@ -91,6 +97,8 @@ site is only needed to place an order:
 ![Linking a Kalshi candidate after reading both rule sets side by side](design/screenshots/09-research-venues-link.png)
 
 ![Research Hedge tab: scenario matrix, baselines and limitations for a hypothetical position](design/screenshots/10-research-hedge.png)
+
+![Research Rules tab: a verified measurement spec with its rule quote and a derived implication](design/screenshots/11-research-specs.png)
 
 - [Research workflow and CLI reference](docs/RESEARCH_WORKFLOW.md)
 - [Architecture audit and dependency inventory](docs/RESEARCH_ARCHITECTURE.md)

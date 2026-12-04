@@ -8,6 +8,7 @@ from typing import get_args
 
 from polyberg.research.history import SPANS, fetch_series
 from polyberg.research.models import (
+    DERIVED_PREFIX,
     RELATIONSHIP_CLASSES,
     SYMMETRIC,
     Annotation,
@@ -38,6 +39,7 @@ from polyberg.research.models import (
     Status,
     canonical,
     digest,
+    parse_derived,
     utcnow,
 )
 from polyberg.research.public import PublicClient, PublicDataError
@@ -123,6 +125,11 @@ class Workspace:
                     )
             for market in discovery.markets:
                 self._save_market(market, follow, pid, started_at or market.retrieved_at)
+        if discovery.markets:
+            # New rules can make a measurement spec stale; its derived implications go with it.
+            from polyberg.research.derive import sync
+
+            sync(self)
         return [m.identification.market_id for m in discovery.markets]
 
     def _save_market(self, market: CollectedMarket, follow: bool, project_id: int, started: str):
@@ -420,6 +427,9 @@ class Workspace:
         self.require(second)
         if first == second or kind not in get_args(RelationKind) or not explanation.strip():
             raise ValueError("Relationship requires distinct markets, a kind, and an explanation")
+        if explanation.startswith(DERIVED_PREFIX):
+            raise ValueError(f"Explanations starting {DERIVED_PREFIX!r} are reserved for "
+                             "implications derived from measurement specs")  # fmt: skip
         if source_url:
             Source(url=source_url)
         if kind in SYMMETRIC:
@@ -438,12 +448,17 @@ class Workspace:
         """Verify, or withdraw verification of, one relationship. Only verified deterministic
         relationships constrain scenarios; verifying any other kind is refused."""
         row = self.store.one(
-            "SELECT relationship_id,from_market,to_market,kind FROM relationships "
+            "SELECT relationship_id,from_market,to_market,kind,explanation FROM relationships "
             "WHERE relationship_id=?",
             (relationship_id,),
         )
         if row is None:
             raise ValueError("Unknown relationship")
+        if parse_derived(row["explanation"]) is not None:
+            raise ValueError(
+                "This implication is derived from measurement specs and follows them: reject, "
+                "edit or re-verify a spec instead"
+            )
         if verified and RELATIONSHIP_CLASSES[row["kind"]] != "deterministic":
             raise ValueError(
                 "Only mutually_exclusive, exhaustive and implication relationships can be verified"
@@ -485,11 +500,14 @@ class Workspace:
                 and self.yes_no(row["from_market"]) is not None
                 and self.yes_no(row["to_market"]) is not None
             )
+            derived = parse_derived(row["explanation"]) if row["kind"] == "implication" else None
             details.append(
                 RelationshipDetail(
                     **row,
                     relationship_class=kind_class,
                     role="constraint" if constrains else "context",
+                    derived_rule=derived[0] if derived else None,
+                    derived_specs=derived[1] if derived else [],
                 )
             )
         return details

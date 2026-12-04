@@ -60,6 +60,27 @@ Migration 4 supports relationships as scenario constraints and the hedge explore
 
 Each verification change writes a `workspace_history` row (`relationship_verified` / `relationship_unverified`) for both markets. The neg-risk flags are columns, not fields of the stored `Event` JSON, and the relationship verification, class and constraint role are returned only in research responses (`RelationshipDetail`), so `polyberg_research_packet_v1` output is byte-identical. The `scenarios` and `hedge` operations write nothing: books and fee schedules are live reads.
 
+## Schema 5
+
+Migration 5 adds measurement specs: machine-readable readings of a market's resolution rule (M04). Databases at schema 4 upgrade in place on the next open, and a failed upgrade rolls back to schema 4.
+
+| Column of `measurement_specs` | Records |
+| --- | --- |
+| `spec_id`, `market_id` | One row per change. The latest row for a market is its current spec |
+| `observable_key` | The series the rule reads, for example `portwatch:hormuz:transit_calls` |
+| `aggregation` | `SUM`, `MAX`, `MIN`, `MEAN`, `ROLLING_MEAN_ON`, `MAX_ROLLING_MEAN` or `FIRST_PASSAGE_BY` |
+| `window_start`, `window_end`, `rolling_days` | Inclusive dates. `window_start` is NULL when the market's creation date is unknown. `rolling_days` is set only for rolling means |
+| `operator`, `threshold`, `band_low`, `band_high` | `>=`, `>`, `<=`, `<` with a threshold, or `between` with an inclusive band |
+| `rounding` | How the value is rounded before comparison, or NULL when the rules do not say |
+| `revision_policy` | `final_published`, `sticky_first_qualifying` or `unknown` |
+| `vessel_scope` | Which vessel types count, as the rules list them |
+| `rules_version_id`, `rules_sha256`, `rule_quote` | The rules version the spec reads, its text hash, and the exact span of text quoted. The quote must be a substring of that text |
+| `status`, `source`, `created_at`, `note` | `proposed`, `verified` or `rejected`; `parser:portwatch` or `manual` |
+
+Rows are append-only (UPDATE and DELETE are refused by trigger): proposing, editing, verifying and rejecting each add a row and a `workspace_history` entry. A spec whose `rules_sha256` differs from the market's latest rules version is **stale**: responses mark it stale and it never counts as verified, whatever its status says.
+
+Implications derived from two verified, current specs are stored as ordinary `relationships` rows (`kind = 'implication'`, explanation `derived:<rule>:<spec_id>,<spec_id>`, `verified_at` set). They are kept in step with the specs after every spec change and every market refresh: added when derived (`derived_relationship_added`), and unverified, never deleted, when a spec stops being verified or goes stale (`derived_relationship_removed`). A user's own implication for the same pair is never changed. Specs are not part of `polyberg_research_packet_v1`, so packet output for a market is byte-identical whatever its spec; a derived implication appears in packets like any other relationship.
+
 ## Backups and upgrades
 
 For a consistent backup while the application is open, use SQLite's backup API or the `sqlite3 .backup` command. A simple file copy is suitable when all CLI and desktop processes using the database are closed. Keep backups and exported packets private according to the content of your own research notes.

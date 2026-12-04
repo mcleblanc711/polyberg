@@ -154,7 +154,7 @@ def test_version_three_database_upgrades_to_four_and_reopens_without_writes(tmp_
         patch.setattr(storage, "MIGRATIONS", storage.MIGRATIONS[:3])
         Store(path).close()
     with Store(path) as store:
-        assert store.db.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert store.db.execute("PRAGMA user_version").fetchone()[0] == storage.MIGRATIONS[-1][0]
         columns = {r["name"] for r in store.all("PRAGMA table_info(relationships)")}
         assert "verified_at" in columns
         columns = {r["name"] for r in store.all("PRAGMA table_info(events)")}
