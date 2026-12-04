@@ -1061,3 +1061,43 @@ def test_r5_conflicting_rounding_keeps_the_losing_scenario(workspace, fake):
                 sizing=dict(mode="shares", value=100))  # fmt: skip
     yes = next(c for c in result["candidates"] if c["side"] == "YES")
     assert yes["kind"] != "guaranteed_arbitrage" and yes["min_pnl"] == pytest.approx(-80)
+
+
+# --- round 6 review regressions ----------------------------------------------------------
+
+HALF_UP = "Any more granular" + RULES["950132"]["description"].split(" Any more granular", 1)[1]
+
+
+@pytest.mark.parametrize(
+    "layout",
+    [
+        lambda d: d,
+        lambda d: d.replace(". If the chart", ".\n\nIf the chart"),  # a paragraph break
+        lambda d: d.replace(". If the chart", ".  If the chart"),  # two spaces
+        lambda d: d.replace(" If the chart is unavailable, the downloadable figure, rounded to "
+                            "the nearest whole number, will be used.", ""),  # settlement alone
+    ],
+)  # fmt: skip
+def test_r6_chart_and_half_up_conflict_whatever_the_layout(layout):
+    raw = RULES["950131"]
+    text = layout(raw["description"])
+    proposal = parse(raw["question"], text + " " + HALF_UP, raw["startDate"])
+    assert proposal.fields is None and "rounding" in proposal.reason
+
+
+def test_r6_chart_rounding_survives_a_paragraph_break():
+    raw = RULES["950131"]
+    text = raw["description"].replace(". If the chart", ".\n\nIf the chart")
+    assert parse(raw["question"], text, raw["startDate"]).fields.rounding == "whole_number_chart"
+
+
+def test_r6_paragraph_break_conflict_keeps_the_losing_scenario(workspace, fake):
+    a, b = "960011", "960012"
+    market(workspace, fake, a, "950131")
+    split = RULES["950131"]["description"].replace(". If the chart", ".\n\nIf the chart")
+    market(workspace, fake, b, "950131", description=split + " " + HALF_UP)
+    propose_and_verify(workspace, a)
+    proposal = op(workspace, operation="spec_propose", market=b)["proposals"][0]
+    assert proposal["spec_id"] is None and "rounding" in proposal["reason"]
+    keys = [s["key"] for s in op(workspace, operation="scenarios", market_ids=[a, b])["scenarios"]]
+    assert a in keys and len(keys) == 4
