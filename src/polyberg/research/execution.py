@@ -55,14 +55,16 @@ def _exact(value: float) -> Fraction:
 
 
 def _root(n: int, k: int) -> int | None:
-    """The exact integer k-th root of n ≥ 0, or None."""
+    """The exact integer k-th root of n ≥ 0, or None (integer Newton iteration)."""
     if n < 2:
         return n
-    r = round(n ** (1 / k))
-    for guess in (r - 1, r, r + 1):
-        if guess >= 0 and guess**k == n:
-            return guess
-    return None
+    x = 1 << -(-n.bit_length() // k)  # ≥ the root
+    while True:
+        y = ((k - 1) * x + n // x ** (k - 1)) // k
+        if y >= x:
+            break
+        x = y
+    return x if x**k == n else None
 
 
 def _rational_power(base: Fraction, exponent: Fraction) -> Fraction | None:
