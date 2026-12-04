@@ -835,3 +835,87 @@ def test_r1_derived_rows_leave_packet_v1_byte_identical(workspace, fake):
     propose_and_verify(workspace, peak)
     assert derived(workspace, total)
     assert render(freeze(workspace, market=total, generated_at=AT)) == before
+
+
+# --- round 2 review regressions ----------------------------------------------------------
+
+LISTED = "container, dry bulk, roll-on/roll-off, general cargo, and tanker ships"
+
+
+@pytest.mark.parametrize(
+    "replacement",
+    [
+        "container, dry bulk, roll-on/roll-off, general cargo and tanker ships of at least "
+        "50,000 deadweight tonnes",
+        "tanker ships flagged in Panama",
+        "container ships, excluding feeders",
+    ],
+)
+def test_r2_a_qualified_vessel_scope_declines(replacement):
+    """Round 2: a list followed by a restriction is not the bare list."""
+    for fixture in ("950101", "950102"):
+        raw = RULES[fixture]
+        assert LISTED in raw["description"]
+        proposal = parse(raw["question"], raw["description"].replace(LISTED, replacement), None)
+        assert proposal.fields is None and "vessel scope" in proposal.reason
+
+
+def test_r2_qualified_scope_keeps_all_four_scenarios(workspace, fake):
+    total, peak = "960011", "960012"
+    limited = ("container, dry bulk, roll-on/roll-off, general cargo and tanker ships of at "
+               "least 50,000 deadweight tonnes")  # fmt: skip
+    market(
+        workspace,
+        fake,
+        total,
+        "950101",
+        question="Will 22+ ships transit the Bab el-Mandeb Strait week of November 30?",
+    )
+    market(workspace, fake, peak, "950102",
+           description=RULES["950102"]["description"].replace(LISTED, limited),
+           question="Will 4+ ships transit the Bab el-Mandeb Strait on any day week of "
+                    "November 30?")  # fmt: skip
+    propose_and_verify(workspace, total)
+    result = op(workspace, operation="spec_propose", market=peak)["proposals"][0]
+    assert result["spec_id"] is None and "vessel scope" in result["reason"]
+    assert len(op(workspace, operation="scenarios", market_ids=[total, peak])["scenarios"]) == 4
+
+
+def test_r2_a_populated_schema_four_upgrade_keeps_user_implications(tmp_path, fake):
+    """Non-blocking: a verified 'derived: …' user row survives the upgrade and a sync."""
+    path = tmp_path / "v4populated.sqlite3"
+    total, peak = "960011", "960012"
+    with Store(path) as store:
+        w = Workspace(store, PublicClient(fake, fake, fake))
+        market(
+            w,
+            fake,
+            total,
+            "950101",
+            question="Will 22+ ships transit the Bab el-Mandeb Strait week of November 30?",
+        )
+        market(w, fake, peak, "950102", question="Will 4+ ships transit the Bab el-Mandeb "
+               "Strait on any day week of November 30?")  # fmt: skip
+    # Roll the file back to schema 4's shape, holding the user's verified row the way schema 4
+    # stored it (no derivation column), then reopen so migration 5 runs on populated data.
+    with sqlite3.connect(path) as conn:
+        conn.execute("PRAGMA user_version = 4")
+        conn.execute("ALTER TABLE relationships DROP COLUMN derivation")
+        conn.execute(
+            "INSERT INTO relationships(from_market,to_market,kind,explanation,created_at,"
+            "verified_at) VALUES (?,?,'implication','derived: my weekly-count reasoning','t',"
+            "'2026-12-01T00:00:00+00:00')",
+            (total, peak),
+        )
+        conn.execute("DROP TABLE measurement_specs")  # migration 5 re-creates it
+    with Store(path) as store:
+        assert store.db.execute("PRAGMA user_version").fetchone()[0] == 5
+        w = Workspace(store, PublicClient(fake, fake, fake))
+        propose_and_verify(w, total)
+        report = op(w, operation="spec_verify", spec_id=op(
+            w, operation="spec_propose", market=peak)["proposals"][0]["spec_id"]
+        )["derivations"]  # fmt: skip
+        assert [c["rule"] for c in report["confirming"]] == ["sum_to_max"]
+        [rel] = w.relationship_details(total)
+        assert rel.explanation == "derived: my weekly-count reasoning"
+        assert rel.verified_at == "2026-12-01T00:00:00+00:00" and rel.derived_rule is None
