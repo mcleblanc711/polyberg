@@ -919,3 +919,58 @@ def test_r2_a_populated_schema_four_upgrade_keeps_user_implications(tmp_path, fa
         [rel] = w.relationship_details(total)
         assert rel.explanation == "derived: my weekly-count reasoning"
         assert rel.verified_at == "2026-12-01T00:00:00+00:00" and rel.derived_rule is None
+
+
+# --- round 3 review regressions ----------------------------------------------------------
+
+DAILY_END = "that IMF PortWatch publishes for each date."
+
+
+@pytest.mark.parametrize(
+    "fixture, anchor, extra",
+    [
+        ("950102", DAILY_END, " Only ships of at least 50,000 deadweight tonnes count toward "
+         "this market."),
+        ("950101", DAILY_END, " Vessels flagged in Panama are excluded."),
+        ("950111", "tanker ships.", " Only tanker transits count for this market."),
+        ("950122", "tanker ships.", "\n\nLNG carriers are not counted."),
+        ("950142", "Ships not reported by IMF Portwatch will not be considered.",
+         " Container ships under 1,000 TEU are excluded."),
+    ],
+)  # fmt: skip
+def test_r3_a_restriction_in_any_later_sentence_declines(fixture, anchor, extra):
+    """Round 3: every sentence about which ships count must be one the parser reads."""
+    raw = RULES[fixture]
+    assert anchor in raw["description"]
+    text = raw["description"].replace(anchor, anchor + extra, 1)
+    proposal = parse(raw["question"], text, raw["startDate"])
+    assert proposal.fields is None and "vessel" in proposal.reason
+
+
+def test_r3_separate_sentence_restriction_keeps_four_scenarios_and_true_loss(workspace, fake):
+    total, peak = "960011", "960012"
+    rules = RULES["950102"]["description"].replace(
+        DAILY_END, DAILY_END + " Only ships of at least 50,000 deadweight tonnes count toward "
+        "this market."
+    )  # fmt: skip
+    market(
+        workspace,
+        fake,
+        total,
+        "950101",
+        question="Will 22+ ships transit the Bab el-Mandeb Strait week of November 30?",
+    )
+    market(workspace, fake, peak, "950102", description=rules,
+           question="Will 4+ ships transit the Bab el-Mandeb Strait on any day week of "
+                    "November 30?")  # fmt: skip
+    propose_and_verify(workspace, total)
+    proposal = op(workspace, operation="spec_propose", market=peak)["proposals"][0]
+    assert proposal["spec_id"] is None and "vessel" in proposal["reason"]
+    assert derived(workspace, total) == []
+    assert len(op(workspace, operation="scenarios", market_ids=[total, peak])["scenarios"]) == 4
+    book(fake, peak, "YES", asks=[(0.50, 1000)])
+    result = op(workspace, operation="hedge", candidates=[peak], fee_rate=0,
+                primary=dict(market=total, side="NO", shares=100, entry_price=0.30),
+                sizing=dict(mode="shares", value=100))  # fmt: skip
+    yes = next(c for c in result["candidates"] if c["side"] == "YES")
+    assert yes["kind"] != "guaranteed_arbitrage" and yes["min_pnl"] == pytest.approx(-80)

@@ -107,8 +107,16 @@ _SCOPE = re.compile(
     r"(?:\.|,? that IMF Port[Ww]atch publishes for each date\.)"
 )
 _SCOPE_ANY = re.compile(_SCOPE_LEAD)
-_VESSEL_WORDS = re.compile(r"\b(?:container|dry bulk|roll-on|ro-ro|general cargo|tanker|lng|lpg)\b",
-                           re.IGNORECASE)  # fmt: skip
+# Anything that talks about which ships count: vessel types, ships or vessels themselves, size
+# or flag. After the sentences the parser reads (the measurement sentence, the scope clause, the
+# resolution source and the stock line below) are set aside, none of this may remain, or the
+# rules qualify the scope in a way the parser does not read.
+_VESSEL_TALK = re.compile(
+    r"\b(?:container|dry bulk|bulk|roll-on|ro-ro|general cargo|cargo|tanker|lng|lpg|ships?|"
+    r"vessels?|carriers?|tonn\w*|deadweight|dwt|teu|flag\w*|fleet)\b",
+    re.IGNORECASE,
+)
+_STOCK = re.compile(r"Ships not reported by IMF Port[Ww]atch will not be considered\.")
 _SOURCE = re.compile(
     rf"The resolution source for this market will be IMF Port[Ww]atch, specifically the "
     rf"(?:[Tt]ransit [Cc]alls|“Arrivals of Ships”) data published for the {_CHOKE} at "
@@ -214,11 +222,18 @@ def _parse(question: str, rules_text: str, trading_start: str | None) -> Proposa
                               "same chokepoint")  # fmt: skip
     warnings: list[str] = []
     scope = _SCOPE.search(rules_text)
+    read = [match.span(), source.span(), *(m.span() for m in _STOCK.finditer(rules_text))]
+    if scope is not None:
+        read.append(scope.span())
+    rest = rules_text
+    for start, end in read:  # blank out what the parser reads, keeping offsets
+        rest = rest[:start] + " " * (end - start) + rest[end:]
+    if _SCOPE_ANY.search(rest) or _VESSEL_TALK.search(rest):
+        # Some other sentence says which ships count (a tonnage, a flag, a type, an exclusion)
+        # or a scope clause is not a plain list: the parser cannot read the scope fully.
+        return Proposal(None, "the rules' vessel scope could not be read")
     if scope is not None:
         vessel_scope = ", ".join(re.split(r", and |, | and ", scope.group(1)))
-    elif _SCOPE_ANY.search(rules_text) or _VESSEL_WORDS.search(rules_text):
-        # The rules say something about vessel types that is not a plain list the parser reads.
-        return Proposal(None, "the rules' vessel scope could not be read")
     else:
         vessel_scope = UNSTATED_SCOPE
         warnings.append("The rules do not restate which vessel types count; this spec derives "
