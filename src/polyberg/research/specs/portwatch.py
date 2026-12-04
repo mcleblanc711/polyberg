@@ -294,9 +294,11 @@ _FINAL = (
     "Revisions to previously published data points after data is published for the final date "
     "of the specified period, however, will not be considered",
 )
-_CHART = (
-    "The figure shown in the chart will be used for settlement. If the chart is unavailable, "
-    "the downloadable figure, rounded to the nearest whole number, will be used."
+# The chart policy is two sentences; either one alone still states the chart rule.
+_CHART_SETTLES = "The figure shown in the chart will be used for settlement."
+_CHART_FALLBACK = (
+    "If the chart is unavailable, the downloadable figure, rounded to the nearest whole number, "
+    "will be used."
 )
 _HALF_UP = "rounded to the nearest whole number, with .5 rounded up"
 _UNROUNDED_WINS = "the unrounded value will be used"
@@ -435,24 +437,30 @@ def _parse(question: str, rules_text: str, trading_start: str | None) -> Proposa
     threshold = numbers[0] if operator != "between" else None
     band = numbers if operator == "between" else [None, None]
 
-    if _STICKY in rules_text:
+    # Clauses are recognised with whitespace collapsed, so a line or paragraph break never
+    # hides one (the stored rule quote stays verbatim).
+    flat = " ".join(rules_text.split())
+    if _STICKY in flat:
         revision = "sticky_first_qualifying"
-    elif any(sentence in rules_text for sentence in _FINAL):
+    elif any(sentence in flat for sentence in _FINAL):
         revision = "final_published"
     else:
         revision = "unknown"
         warnings.append("The rules do not state a recognised revision policy")
 
     rounding = None
-    stated = [c for c in (_CHART, _HALF_UP, _UNROUNDED_WINS) if c in rules_text]
+    chart = [s for s in (_CHART_SETTLES, _CHART_FALLBACK) if s in flat]
+    stated = {"chart"} if chart else set()
+    stated |= {"half_up"} if _HALF_UP in flat else set()
+    stated |= {"unrounded"} if _UNROUNDED_WINS in flat else set()
     if len(stated) > 1:
         # Two settlement rules for the same figure (say, the chart's rounded value and an
         # "unrounded value will be used" override) cannot both hold; the parser will not pick.
         return Proposal(None, "the rules state more than one rounding for the settlement value")
     if rolling:
-        if stated == [_CHART]:
+        if stated == {"chart"} and len(chart) == 2:
             rounding = "whole_number_chart"
-        elif stated == [_HALF_UP]:
+        elif stated == {"half_up"}:
             rounding = "whole_number_half_up"
         else:
             warnings.append("The rules do not settle how the moving average is rounded; mean "
