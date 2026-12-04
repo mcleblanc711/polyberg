@@ -974,3 +974,59 @@ def test_r3_separate_sentence_restriction_keeps_four_scenarios_and_true_loss(wor
                 sizing=dict(mode="shares", value=100))  # fmt: skip
     yes = next(c for c in result["candidates"] if c["side"] == "YES")
     assert yes["kind"] != "guaranteed_arbitrage" and yes["min_pnl"] == pytest.approx(-80)
+
+
+# --- round 4 review regressions ----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        " Only northbound transits count toward this market.",
+        " Only transits by Maersk count.",
+        " Transits on public holidays are excluded.",
+        "\n\nNote: the figure for the first date of the period is not used.",
+    ],
+)
+def test_r4_any_unrecognised_sentence_declines(extra):
+    """Round 4: a restriction without a vessel word is still a sentence the parser cannot read."""
+    for fixture in ("950101", "950102", "950131", "950142"):
+        raw = RULES[fixture]
+        text = raw["description"].replace("\n\n", extra + "\n\n", 1)
+        proposal = parse(raw["question"], text, raw["startDate"])
+        assert proposal.fields is None, fixture
+        assert "does not read" in proposal.reason
+
+
+def test_r4_northbound_peak_keeps_four_scenarios_and_true_loss(workspace, fake):
+    total, peak = "960011", "960012"
+    rules = RULES["950102"]["description"].replace(
+        DAILY_END, DAILY_END + " Only northbound transits count toward this market.", 1
+    )
+    market(
+        workspace,
+        fake,
+        total,
+        "950101",
+        question="Will 22+ ships transit the Bab el-Mandeb Strait week of November 30?",
+    )
+    market(workspace, fake, peak, "950102", description=rules,
+           question="Will 4+ ships transit the Bab el-Mandeb Strait on any day week of "
+                    "November 30?")  # fmt: skip
+    propose_and_verify(workspace, total)
+    proposal = op(workspace, operation="spec_propose", market=peak)["proposals"][0]
+    assert proposal["spec_id"] is None and "northbound" in proposal["reason"]
+    assert len(op(workspace, operation="scenarios", market_ids=[total, peak])["scenarios"]) == 4
+    book(fake, peak, "YES", asks=[(0.50, 1000)])
+    result = op(workspace, operation="hedge", candidates=[peak], fee_rate=0,
+                primary=dict(market=total, side="NO", shares=100, entry_price=0.30),
+                sizing=dict(mode="shares", value=100))  # fmt: skip
+    yes = next(c for c in result["candidates"] if c["side"] == "YES")
+    assert yes["kind"] != "guaranteed_arbitrage" and yes["min_pnl"] == pytest.approx(-80)
+
+
+def test_r4_every_real_fixture_reads_completely():
+    """The allowlist covers the checked-in real texts: no supported fixture declines."""
+    for fixture in EXPECTED:
+        raw = RULES[fixture]
+        assert parse(raw["question"], raw["description"], raw["startDate"]).fields, fixture

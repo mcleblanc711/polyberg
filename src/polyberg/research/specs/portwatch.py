@@ -3,7 +3,9 @@
 Deterministic and strict: each supported family is one exact sentence pattern, taken from the
 rule texts Polymarket publishes for chokepoint transit markets. A proposal needs that sentence,
 and a resolution source naming the same chokepoint; a rule that does not restate the vessel
-scope gets a marker scope that only matches other such rules. Where the rule says
+scope gets a marker scope that only matches other such rules. Every other sentence must be known
+boilerplate of these templates, so an unread qualification (a direction, an operator, a vessel
+subset) declines rather than being dropped. Where the rule says
 "the number specified in the title" (or "the listed value"), the threshold is read from the
 market's question. Anything the parser cannot read fully yields no proposal and a reason, never
 a partial guess. Proposals are always ``proposed``: a person verifies them.
@@ -117,10 +119,173 @@ _VESSEL_TALK = re.compile(
     re.IGNORECASE,
 )
 _STOCK = re.compile(r"Ships not reported by IMF Port[Ww]atch will not be considered\.")
+# Every other sentence must be one of these, verbatim (dates written <DATE>): the resolution
+# timing, revision, rounding and data-integrity boilerplate of the supported templates, taken
+# from the real rule texts. A sentence outside this list may qualify what is measured (a
+# direction, an operator, a vessel subset), and the parser cannot tell, so it declines.
+_BOILERPLATE = frozenset(
+    (
+        (
+            'Additionally, if not all relevant data has been released and finalized within 14 '
+            'calendar days of the end of the specified period, this market will resolve based on '
+            'data published up to that point.'
+        ),
+        (
+            'Any more granular or unrounded values will not be considered; if the value is '
+            'presented with decimals in any format, it will be rounded to the nearest whole '
+            'number, with .5 rounded up.'
+        ),
+        (
+            'Data for a specific date must be finalized before it is considered for this market '
+            "(namely, once the next date's data point is available, the previous one is "
+            'finalized).'
+        ),
+        (
+            'Data integrity issues refer only to clerical or other similar errors in the '
+            'underlying data, and do not include cases where IMF Portwatch differs from '
+            'alternative sources.'
+        ),
+        'However, they will not disqualify a previously published data point from qualifying.',
+        (
+            'IMF PortWatch typically publishes a rounded 7-day moving average in the chart on its '
+            'chokepoint page and an unrounded figure in its downloadable files.'
+        ),
+        (
+            'If any data is still unpublished 14 calendar days after the period’s final date, '
+            'this market will resolve on the most recent data published at that time.'
+        ),
+        (
+            'If no corrected value is published within that period, Polymarket will issue a '
+            'Clarification to determine whether the originally published value may be eligible '
+            'for resolution, or whether other action is required to preserve the orderly '
+            'functioning of the Market.'
+        ),
+        (
+            'If no data has been published for the final date of the specified period within 14 '
+            'calendar days (ET) after the end of that period, this market will resolve based on '
+            'data published up to that point.'
+        ),
+        (
+            'If that data is still unpublished 14 calendar days after <DATE>, this market will '
+            'resolve on the most recent data published at that time.'
+        ),
+        (
+            'If the Resolution Source publishes a corrected value within that period, that value '
+            'will be eligible for resolution.'
+        ),
+        (
+            'If the chart is unavailable, the downloadable figure, rounded to the nearest whole '
+            'number, will be used.'
+        ),
+        (
+            'If the data for the final date of the specified timeframe has not been finalized by '
+            'the end of the third calendar day (ET) after the day on which such data is first '
+            'released, this market will resolve based on data published up to that point.'
+        ),
+        (
+            'If the relevant data is not published within 14 calendar days of the specified date, '
+            'this market will resolve based on the most recent data published up to that point.'
+        ),
+        (
+            'In case of obvious data integrity issues (i.e., erroneous data), the market may '
+            'remain open until the end of the third calendar day (ET) after the date on which '
+            'such data is first released to allow for corrections.'
+        ),
+        (
+            'In the case that the Resolution Source publishes data, sufficient to settle a '
+            'Market, that is clearly erroneous and the result of technical or operational error, '
+            'or of unauthorized interference with the Resolution Source or its data, the Market '
+            'may remain open for a period of up to seven (7) calendar days (ET) from the time of '
+            'the original release, in anticipation of a correction by the Resolution Source.'
+        ),
+        (
+            'Only revisions to previously published data points made before all relevant data has '
+            'been published will be considered.'
+        ),
+        (
+            'Only revisions to previously published data points made before the applicable '
+            'resolution time will be considered.'
+        ),
+        'Otherwise, this market will resolve to “No”.',
+        (
+            'Revisions made after that point will not be considered, unless subject to the data '
+            'integrity clause below.'
+        ),
+        (
+            'Revisions to previously published data points after data is published for <DATE>, '
+            'however, will not be considered.'
+        ),
+        (
+            'Revisions to previously published data points after data is published for the final '
+            'date of the specified period, however, will not be considered.'
+        ),
+        (
+            'Revisions to previously published data points made within this market’s timeframe '
+            'will be considered.'
+        ),
+        (
+            'Revisions to previously published data points, made within this market’s timeframe, '
+            'will be considered.'
+        ),
+        'The figure shown in the chart will be used for settlement.',
+        'The total is the sum of the daily figures for every date in the period.',
+        (
+            'This market will resolve as soon as IMF Portwatch publishes a 7-day moving average '
+            'of transit calls equal to or above the specified level, or once data has been '
+            'published for the final date in the specified period and no such value has been '
+            'published.'
+        ),
+        (
+            'This market will resolve as soon as IMF Portwatch publishes a daily number of '
+            'transit calls equal to or above the specified level, or once data has been published '
+            'for the final date in the specified period and no such value has been published.'
+        ),
+        (
+            'This market will resolve as soon as a qualifying figure has been finalized or once '
+            'all relevant data has been finalized.'
+        ),
+        'This market will resolve as soon as all relevant data has been published.',
+        (
+            'This market will resolve as soon as data has been published for the final date in '
+            'the specified period.'
+        ),
+        'This market will resolve as soon as the relevant data has been published.',
+        (
+            'This market will resolve based on the whole-number value published by the resolution '
+            'source for the specified date.'
+        ),
+        'This market will resolve once IMF PortWatch has published data for <DATE>.',
+        (
+            'This market will resolve once IMF PortWatch has published data for every date in the '
+            'period.'
+        ),
+        (
+            'Where an unrounded and rounded value provided by the resolution source differ with '
+            'respect to the resolution of this market, the unrounded value will be used.'
+        ),
+    )
+)  # fmt: skip
+_MONTH_DATE = re.compile(
+    r"(?:January|February|March|April|May|June|July|August|September|October|November|"
+    r"December) \d{1,2}(?:, \d{4})?"
+)
+_SENTENCE = re.compile(r"(?<=[.”\"])\s+|\n+")
+
+
+def _unread_sentence(rest: str) -> str | None:
+    """The first sentence of ``rest`` that is not known boilerplate, if any."""
+    for sentence in _SENTENCE.split(rest):
+        sentence = sentence.strip()
+        if sentence and _MONTH_DATE.sub("<DATE>", sentence) not in _BOILERPLATE:
+            return sentence
+    return None
+
+
 _SOURCE = re.compile(
     rf"The resolution source for this market will be IMF Port[Ww]atch, specifically the "
     rf"(?:[Tt]ransit [Cc]alls|“Arrivals of Ships”) data published for the {_CHOKE} at "
-    rf"https://portwatch\.imf\.org/",
+    rf"https://portwatch\.imf\.org/pages/[0-9a-f]+(?:, both in the chart and through downloadable "
+    rf"files)?\.",
     re.IGNORECASE,
 )
 _STICKY = "they will not disqualify a previously published data point from qualifying"
@@ -232,6 +397,11 @@ def _parse(question: str, rules_text: str, trading_start: str | None) -> Proposa
         # Some other sentence says which ships count (a tonnage, a flag, a type, an exclusion)
         # or a scope clause is not a plain list: the parser cannot read the scope fully.
         return Proposal(None, "the rules' vessel scope could not be read")
+    unread = _unread_sentence(rest)
+    if unread is not None:
+        shown = unread if len(unread) <= 160 else unread[:157] + "..."
+        return Proposal(None, f"the rules contain a sentence the parser does not read, which may "
+                              f"restrict what is counted: {shown!r}")  # fmt: skip
     if scope is not None:
         vessel_scope = ", ".join(re.split(r", and |, | and ", scope.group(1)))
     else:
