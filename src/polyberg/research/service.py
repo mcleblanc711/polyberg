@@ -362,13 +362,13 @@ def spec_operation(workspace: Workspace, r: Request) -> dict:
         ids = [r.market] if r.market else measurement.event_markets(workspace, r.event)
         if not ids:
             raise ValueError("No stored markets in that event")
-        proposals = [measurement.propose(workspace, m) for m in ids]
-        return {"proposals": proposals, "derivations": derive.sync(workspace)}
+        proposals, report = measurement.propose(workspace, ids)
+        return {"proposals": proposals, "derivations": report}
     if op == "spec_set":
-        spec_id = measurement.set_spec(workspace, required(r.market), required(r.spec))
+        spec_id, report = measurement.set_spec(workspace, required(r.market), required(r.spec))
     else:
-        spec_id = measurement.review(workspace, required(r.spec_id), op == "spec_verify")
-    return {"spec_id": spec_id, "derivations": derive.sync(workspace)}
+        spec_id, report = measurement.review(workspace, required(r.spec_id), op == "spec_verify")
+    return {"spec_id": spec_id, "derivations": report}
 
 
 def _with_details(workspace: Workspace, market) -> dict:

@@ -152,26 +152,33 @@ def _insert(
     rules: tuple[int, RulesInput],
     action: str,
 ) -> int:
+    """Write one spec row and its history. Runs inside the caller's transaction."""
+    assert workspace.db.in_transaction, "spec writes commit with their derivations"
     version_id, text = rules
     if fields.rule_quote not in text.text:
         raise ValueError("rule_quote must be an exact span of the market's current rules text")
     values = fields.model_dump()
-    with workspace.store.transaction():
-        spec_id = workspace.db.execute(
-            f"INSERT INTO measurement_specs({_COLUMNS},market_id,rules_version_id,rules_sha256,"
-            "status,source,created_at) VALUES (" + ",".join("?" * 20) + ")",
-            (
-                *(values[c] for c in _COLUMNS.split(",")),
-                market_id,
-                version_id,
-                text.text_sha256,
-                status,
-                source,
-                utcnow(),
-            ),
-        ).lastrowid
-        workspace.store.history(market_id, action, f"spec {spec_id} {status} ({source})")
+    spec_id = workspace.db.execute(
+        f"INSERT INTO measurement_specs({_COLUMNS},market_id,rules_version_id,rules_sha256,"
+        "status,source,created_at) VALUES (" + ",".join("?" * 20) + ")",
+        (
+            *(values[c] for c in _COLUMNS.split(",")),
+            market_id,
+            version_id,
+            text.text_sha256,
+            status,
+            source,
+            utcnow(),
+        ),
+    ).lastrowid
+    workspace.store.history(market_id, action, f"spec {spec_id} {status} ({source})")
     return spec_id
+
+
+def _derive(workspace: Workspace) -> dict:
+    from polyberg.research.derive import apply  # derive imports this module
+
+    return apply(workspace)
 
 
 def _require_rules(workspace: Workspace, market_id: str) -> tuple[int, RulesInput]:
@@ -182,75 +189,104 @@ def _require_rules(workspace: Workspace, market_id: str) -> tuple[int, RulesInpu
     return rules
 
 
-def set_spec(workspace: Workspace, market_id: str, fields: SpecFields) -> int:
-    """A manual spec (or an edit): a new proposed row against the current rules."""
-    rules = _require_rules(workspace, market_id)
-    return _insert(workspace, market_id, fields, status="proposed", source="manual",
-                   rules=rules, action="spec_set")  # fmt: skip
+def set_spec(workspace: Workspace, market_id: str, fields: SpecFields) -> tuple[int, dict]:
+    """A manual spec (or an edit): a new proposed row against the current rules.
+
+    Returns the spec ID and the derivation report; the row and the derivation updates commit
+    in one transaction.
+    """
+    with workspace.store.transaction():
+        rules = _require_rules(workspace, market_id)
+        spec_id = _insert(workspace, market_id, fields, status="proposed", source="manual",
+                          rules=rules, action="spec_set")  # fmt: skip
+        return spec_id, _derive(workspace)
 
 
-def propose(workspace: Workspace, market_id: str) -> dict:
-    """Run the PortWatch parser on the market's current rules. A declined parse stores nothing."""
+def _fields(spec: Spec) -> SpecFields:
+    return SpecFields.model_validate(spec.model_dump(include=set(SpecFields.model_fields)))
+
+
+def _propose_one(workspace: Workspace, market_id: str) -> dict:
     from polyberg.research.specs.portwatch import parse
 
-    rules = _require_rules(workspace, market_id)
+    result = {"market_id": market_id, "spec_id": None, "reason": None, "warnings": []}
+    rules = current_rules(workspace, market_id)
+    if rules is None:
+        return {**result, "reason": "the market has no current rules text; refresh it first"}
     identity = Identification.model_validate_json(workspace.require(market_id)["identification"])
     proposal = parse(identity.question, rules[1].text, identity.trading_start)
+    result["warnings"] = proposal.warnings
     if proposal.fields is None:
-        return {"market_id": market_id, "spec_id": None, "reason": proposal.reason,
-                "warnings": proposal.warnings}  # fmt: skip
+        return {**result, "reason": proposal.reason}
     existing = current(workspace, market_id)
     if (
         existing is not None
         and existing.status in ("proposed", "verified")
         and existing.source == proposal.source
         and existing.rules_version_id == rules[0]
-        and SpecFields.model_validate(existing.model_dump(include=set(SpecFields.model_fields)))
-        == proposal.fields
+        and _fields(existing) == proposal.fields
     ):
-        spec_id = existing.spec_id  # the same reading again: keep it, verified or not
-    else:
-        spec_id = _insert(workspace, market_id, proposal.fields, status="proposed",
-                          source=proposal.source, rules=rules, action="spec_proposed")  # fmt: skip
-    return {"market_id": market_id, "spec_id": spec_id, "reason": None,
-            "warnings": proposal.warnings}  # fmt: skip
+        return {**result, "spec_id": existing.spec_id}  # the same reading again: keep it
+    kept = existing is not None and existing.status == "verified"
+    if kept and not view(workspace, existing).stale:
+        # A verified, current spec is the user's decision; a proposal never replaces it.
+        return {**result, "reason": f"kept the verified spec {existing.spec_id}; edit or reject "
+                                    "it to replace it"}  # fmt: skip
+    spec_id = _insert(workspace, market_id, proposal.fields, status="proposed",
+                      source=proposal.source, rules=rules, action="spec_proposed")  # fmt: skip
+    return {**result, "spec_id": spec_id}
 
 
-def review(workspace: Workspace, spec_id: int, verified: bool) -> int:
-    """Verify or reject the market's current spec, as a new row.
+def propose(workspace: Workspace, market_ids: list[str]) -> tuple[list[dict], dict]:
+    """Run the PortWatch parser on each market's current rules, all in one transaction.
+
+    A market the parser declines, or one without rules, gets a reason and stores nothing; it
+    never stops the others. Returns the proposals and the derivation report.
+    """
+    for market_id in market_ids:
+        workspace.require(market_id)
+    with workspace.store.transaction():
+        proposals = [_propose_one(workspace, m) for m in market_ids]
+        return proposals, _derive(workspace)
+
+
+def review(workspace: Workspace, spec_id: int, verified: bool) -> tuple[int, dict]:
+    """Verify or reject the market's current spec, as a new row, with its derivations.
 
     Verifying a stale spec re-binds it to the current rules, but only when its quote is still an
     exact span of the new text; otherwise it must be proposed or set again.
     """
-    row = workspace.store.one("SELECT * FROM measurement_specs WHERE spec_id=?", (spec_id,))
-    if row is None:
-        raise ValueError("Unknown spec")
-    spec = _spec(row)
-    latest = current(workspace, spec.market_id)
-    if latest is None or latest.spec_id != spec_id:
-        raise ValueError(f"Spec {spec_id} is not the market's current spec")
-    rules = current_rules(workspace, spec.market_id)
-    if rules is None or spec.rule_quote not in rules[1].text:
-        if verified:
-            raise ValueError(
-                "The rules changed (or are unavailable) and the spec's quote is not in the "
-                "current text; propose or set the spec again"
+    with workspace.store.transaction():
+        row = workspace.store.one("SELECT * FROM measurement_specs WHERE spec_id=?", (spec_id,))
+        if row is None:
+            raise ValueError("Unknown spec")
+        spec = _spec(row)
+        latest = current(workspace, spec.market_id)
+        if latest is None or latest.spec_id != spec_id:
+            raise ValueError(f"Spec {spec_id} is not the market's current spec")
+        rules = current_rules(workspace, spec.market_id)
+        if rules is None or spec.rule_quote not in rules[1].text:
+            if verified:
+                raise ValueError(
+                    "The rules changed (or are unavailable) and the spec's quote is not in the "
+                    "current text; propose or set the spec again"
+                )
+            # A rejection stays bound to the rules version it quoted.
+            own = workspace.store.one(
+                "SELECT data FROM rules_versions WHERE rules_version_id=?",
+                (spec.rules_version_id,),
             )
-        # A rejection stays bound to the rules version it quoted.
-        own = workspace.store.one(
-            "SELECT data FROM rules_versions WHERE rules_version_id=?", (spec.rules_version_id,)
+            rules = (spec.rules_version_id, RulesInput.model_validate_json(own["data"]))
+        new_id = _insert(
+            workspace,
+            spec.market_id,
+            _fields(spec),
+            status="verified" if verified else "rejected",
+            source=spec.source,
+            rules=rules,
+            action="spec_verified" if verified else "spec_rejected",
         )
-        rules = (spec.rules_version_id, RulesInput.model_validate_json(own["data"]))
-    fields = SpecFields.model_validate(spec.model_dump(include=set(SpecFields.model_fields)))
-    return _insert(
-        workspace,
-        spec.market_id,
-        fields,
-        status="verified" if verified else "rejected",
-        source=spec.source,
-        rules=rules,
-        action="spec_verified" if verified else "spec_rejected",
-    )
+        return new_id, _derive(workspace)
 
 
 def _question(workspace: Workspace, market_id: str) -> str:

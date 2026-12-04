@@ -75,12 +75,14 @@ const blank = (quote: string): Record<string, string> => ({
 })
 const fromSpec = (spec: MeasurementSpec): Record<string, string> => Object.fromEntries(Object.entries(blank('')).map(([k]) => [k, spec[k as keyof SpecFields] == null ? '' : String(spec[k as keyof SpecFields])]))
 
-// Form strings to a spec: empty optional fields are left out, numbers parsed.
+// Form strings to a spec: empty optional fields are left out, numbers parsed, and only the
+// condition fields the chosen operator uses are sent (the hidden ones keep their old values).
 export function specFromForm(form: Record<string, string>): SpecFields {
   const spec: Record<string, unknown> = {}
+  const unused = form.operator === 'between' ? ['threshold'] : ['band_low', 'band_high']
   for (const [key, raw] of Object.entries(form)) {
     const value = raw.trim()
-    if (value === '') continue
+    if (value === '' || unused.includes(key)) continue
     spec[key] = ['rolling_days', 'threshold', 'band_low', 'band_high'].includes(key) ? Number(value) : value
   }
   return validateSpecFields(spec)
