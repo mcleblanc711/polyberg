@@ -75,7 +75,7 @@ Migration 5 adds measurement specs: machine-readable readings of a market's reso
 | `revision_policy` | `final_published`, `sticky_first_qualifying` or `unknown` |
 | `vessel_scope` | Which vessel types count, as the rules list them |
 | `rules_version_id`, `rules_sha256`, `rule_quote` | The rules version the spec reads, its text hash, and the exact span of text quoted. The quote must be a substring of that text |
-| `identity_sha256` | SHA-256 of the market question and trading start when the spec was written. Thresholds are read from the title and windows can start at the trading start, so a change to either makes the spec stale |
+| `identity_sha256` | SHA-256 of the market question and trading-start date when the spec was written (a review row keeps the hash of the spec it reviewed). Thresholds are read from the title and windows can start at the trading start, so a change to either makes the spec stale |
 | `status`, `source`, `created_at`, `note` | `proposed`, `verified` or `rejected`; `parser:portwatch` or `manual` |
 
 Rows are append-only (UPDATE and DELETE are refused by trigger): proposing, editing, verifying and rejecting each add a row and a `workspace_history` entry. A spec whose `rules_sha256` differs from the market's latest rules version, or whose `identity_sha256` differs from the market's current question and trading start, is **stale**: responses mark it stale and it never counts as verified, whatever its status says.
