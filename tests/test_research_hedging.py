@@ -975,3 +975,68 @@ def test_exact_roots_of_long_decimals():
     assert _root(big**2 + 1, 2) is None
     assert _rational_power(Fraction(big**2, 10**60), Fraction(1, 2)) == Fraction(big, 10**30)
     assert _rational_power(Fraction(21, 100), Fraction(1, 2)) is None
+
+
+# --- M03 round 3 review finding, reproduced before the fix --------------------------------
+
+
+def augmented_chain(w: Workspace, fake: FakePublic) -> list[str]:
+    """Eight augmented two-market events whose first markets form a verified chain."""
+    ids = [str(960000 + 10 * i) for i in range(8)]
+    for market in ids:
+        members = [yes_no_market(mid, mid) for mid in [market, str(int(market) + 1)]]
+        add_event(w, fake, str(int(market) - 100000), members, augmented=True)
+    for left, right in zip(ids, ids[1:], strict=False):
+        w.relate(left, right, "implication", "Synthetic implication")
+    for rid in {d.relationship_id for m in ids for d in w.relationship_details(m)}:
+        w.set_relationship_verified(rid, True)
+    return ids
+
+
+def test_r3_at_most_one_members_nothing_else_uses_are_dropped_exactly(workspace, fake):
+    ids = augmented_chain(workspace, fake)
+    a, c = ids[0], ids[-1]
+    result = dispatch(workspace, Request(operation="scenarios", market_ids=[a, c]))
+    assert [row["key"] for row in result["scenarios"]] == [f"{a}+{c}", c, "none"]
+    assert not any("enumeration cap" in w for w in result["warnings"])
+    book(fake, c, "YES", asks=[(0.2, 60)])
+    primary = {"market": a, "side": "YES", "shares": 100, "entry_price": 0.6}
+    impossible = {a: 1, c: 0, f"{a}+{c}": 0, "none": 0}
+    feasible = {f"{a}+{c}": 0.5, c: 0.3, "none": 0.2}
+    rows = {}
+    for name, probabilities in (("impossible", impossible), ("feasible", feasible)):
+        out = dispatch(workspace, Request(operation="hedge", primary=primary, candidates=[c],
+                       sizing={"mode": "shares", "value": 60},
+                       scenario_probabilities=probabilities))  # fmt: skip
+        rows[name] = next(r for r in out["candidates"] if r["side"] == "YES")
+    assert rows["impossible"]["expected_pnl"] is None
+    assert rows["feasible"]["expected_pnl"] == pytest.approx(26)
+    assert rows["feasible"]["probability_of_loss"] == pytest.approx(0.5)
+
+
+def test_r3_probabilities_are_never_applied_to_a_fallback_scenario_set(workspace, fake):
+    """When feasibility is unresolved (the cap fallback), probability metrics stay off."""
+    ids = augmented_chain(workspace, fake)
+    a, c = ids[0], ids[-1]
+    cs = build_constraints(workspace, [a, c])
+    space = scenario_space(cs, [a, c], cap=4)
+    assert not space.complete
+    assert any("enumeration cap" in w for w in space.warnings)
+    book(fake, c, "YES", asks=[(0.2, 60)])
+    from polyberg.research import hedging
+
+    real = hedging.scenario_space
+    hedging.scenario_space = lambda cs, keep: real(cs, keep, cap=4)
+    try:
+        analysis = analyze_hedge(
+            workspace,
+            PrimaryInput(market=a, side="YES", shares=100, entry_price=0.6),
+            candidates=[c],
+            sizing=SizingInput(mode="shares", value=60),
+            scenario_probabilities={a: 0.25, c: 0.25, f"{a}+{c}": 0.25, "none": 0.25},
+        )
+    finally:
+        hedging.scenario_space = real
+    yes = candidate(analysis, c)
+    assert yes.expected_pnl is None and yes.probability_of_loss is None
+    assert "feasible scenarios are unresolved" in yes.probabilities

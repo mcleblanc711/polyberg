@@ -567,18 +567,20 @@ def _candidate(
 
     shares = fill.shares
     result = classify([primary_leg], _hedge_legs(market_id, side, fill), scenarios)
+    guarded_kind = result.kind
     if result.kind == "guaranteed_arbitrage" and fill.fees_approximate:
         # A fee power with no rational value is only approximated: arbitrage must survive a
         # fee bound above any rounding in that approximation.
         bound = fill.exact_fees * (1 + _FEE_MARGIN) + Fraction(1, 10**12)
         upper = classify([primary_leg], _hedge_legs(market_id, side, fill, bound), scenarios)
         if upper.kind != "guaranteed_arbitrage":
+            # Only the class changes: every figure still reconciles with the displayed fill.
+            guarded_kind = upper.kind
             warnings.append(
-                "Not reported as arbitrage: the margin is within the rounding of an "
-                "approximate fee power"
+                "Not reported as arbitrage: the combined minimum is positive only by less "
+                "than the rounding of an approximate fee power"
             )
-            result = upper
-    kind = _downgrade(result.kind, bool(result.losing)) if insufficient else result.kind
+    kind = _downgrade(guarded_kind, bool(result.losing)) if insufficient else guarded_kind
     if insufficient:
         warnings.append(
             f"insufficient_depth: evaluated at the {shares:g} shares the visible book fills"
@@ -590,6 +592,14 @@ def _candidate(
     losing = {s for s in result.losing}
     keys = {s: scenario_key(s, keep) for s in scenarios}
     probs, prob_status = _probabilities(probabilities, list(keys.values()))
+    if probs is not None and not space.complete:
+        probs, prob_status = (
+            None,
+            (
+                "not applied: the feasible scenarios are unresolved (the enumeration cap forced a "
+                "fallback), so expected values are unavailable"
+            ),
+        )
     for i, scenario in enumerate(scenarios):
         p_row, h_row, c_row = result.primary.rows[i], result.hedge.rows[i], result.combined.rows[i]
         pays = primary.shares if primary_leg.pays(scenario) else 0.0
