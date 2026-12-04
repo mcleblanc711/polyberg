@@ -593,13 +593,11 @@ def _candidate(
     keys = {s: scenario_key(s, keep) for s in scenarios}
     probs, prob_status = _probabilities(probabilities, list(keys.values()))
     if probs is not None and not space.complete:
-        probs, prob_status = (
-            None,
-            (
-                "not applied: the feasible scenarios are unresolved (the enumeration cap forced a "
-                "fallback), so expected values are unavailable"
-            ),
+        prob_status = (
+            f"not applied: the feasible scenarios are unresolved ({space.incomplete_reason}), "
+            "so expected values are unavailable"
         )
+        probs = None
     for i, scenario in enumerate(scenarios):
         p_row, h_row, c_row = result.primary.rows[i], result.hedge.rows[i], result.combined.rows[i]
         pays = primary.shares if primary_leg.pays(scenario) else 0.0

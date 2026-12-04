@@ -1040,3 +1040,46 @@ def test_r3_probabilities_are_never_applied_to_a_fallback_scenario_set(workspace
     yes = candidate(analysis, c)
     assert yes.expected_pnl is None and yes.probability_of_loss is None
     assert "feasible scenarios are unresolved" in yes.probabilities
+
+
+# --- M03 round 4 review finding, reproduced before the fix --------------------------------
+
+
+def test_r4_linked_market_limit_leaves_probabilities_unapplied(workspace, fake):
+    """An 11-market verified chain requested by its endpoints exceeds MAX_LINKED."""
+    ids = [str(961000 + i) for i in range(11)]
+    a, c = ids[0], ids[-1]
+    for mid in ids:
+        add_market(workspace, fake, yes_no_market(mid, mid))
+    for x, y in zip(ids, ids[1:], strict=False):
+        workspace.relate(x, y, "implication", "Synthetic implication")
+    for rid in {d.relationship_id for m in ids for d in workspace.relationship_details(m)}:
+        workspace.set_relationship_verified(rid, True)
+    book(fake, c, "YES", asks=[(0.2, 60)])
+    out = dispatch(workspace, Request(operation="hedge", candidates=[c],
+                   primary={"market": a, "side": "YES", "shares": 100, "entry_price": 0.6},
+                   sizing={"mode": "shares", "value": 60},
+                   scenario_probabilities={a: 1, c: 0, f"{a}+{c}": 0, "none": 0}))  # fmt: skip
+    row = next(r for r in out["candidates"] if r["side"] == "YES")
+    assert row["expected_pnl"] is None
+    assert row["probability_of_loss"] is None and row["expected_shortfall"] is None
+    assert "linked-market limit" in row["probabilities"]
+    # The same request's scenario space says why.
+    space = scenario_space(build_constraints(workspace, [a, c]), [a, c])
+    assert not space.complete
+    assert any("linked-market limit" in w for w in space.warnings)
+
+
+def test_r4_markets_away_from_the_cut_stay_complete(workspace, fake):
+    """The limit only affects projections whose component reaches the cut."""
+    ids = [str(962000 + i) for i in range(11)]
+    for mid in ids:
+        add_market(workspace, fake, yes_no_market(mid, mid))
+    for x, y in zip(ids, ids[1:], strict=False):
+        workspace.relate(x, y, "implication", "Synthetic implication")
+    for rid in {d.relationship_id for m in ids for d in workspace.relationship_details(m)}:
+        workspace.set_relationship_verified(rid, True)
+    election(workspace, fake)
+    cs = build_constraints(workspace, [ids[0], THIRD, SECOND])
+    assert scenario_space(cs, [THIRD, SECOND]).complete
+    assert not scenario_space(cs, [ids[0]]).complete
