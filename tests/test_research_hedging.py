@@ -962,3 +962,16 @@ def test_r2_collapsing_keeps_projections_and_the_cap_fallback_says_so(workspace,
     fallback = scenario_space(cs, [a, c], cap=4)
     assert len(fallback.scenarios) == 4
     assert any("exceed the enumeration cap" in w for w in fallback.warnings)
+
+
+def test_exact_roots_of_long_decimals():
+    from fractions import Fraction
+
+    from polyberg.research.execution import _rational_power, _root
+
+    big = 123456789012345678901234567
+    assert _root(big**2, 2) == big
+    assert _root(big**3, 3) == big
+    assert _root(big**2 + 1, 2) is None
+    assert _rational_power(Fraction(big**2, 10**60), Fraction(1, 2)) == Fraction(big, 10**30)
+    assert _rational_power(Fraction(21, 100), Fraction(1, 2)) is None
