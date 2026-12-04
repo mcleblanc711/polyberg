@@ -229,6 +229,8 @@ ALTER TABLE events ADD COLUMN neg_risk_augmented INTEGER CHECK(neg_risk_augmente
 # rules version they quote. Append-only: every change (proposal, edit, verification, rejection)
 # is a new row, and the latest row per market is current. A spec whose rules_sha256 no longer
 # matches the market's latest rules text is stale and never counts as verified.
+# relationships.derivation marks rows the spec deriver owns ("<rule>:<spec_id>,<spec_id>"); NULL,
+# including every row written before schema 5, is a user's assertion and is never touched.
 MIGRATIONS.append(
     (
         5,
@@ -253,6 +255,7 @@ CREATE TABLE measurement_specs (
 );
 CREATE INDEX measurement_specs_market ON measurement_specs(market_id, spec_id);
 CREATE INDEX measurement_specs_observable ON measurement_specs(observable_key);
+ALTER TABLE relationships ADD COLUMN derivation TEXT;
 """
         + _immutable(("measurement_specs",)),
     )

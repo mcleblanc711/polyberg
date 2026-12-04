@@ -535,8 +535,13 @@ def test_derived_relationships_follow_their_specs_only(workspace, fake):
     for verified in (True, False):
         with pytest.raises(ValueError, match="derived from measurement specs"):
             workspace.set_relationship_verified(rel.relationship_id, verified)
-    with pytest.raises(ValueError, match="reserved"):
-        workspace.relate("960011", "960012", "implication", "derived:sum_to_max:1,2")
+    # Re-relating the pair makes it the user's assertion: unverified, and never re-derived over.
+    workspace.relate("960011", "960012", "implication", "derived:sum_to_max:1,2")
+    [mine] = workspace.relationship_details("960011")
+    assert mine.derived_rule is None and mine.verified_at is None
+    report = derive.sync(workspace)
+    assert [c["rule"] for c in report["confirming"]] == ["sum_to_max"]
+    assert workspace.relationship_details("960011")[0].verified_at is None
 
 
 def test_contradictory_verified_constraints_are_a_clear_error(workspace, fake):
@@ -634,3 +639,199 @@ def test_proposing_again_keeps_an_identical_verified_spec(workspace, fake):
     assert result["proposals"][0]["spec_id"] == verified
     assert measurement.current(workspace, peak).status == "verified"
     assert derived(workspace, total)[0].verified_at
+
+
+# --- round 1 review regressions ----------------------------------------------------------
+
+HORMUZ = "portwatch:hormuz:transit_calls"
+
+
+def manual(w: Workspace, mid: str, **fields) -> int:
+    """Set and verify a manual spec quoting the market's whole first rules sentence."""
+    text = measurement.current_rules(w, mid)[1].text
+    base = dict(observable_key=HORMUZ, window_start="2026-05-11", window_end="2026-05-17",
+                operator=">=", revision_policy="final_published", vessel_scope="tanker",
+                rule_quote=text.split("\n")[0])  # fmt: skip
+    sid = op(w, operation="spec_set", market=mid, spec=SpecFields(**{**base, **fields}))["spec_id"]
+    return op(w, operation="spec_verify", spec_id=sid)["spec_id"]
+
+
+def hormuz_pair(w: Workspace, fake: FakePublic, rounding: str | None) -> tuple[str, str]:
+    total, peak = "960051", "960052"
+    market(w, fake, total, "950113", question="Will 22 or more ships transit the Strait of "
+           "Hormuz between May 11-May 17?")  # fmt: skip
+    market(w, fake, peak, "950113", question="Will 4+ ships transit the Strait of Hormuz on any "
+           "day between May 11-May 17?")  # fmt: skip
+    manual(w, total, aggregation="SUM", threshold=22, rounding=rounding)
+    manual(w, peak, aggregation="MAX", threshold=4, rounding=rounding)
+    return total, peak
+
+
+def test_r1_hormuz_weekly_total_and_peak_through_scenarios_and_hedge(workspace, fake):
+    """Non-blocking item: pin the brief's Hormuz example itself."""
+    total, peak = hormuz_pair(workspace, fake, None)
+    assert [d.derived_rule for d in derived(workspace, total)] == ["sum_to_max"]
+    assert len(op(workspace, operation="scenarios", market_ids=[total, peak])["scenarios"]) == 3
+    for ask, arbitrage in ((0.5, True), (0.75, False)):
+        book(fake, peak, "YES", asks=[(ask, 1000)])
+        analysis = analyze_hedge(
+            workspace, PrimaryInput(market=total, side="NO", shares=100, entry_price=0.30),
+            candidates=[peak], fee_rate=0, sizing=SizingInput(mode="shares", value=100),
+        )  # fmt: skip
+        yes = next(c for c in analysis.candidates if c.market == peak and c.side == "YES")
+        assert (yes.kind == "guaranteed_arbitrage") is arbitrage
+
+
+def test_r1_rounded_counts_never_use_the_count_rules(workspace, fake):
+    """Finding 1: seven days of 4 round to a total of 30 and a peak of 0 'to the nearest ten'."""
+    total, peak = hormuz_pair(workspace, fake, "nearest ten")
+    assert derived(workspace, total) == []
+    assert len(op(workspace, operation="scenarios", market_ids=[total, peak])["scenarios"]) == 4
+    [entry] = op(workspace, operation="specs", market_ids=[total])["specs"]
+    assert "rounding" in entry["derivations"][0]["reason"]
+
+
+def test_r1_event_proposal_keeps_specs_and_implications_consistent(workspace, fake):
+    """Finding 2: a market without rules in the event no longer aborts half-way."""
+    total, peak = "960011", "960012"
+    raw = RULES["950101"]
+    add_market_in_event(workspace, fake, total, {**raw, "question": raw["question"].replace(
+        "175+", "22+")}, "860001")  # fmt: skip
+    market(workspace, fake, peak, "950102", question="Will 4+ ships transit the Bab el-Mandeb "
+           "Strait on any day week of November 30?")  # fmt: skip
+    current = measurement.current(workspace, total)
+    assert current is None
+    fields = parse(raw["question"].replace("175+", "22+"), raw["description"], None).fields
+    sid = op(workspace, operation="spec_set", market=total,
+             spec=fields.model_copy(update={"window_start": "2026-11-30", "note": "manual"}))[
+        "spec_id"]  # fmt: skip
+    op(workspace, operation="spec_verify", spec_id=sid)
+    propose_and_verify(workspace, peak)
+    add_market(workspace, fake, yes_no_market("960013", "No rules?", description=None), "860001")
+    result = op(workspace, operation="spec_propose", event="860001")
+    by_market = {p["market_id"]: p for p in result["proposals"]}
+    assert by_market["960013"]["spec_id"] is None and "no current rules" in by_market[
+        "960013"]["reason"]  # fmt: skip
+    assert "verified" in by_market[total]["reason"]  # a verified current spec is kept
+    assert measurement.current(workspace, total).status == "verified"
+    assert len(op(workspace, operation="scenarios", market_ids=[total, peak])["scenarios"]) == 3
+
+
+def failing_history(monkeypatch, action: str) -> None:
+    original = Store.history
+
+    def history(self, market_id, act, detail):
+        if act == action:
+            raise sqlite3.OperationalError("database or disk is full")
+        return original(self, market_id, act, detail)
+
+    monkeypatch.setattr(Store, "history", history)
+
+
+def test_r1_a_failed_sync_rolls_back_the_rules_change(workspace, fake, monkeypatch):
+    """Finding 2: the refresh and its implication updates commit together or not at all."""
+    total, peak = weekly_pair(workspace, fake)
+    failing_history(monkeypatch, "derived_relationship_removed")
+    with pytest.raises(sqlite3.OperationalError):
+        market(workspace, fake, peak, "950102", description=RULES["950102"]["description"]
+               + "\n\nAn added clarification.", question="Will 4+ ships transit the Bab "
+               "el-Mandeb Strait on any day week of November 30?")  # fmt: skip
+    [entry] = op(workspace, operation="specs", market_ids=[peak])["specs"]
+    assert not entry["current"]["stale"]
+    assert derived(workspace, total)[0].verified_at
+    assert len(op(workspace, operation="scenarios", market_ids=[total, peak])["scenarios"]) == 3
+
+
+def test_r1_a_failed_sync_rolls_back_the_spec_change(workspace, fake, monkeypatch):
+    total, peak = weekly_pair(workspace, fake)
+    failing_history(monkeypatch, "derived_relationship_removed")
+    with pytest.raises(sqlite3.OperationalError):
+        op(workspace, operation="spec_reject", spec_id=measurement.current(workspace, peak).spec_id)
+    assert measurement.current(workspace, peak).status == "verified"
+    assert derived(workspace, total)[0].verified_at
+
+
+def test_r1_explicit_single_vessel_scopes_are_read_not_erased():
+    """Finding 3: 'tanker ships' and 'container ships' are different scopes."""
+    raw = RULES["950101"]
+    listed = "container, dry bulk, roll-on/roll-off, general cargo, and tanker ships"
+    assert listed in raw["description"]
+    tanker = parse(raw["question"], raw["description"].replace(listed, "tanker ships"), None)
+    other = RULES["950102"]
+    container = parse(
+        other["question"], other["description"].replace(listed, "container ships"), None
+    )
+    assert tanker.fields.vessel_scope == "tanker"
+    assert container.fields.vessel_scope == "container"
+    unread = parse(raw["question"], raw["description"].replace(listed, "most large ships"), None)
+    assert unread.fields is None and "vessel" in unread.reason
+
+
+def test_r1_invalid_dates_decline_with_a_reason(workspace, fake):
+    raw = RULES["950101"]
+    bad = raw["description"].replace("November 30, 2026", "November 31, 2026", 1)
+    proposal = parse(raw["question"], bad, raw["startDate"])
+    assert proposal.fields is None and "could not be read" in proposal.reason
+    market(workspace, fake, "960001", "950101", description=bad)
+    result = op(workspace, operation="spec_propose", market="960001")
+    assert result["proposals"][0]["spec_id"] is None
+
+
+def test_r1_user_implications_with_any_text_stay_the_users(workspace, fake):
+    """Finding 4: ownership is a column, not the explanation's prefix."""
+    total, peak = "960011", "960012"
+    market(
+        workspace,
+        fake,
+        total,
+        "950101",
+        question="Will 22+ ships transit the Bab el-Mandeb Strait week of November 30?",
+    )
+    market(workspace, fake, peak, "950102",
+           question="Will 4+ ships transit the Bab el-Mandeb Strait on any day week of "
+                    "November 30?")  # fmt: skip
+    workspace.relate(total, peak, "implication", "derived: my weekly-count reasoning")
+    [rel] = workspace.relationship_details(total)
+    workspace.set_relationship_verified(rel.relationship_id, True)
+    market(workspace, fake, peak, "950102", description=RULES["950102"]["description"] + " ",
+           question="Will 4+ ships transit the Bab el-Mandeb Strait on any day week of "
+                    "November 30?")  # fmt: skip
+    [rel] = workspace.relationship_details(total)
+    assert rel.verified_at and rel.derived_rule is None
+    propose_and_verify(workspace, total)
+    report = op(workspace, operation="spec_verify", spec_id=op(
+        workspace, operation="spec_propose", market=peak)["proposals"][0]["spec_id"]
+    )["derivations"]  # fmt: skip
+    assert [c["rule"] for c in report["confirming"]] == ["sum_to_max"]
+    [rel] = workspace.relationship_details(total)
+    assert rel.verified_at and rel.explanation == "derived: my weekly-count reasoning"
+
+
+def test_r1_pre_upgrade_relationships_are_user_owned(tmp_path, monkeypatch):
+    path = tmp_path / "v4rel.sqlite3"
+    with monkeypatch.context() as patch:
+        patch.setattr(storage, "MIGRATIONS", storage.MIGRATIONS[:4])
+        Store(path).close()
+    with Store(path) as store:
+        columns = {r["name"] for r in store.all("PRAGMA table_info(relationships)")}
+        assert "derivation" in columns
+
+
+def test_r1_derived_rows_leave_packet_v1_byte_identical(workspace, fake):
+    """Finding 5: a verified pair derives a row; packets never show it."""
+    total, peak = "960011", "960012"
+    market(
+        workspace,
+        fake,
+        total,
+        "950101",
+        question="Will 22+ ships transit the Bab el-Mandeb Strait week of November 30?",
+    )
+    market(workspace, fake, peak, "950102",
+           question="Will 4+ ships transit the Bab el-Mandeb Strait on any day week of "
+                    "November 30?")  # fmt: skip
+    before = render(freeze(workspace, market=total, generated_at=AT))
+    propose_and_verify(workspace, total)
+    propose_and_verify(workspace, peak)
+    assert derived(workspace, total)
+    assert render(freeze(workspace, market=total, generated_at=AT)) == before

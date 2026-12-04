@@ -93,11 +93,19 @@ _FAMILIES = (
            "MAX_ROLLING_MEAN", "creation", "text"),
 )  # fmt: skip
 
-_SCOPE = re.compile(
+_SCOPE_LEAD = (
     r"(?:Transit calls include|Daily transit calls include|The number of daily transit "
-    r"calls/arrivals includes|Daily figures are the total transit calls by) "
-    r"((?:[a-z/-]+(?: [a-z/-]+)?, )+and [a-z/-]+(?: [a-z/-]+)?) ships"
+    r"calls/arrivals includes|Daily figures are the total transit calls by)"
 )
+# Vessel types as the rules spell them. A scope clause must list only these, so a clause the
+# parser cannot read declines instead of being mistaken for "not stated".
+_VESSEL = r"(?:container|dry bulk|roll-on/roll-off|ro-ro|general cargo|tanker|bulk|cargo|lng|lpg)"
+_SCOPE = re.compile(
+    rf"{_SCOPE_LEAD} ({_VESSEL}(?:(?:, and |, | and ){_VESSEL})*) (?:ships|vessels)\b"
+)
+_SCOPE_ANY = re.compile(_SCOPE_LEAD)
+_VESSEL_WORDS = re.compile(r"\b(?:container|dry bulk|roll-on|ro-ro|general cargo|tanker|lng|lpg)\b",
+                           re.IGNORECASE)  # fmt: skip
 _SOURCE = re.compile(
     rf"The resolution source for this market will be IMF Port[Ww]atch, specifically the "
     rf"(?:[Tt]ransit [Cc]alls|“Arrivals of Ships”) data published for the {_CHOKE} at "
@@ -171,7 +179,14 @@ def _title_condition(question: str, family: Family) -> tuple[str, list[float]] |
 
 
 def parse(question: str, rules_text: str, trading_start: str | None) -> Proposal:
-    """A proposed spec for one market, or no proposal and the reason."""
+    """A proposed spec for one market, or no proposal and the reason. Never raises on text."""
+    try:
+        return _parse(question, rules_text, trading_start)
+    except ValueError as exc:  # an impossible date, or fields SpecFields rejects
+        return Proposal(None, f"the rules text could not be read ({exc})")
+
+
+def _parse(question: str, rules_text: str, trading_start: str | None) -> Proposal:
     matches = [
         (family, match)
         for family in _FAMILIES
@@ -196,12 +211,15 @@ def parse(question: str, rules_text: str, trading_start: str | None) -> Proposal
                               "same chokepoint")  # fmt: skip
     warnings: list[str] = []
     scope = _SCOPE.search(rules_text)
-    if scope is None:
+    if scope is not None:
+        vessel_scope = ", ".join(re.split(r", and |, | and ", scope.group(1)))
+    elif _SCOPE_ANY.search(rules_text) or _VESSEL_WORDS.search(rules_text):
+        # The rules say something about vessel types that is not a plain list the parser reads.
+        return Proposal(None, "the rules' vessel scope could not be read")
+    else:
         vessel_scope = UNSTATED_SCOPE
         warnings.append("The rules do not restate which vessel types count; this spec derives "
                         "only with specs that also leave it unstated")  # fmt: skip
-    else:
-        vessel_scope = scope.group(1).replace(", and ", ", ")
 
     level = _number(groups.pop(0)) if family.threshold == "text" else None
     if family.window == "range":

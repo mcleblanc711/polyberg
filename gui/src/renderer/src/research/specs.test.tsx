@@ -78,3 +78,16 @@ describe('manual spec form', () => {
     expect(() => specFromForm({...form, operator: 'between', threshold: ''})).toThrow('Invalid measurement condition')
   })
 })
+
+describe('round 1 review', () => {
+  it('saves a band edited from a threshold, dropping the hidden threshold', () => {
+    const edited = {observable_key: 'portwatch:hormuz:transit_calls', aggregation: 'SUM', window_start: '2026-05-11', window_end: '2026-05-17',
+      rolling_days: '', operator: 'between', threshold: '22', band_low: '20', band_high: '39', rounding: '', revision_policy: 'final_published',
+      vessel_scope: 'tanker', rule_quote: 'quote', note: ''}
+    const spec = specFromForm(edited)
+    expect(spec.operator).toBe('between')
+    expect(spec).not.toHaveProperty('threshold')
+    expect([spec.band_low, spec.band_high]).toEqual([20, 39])
+    expect(specFromForm({...edited, operator: '>=', band_low: '20'})).not.toHaveProperty('band_low')
+  })
+})

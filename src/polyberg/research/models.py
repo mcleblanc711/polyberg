@@ -231,20 +231,17 @@ class Relationship(StrictModel):
     created_at: str
 
 
-# Implications derived from measurement specs (M04) carry this explanation prefix:
-# "derived:<rule>:<from_spec_id>,<to_spec_id>". Users may not write it themselves.
-DERIVED_PREFIX = "derived:"
+# Implications derived from measurement specs (M04) are owned by the deriver, which records it
+# in relationships.derivation as "<rule>:<from_spec_id>,<to_spec_id>". Ownership never comes from
+# the explanation text, which a user may write freely.
 
 
-def parse_derived(explanation: str) -> tuple[str, list[int]] | None:
-    """(rule, spec IDs) of a derived implication's explanation, else None."""
-    if not explanation.startswith(DERIVED_PREFIX):
+def parse_derived(derivation: str | None) -> tuple[str, list[int]] | None:
+    """(rule, spec IDs) of a relationships.derivation value, else None."""
+    if not derivation:
         return None
-    try:
-        rule, ids = explanation[len(DERIVED_PREFIX) :].split(":")
-        return rule, [int(i) for i in ids.split(",")]
-    except ValueError:
-        return None
+    rule, _, ids = derivation.partition(":")
+    return rule, [int(i) for i in ids.split(",")]
 
 
 class RelationshipDetail(Relationship):

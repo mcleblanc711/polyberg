@@ -25,13 +25,15 @@ from polyberg.research.measurement import (
     normal_scope,
     verified_specs,
 )
-from polyberg.research.models import DERIVED_PREFIX as PREFIX
 from polyberg.research.models import utcnow
 from polyberg.research.workspace import Workspace
 
 # Observables whose daily values are nonnegative whole counts. Sums and peaks of these are
 # whole numbers, which the count rules (sum_to_max, max_to_sum) rely on.
 COUNT_SUFFIXES = (":transit_calls",)
+# Roundings that leave a whole count unchanged. Any other stated rounding (say, to the nearest
+# ten) can turn seven days of 4 into a total of 30 and a peak of 0, so the count rules refuse it.
+COUNT_PRESERVING = (None, "whole_number_chart", "whole_number_half_up")
 PEAKS = ("MAX", "MAX_ROLLING_MEAN", "FIRST_PASSAGE_BY")
 
 
@@ -48,16 +50,18 @@ class Outcome:
     reason: str  # why it holds, or why it does not
 
 
-def is_derived(explanation: str) -> bool:
-    return explanation.startswith(PREFIX)
+def derivation(rule: str, first: Spec, second: Spec) -> str:
+    """The relationships.derivation value: what marks a row as the deriver's."""
+    return f"{rule}:{first.spec_id},{second.spec_id}"
 
 
 def explanation(rule: str, first: Spec, second: Spec) -> str:
-    return f"{PREFIX}{rule}:{first.spec_id},{second.spec_id}"
+    return f"derived:{derivation(rule, first, second)}"
 
 
 def _counts(spec: Spec) -> bool:
-    return spec.observable_key.endswith(COUNT_SUFFIXES)
+    """The compared value is the whole daily count itself, not a rounded version of it."""
+    return spec.observable_key.endswith(COUNT_SUFFIXES) and spec.rounding in COUNT_PRESERVING
 
 
 def _whole(spec: Spec) -> bool:
@@ -206,7 +210,8 @@ def sum_to_max(a: Spec, b: Spec) -> Outcome | None:
         return None
     rule = "sum_to_max"
     if not (_counts(a) and _counts(b)):
-        return Outcome(rule, False, "the observable is not known to be a whole daily count")
+        return Outcome(rule, False, "the observable is not known to be a whole daily count "
+                                    "compared without rounding")  # fmt: skip
     if a.window_start is None or b.window_start is None:
         return Outcome(rule, False, "a window start is unknown")
     if not _inside(a, b):
@@ -231,7 +236,8 @@ def max_to_sum(a: Spec, b: Spec) -> Outcome | None:
         return None
     rule = "max_to_sum"
     if not (_counts(a) and _counts(b)):
-        return Outcome(rule, False, "the observable is not known to be a nonnegative count")
+        return Outcome(rule, False, "the observable is not known to be a nonnegative count "
+                                    "compared without rounding")  # fmt: skip
     if a.window_start is None or b.window_start is None:
         return Outcome(rule, False, "a window start is unknown")
     if not _inside(a, b):
@@ -344,68 +350,75 @@ def analyse(specs: list[Spec]) -> list[PairResult]:
 
 
 def sync(workspace: Workspace) -> dict:
-    """Bring derived implications in line with the verified, non-stale specs.
+    """Bring derived implications in line with the verified, non-stale specs, in one transaction."""
+    with workspace.store.transaction():
+        return apply(workspace)
+
+
+def apply(workspace: Workspace) -> dict:
+    """``sync`` without its own transaction: callers that change specs or rules call this inside
+    the transaction that makes the change, so both commit together or neither does.
 
     Writes new derived rows verified; re-points rows whose specs were re-verified; unverifies
-    (with history) rows whose specs are no longer verified or current. A user's own
-    implication for a pair is reported as confirmed and never changed.
+    (with history) rows whose specs are no longer verified or current. A row the deriver does
+    not own (``derivation`` NULL) is the user's: it is reported as confirmed and never changed.
     """
+    assert workspace.db.in_transaction, "derive.apply must run inside a transaction"
     results = analyse(verified_specs(workspace))
     wanted = {(r.first.market_id, r.second.market_id): r for r in results if r.rule}
     report: dict[str, list] = {"derived": [], "confirming": [], "removed": [], "not_derived": []}
     report["not_derived"] = [r.dump() for r in results if r.rule is None]
     now = utcnow()
-    with workspace.store.transaction():
-        existing = {
-            (row["from_market"], row["to_market"]): row
-            for row in workspace.store.all(
-                "SELECT relationship_id,from_market,to_market,explanation,verified_at "
-                "FROM relationships WHERE kind='implication'"
-            )
-        }
-        for pair, row in existing.items():
-            if not is_derived(row["explanation"]) or pair in wanted:
-                continue
-            if row["verified_at"] is not None:
+    existing = {
+        (row["from_market"], row["to_market"]): row
+        for row in workspace.store.all(
+            "SELECT relationship_id,from_market,to_market,explanation,verified_at,derivation "
+            "FROM relationships WHERE kind='implication'"
+        )
+    }
+    for pair, row in existing.items():
+        if row["derivation"] is None or pair in wanted or row["verified_at"] is None:
+            continue
+        workspace.db.execute(
+            "UPDATE relationships SET verified_at=NULL WHERE relationship_id=?",
+            (row["relationship_id"],),
+        )
+        _history(workspace, row, "derived_relationship_removed",
+                 "its specs are no longer both verified and current")  # fmt: skip
+        report["removed"].append(
+            {"relationship_id": row["relationship_id"], "from_market": pair[0],
+             "to_market": pair[1], "explanation": row["explanation"]}
+        )  # fmt: skip
+    for pair, result in wanted.items():
+        text = explanation(result.rule, result.first, result.second)
+        owned = derivation(result.rule, result.first, result.second)
+        row = existing.get(pair)
+        entry = result.dump()
+        if row is not None and row["derivation"] is None:
+            entry["relationship_id"] = row["relationship_id"]
+            report["confirming"].append(entry)
+            continue
+        if row is None:
+            rid = workspace.db.execute(
+                "INSERT INTO relationships(from_market,to_market,kind,explanation,source_url,"
+                "created_at,verified_at,derivation) VALUES (?,?,'implication',?,NULL,?,?,?)",
+                (pair[0], pair[1], text, now, now, owned),
+            ).lastrowid
+            _history(workspace, {"relationship_id": rid, "from_market": pair[0],
+                                 "to_market": pair[1], "explanation": text},
+                     "derived_relationship_added", result.reason)  # fmt: skip
+        else:
+            rid = row["relationship_id"]
+            if row["derivation"] != owned or row["verified_at"] is None:
                 workspace.db.execute(
-                    "UPDATE relationships SET verified_at=NULL WHERE relationship_id=?",
-                    (row["relationship_id"],),
+                    "UPDATE relationships SET explanation=?,verified_at=?,derivation=? "
+                    "WHERE relationship_id=?",
+                    (text, now, owned, rid),
                 )
-                _history(workspace, row, "derived_relationship_removed",
-                         "its specs are no longer both verified and current")  # fmt: skip
-                report["removed"].append(
-                    {"relationship_id": row["relationship_id"], "from_market": pair[0],
-                     "to_market": pair[1], "explanation": row["explanation"]}
-                )  # fmt: skip
-        for pair, result in wanted.items():
-            text = explanation(result.rule, result.first, result.second)
-            row = existing.get(pair)
-            entry = result.dump()
-            if row is not None and not is_derived(row["explanation"]):
-                entry["relationship_id"] = row["relationship_id"]
-                report["confirming"].append(entry)
-                continue
-            if row is None:
-                rid = workspace.db.execute(
-                    "INSERT INTO relationships(from_market,to_market,kind,explanation,"
-                    "source_url,created_at,verified_at) VALUES (?,?,'implication',?,NULL,?,?)",
-                    (pair[0], pair[1], text, now, now),
-                ).lastrowid
-                _history(workspace, {"relationship_id": rid, "from_market": pair[0],
-                                     "to_market": pair[1], "explanation": text},
+                _history(workspace, {**row, "explanation": text},
                          "derived_relationship_added", result.reason)  # fmt: skip
-            else:
-                rid = row["relationship_id"]
-                if row["explanation"] != text or row["verified_at"] is None:
-                    workspace.db.execute(
-                        "UPDATE relationships SET explanation=?,verified_at=? "
-                        "WHERE relationship_id=?",
-                        (text, now, rid),
-                    )
-                    _history(workspace, {**row, "explanation": text},
-                             "derived_relationship_added", result.reason)  # fmt: skip
-            entry["relationship_id"] = rid
-            report["derived"].append(entry)
+        entry["relationship_id"] = rid
+        report["derived"].append(entry)
     return report
 
 
