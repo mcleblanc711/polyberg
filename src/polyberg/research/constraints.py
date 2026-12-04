@@ -9,6 +9,7 @@ as context and never constrains.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
@@ -67,12 +68,16 @@ class ConstraintSet:
 def build_constraints(workspace: Workspace, market_ids: Iterable[str]) -> ConstraintSet:
     """Constraints and context relationships among ``market_ids``.
 
-    Verified constraints are followed beyond the requested markets: a market linked to the
-    set by a chain of them is added to ``contracts`` (at most ``MAX_LINKED``, with a warning
-    past that), so A ⇒ B ⇒ C constrains A and C whether or not B was requested. Markets of a
-    constraining neg-risk event that were not requested are added too, because "exactly one"
-    is only true over the whole event. Callers project the scenarios back onto the contracts
-    they leg. Context relationships are reported only between requested markets.
+    Constraints are followed beyond the requested markets, breadth first, to a fixed point:
+    - a market linked by a verified constraint is added (at most ``MAX_LINKED`` such markets,
+      with a warning past that), so A ⇒ B ⇒ C constrains A and C whether or not B was
+      requested;
+    - the markets of a constraining neg-risk event are added, because "exactly one" is only
+      true over the whole event, and links from them are followed too (exactly-one A/B and
+      C/D with B ⇒ D make C ⇒ A).
+    Callers project the scenarios back onto the contracts they leg (``scenario_space``
+    collapses event members nothing else refers to). Context relationships are reported only
+    between requested markets.
     """
     requested = list(dict.fromkeys(market_ids))
     contracts: list[str] = []
@@ -87,9 +92,23 @@ def build_constraints(workspace: Workspace, market_ids: Iterable[str]) -> Constr
     asked = set(requested)
     reachable = set(requested)
     linked: list[str] = []
+    events: list[Constraint] = []
+    seen_events: set[str] = set()
     frontier = list(contracts)
     while frontier:
-        for detail in workspace.relationship_details(frontier.pop(0)):
+        market_id = frontier.pop(0)
+        event_id = _event_of(workspace, market_id)
+        if event_id is not None and event_id not in seen_events:
+            seen_events.add(event_id)
+            before = set(contracts)
+            constraint = _event_constraint(workspace, event_id, result)
+            if constraint is not None:
+                events.append(constraint)
+                for member in contracts:
+                    if member not in before:
+                        reachable.add(member)
+                        frontier.append(member)
+        for detail in workspace.relationship_details(market_id):
             if detail.role != "constraint":
                 continue
             for other in (detail.from_market, detail.to_market):
@@ -105,11 +124,11 @@ def build_constraints(workspace: Workspace, market_ids: Iterable[str]) -> Constr
                     continue
                 reachable.add(other)
                 linked.append(other)
+                contracts.append(other)
                 frontier.append(other)
-    contracts.extend(linked)
 
     seen: set[int] = set()
-    for market_id in [*requested, *linked]:
+    for market_id in dict.fromkeys([*requested, *contracts]):
         for detail in workspace.relationship_details(market_id):
             rid = detail.relationship_id
             ends = {detail.from_market, detail.to_market}
@@ -147,9 +166,15 @@ def build_constraints(workspace: Workspace, market_ids: Iterable[str]) -> Constr
                 )
             )
 
-    for event_id in dict.fromkeys(_event_of(workspace, m) for m in list(result.contracts)):
-        if event_id is not None:
-            _event_constraint(workspace, event_id, result)
+    result.constraints.extend(events)
+    for event_id in sorted(seen_events):
+        flags = workspace.event_flags(event_id)
+        members = [m for m in result.contracts if _event_of(workspace, m) == event_id]
+        if flags is not None and flags.neg_risk is None and len(members) > 1:
+            result.warnings.append(
+                f"Event {event_id} does not report neg-risk status; its markets are not "
+                "treated as exclusive"
+            )
 
     for market_id in result.contracts:
         row = workspace.require(market_id)
@@ -162,17 +187,13 @@ def _event_of(workspace: Workspace, market_id: str) -> str | None:
     return workspace.require(market_id)["event_id"]
 
 
-def _event_constraint(workspace: Workspace, event_id: str, result: ConstraintSet) -> None:
+def _event_constraint(
+    workspace: Workspace, event_id: str, result: ConstraintSet
+) -> Constraint | None:
+    """The event's exclusivity constraint, adding its known markets to ``result.contracts``."""
     flags = workspace.event_flags(event_id)
     if flags is None or not flags.neg_risk:
-        if flags is not None and flags.neg_risk is None:
-            members = [m for m in result.contracts if _event_of(workspace, m) == event_id]
-            if len(members) > 1:
-                result.warnings.append(
-                    f"Event {event_id} does not report neg-risk status; its markets are not "
-                    "treated as exclusive"
-                )
-        return
+        return None
     row = workspace.store.one("SELECT data FROM events WHERE event_id=?", (event_id,))
     event = Event.model_validate_json(row["data"])
     expected = list(event.expected_market_ids)
@@ -210,11 +231,39 @@ def _event_constraint(workspace: Workspace, event_id: str, result: ConstraintSet
             result.warnings.append(
                 f"Event {event_id} has one known market; no event constraint applied"
             )
-        return
+        return None
     for market_id in known:
         if market_id not in result.contracts:
             result.contracts.append(market_id)
-    result.constraints.append(Constraint(kind, tuple(known), f"event {event_id} (neg-risk)"))
+    return Constraint(kind, tuple(known), f"event {event_id} (neg-risk)")
+
+
+def _collapse(
+    order: list[str], constraints: list[Constraint], keep: Sequence[str]
+) -> tuple[list[str], list[Constraint]]:
+    """Merge, within each exclusivity group, the members nothing else refers to.
+
+    A market that is not kept and appears in only one ``exactly_one`` / ``at_most_one``
+    constraint is interchangeable with every other such member of it: the projection onto
+    the remaining contracts is the same whichever of them is YES. So they become one
+    stand-in ("one of the others"), and a 17-market event costs two options, not 17.
+    """
+    counts = Counter(m for c in constraints for m in c.members)
+    kept = set(keep)
+    removed: set[str] = set()
+    stand_ins: list[str] = []
+    collapsed: list[Constraint] = []
+    for i, constraint in enumerate(constraints):
+        loose = [m for m in constraint.members if m not in kept and counts[m] == 1]
+        if constraint.kind in ("exactly_one", "at_most_one") and len(loose) > 1:
+            stand_in = f"~others-of-constraint-{i}"
+            members = (*[m for m in constraint.members if m not in loose], stand_in)
+            collapsed.append(Constraint(constraint.kind, members, constraint.provenance))
+            removed.update(loose)
+            stand_ins.append(stand_in)
+        else:
+            collapsed.append(constraint)
+    return [m for m in order if m not in removed] + stand_ins, collapsed
 
 
 @dataclass(frozen=True)
@@ -255,7 +304,19 @@ def scenario_space(
             component |= set(constraint.members)
             changed = True
     order = keep + [c for c in constraint_set.contracts if c in component and c not in keep]
-    full = enumerate_scenarios(order, used, cap=cap)
+    warnings: list[str] = []
+    try:
+        full = enumerate_scenarios(*_collapse(order, used, keep), cap=cap)
+    except ScenarioError:
+        # Last resort: the linked markets make too many combinations even after collapsing.
+        local = [c for c in used if set(c.members) <= set(keep)]
+        full = enumerate_scenarios(keep, local, cap=cap)
+        warnings.append(
+            f"Constraints through {len(order) - len(keep)} linked markets exceed the "
+            f"enumeration cap of {cap}; only constraints among these contracts are applied, "
+            "so some listed scenarios may be impossible"
+        )
+        used = local
     labels = constraint_set.labels
     seen: dict[frozenset[str], Scenario] = {}
     for scenario in full:
@@ -266,7 +327,6 @@ def scenario_space(
     # Order like the engine orders free contracts, following ``keep``: YES before NO for the
     # first contract, then the next. So the primary's YES scenarios come first.
     ordered = sorted(seen.values(), key=lambda s: tuple(c not in s.yes for c in keep))
-    warnings = []
     free = 2 ** len(keep)
     if len(seen) == free and len(keep) > 1:
         warnings.append(

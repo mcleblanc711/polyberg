@@ -15,24 +15,24 @@
     {
       "available": true,
       "description": "Sell the whole primary now at the visible bid VWAP, after taker fees",
-      "max_pnl": -2.000000000000007,
-      "min_pnl": -2.000000000000007,
+      "max_pnl": -2.0,
+      "min_pnl": -2.0,
       "name": "exit",
       "pnl_by_scenario": {
-        "910003": -2.000000000000007,
-        "none": -2.000000000000007
+        "910003": -2.0,
+        "none": -2.0
       },
       "warnings": []
     },
     {
       "available": true,
       "description": "Sell 50% now at the visible bid VWAP and hold the rest",
-      "max_pnl": 18.999999999999996,
-      "min_pnl": -31.000000000000004,
+      "max_pnl": 19.0,
+      "min_pnl": -31.0,
       "name": "reduce",
       "pnl_by_scenario": {
-        "910003": 18.999999999999996,
-        "none": -31.000000000000004
+        "910003": 19.0,
+        "none": -31.0
       },
       "warnings": []
     }
@@ -48,7 +48,7 @@
             "910002",
             "910003"
           ],
-          "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T19:50:57.142894+00:00)"
+          "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T20:01:42.706980+00:00)"
         }
       ],
       "covered": [
@@ -67,8 +67,8 @@
       },
       "hedge_cost": 3.0,
       "hedge_shares": 60.0,
-      "incremental_max": 39.00000000000001,
-      "incremental_min": -60.99999999999999,
+      "incremental_max": 39.0,
+      "incremental_min": -61.0,
       "insufficient_depth": false,
       "kind": "partial_hedge",
       "label": "Party finishes 2nd?",
@@ -80,38 +80,38 @@
       "probability_of_loss": null,
       "scenarios": [
         {
-          "combined_incremental": 39.00000000000001,
+          "combined_incremental": 39.0,
           "combined_lifetime": 37.0,
           "covered": false,
           "hedge": -3.0,
           "key": "910003",
           "label": "Party finishes 3rd?",
           "losing": false,
-          "primary_incremental": 42.00000000000001,
+          "primary_incremental": 42.0,
           "primary_lifetime": 40.0,
           "probability": null
         },
         {
-          "combined_incremental": -0.9999999999999929,
+          "combined_incremental": -1.0,
           "combined_lifetime": -3.0,
           "covered": true,
           "hedge": 57.0,
           "key": "910002",
           "label": "Party finishes 2nd?",
           "losing": true,
-          "primary_incremental": -57.99999999999999,
+          "primary_incremental": -58.0,
           "primary_lifetime": -60.0,
           "probability": null
         },
         {
-          "combined_incremental": -60.99999999999999,
+          "combined_incremental": -61.0,
           "combined_lifetime": -63.0,
           "covered": false,
           "hedge": -3.0,
           "key": "none",
           "label": "none of these",
           "losing": true,
-          "primary_incremental": -57.99999999999999,
+          "primary_incremental": -58.0,
           "primary_lifetime": -60.0,
           "probability": null
         }
@@ -135,7 +135,7 @@
             "910002",
             "910003"
           ],
-          "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T19:50:57.142894+00:00)"
+          "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T20:01:42.706980+00:00)"
         }
       ],
       "covered": [],
@@ -152,8 +152,8 @@
       },
       "hedge_cost": 0.0,
       "hedge_shares": 0.0,
-      "incremental_max": 42.00000000000001,
-      "incremental_min": -57.99999999999999,
+      "incremental_max": 42.0,
+      "incremental_min": -58.0,
       "insufficient_depth": true,
       "kind": "no_protection",
       "label": "Party finishes 2nd?",
@@ -165,38 +165,38 @@
       "probability_of_loss": null,
       "scenarios": [
         {
-          "combined_incremental": 42.00000000000001,
+          "combined_incremental": 42.0,
           "combined_lifetime": 40.0,
           "covered": false,
           "hedge": 0.0,
           "key": "910003",
           "label": "Party finishes 3rd?",
           "losing": false,
-          "primary_incremental": 42.00000000000001,
+          "primary_incremental": 42.0,
           "primary_lifetime": 40.0,
           "probability": null
         },
         {
-          "combined_incremental": -57.99999999999999,
+          "combined_incremental": -58.0,
           "combined_lifetime": -60.0,
           "covered": false,
           "hedge": 0.0,
           "key": "910002",
           "label": "Party finishes 2nd?",
           "losing": true,
-          "primary_incremental": -57.99999999999999,
+          "primary_incremental": -58.0,
           "primary_lifetime": -60.0,
           "probability": null
         },
         {
-          "combined_incremental": -57.99999999999999,
+          "combined_incremental": -58.0,
           "combined_lifetime": -60.0,
           "covered": false,
           "hedge": 0.0,
           "key": "none",
           "label": "none of these",
           "losing": true,
-          "primary_incremental": -57.99999999999999,
+          "primary_incremental": -58.0,
           "primary_lifetime": -60.0,
           "probability": null
         }
@@ -222,7 +222,7 @@
         "910002",
         "910003"
       ],
-      "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T19:50:57.142894+00:00)"
+      "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T20:01:42.706980+00:00)"
     }
   ],
   "context": [],
@@ -232,7 +232,7 @@
     "fees": 0.0,
     "insufficient_depth": false,
     "levels_used": 1,
-    "notional": 57.99999999999999,
+    "notional": 58.0,
     "requested": 100.0,
     "shares": 100.0
   },

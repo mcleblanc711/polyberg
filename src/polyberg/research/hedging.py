@@ -40,6 +40,7 @@ MAX_CANDIDATES = 20
 PROBABILITY_TOLERANCE = 1e-6
 NOT_PROVIDED = "not provided"
 _EPS = 1e-9
+_FEE_MARGIN = Fraction(1, 10**9)  # relative bound on an approximate fee power
 
 
 class PrimaryInput(StrictModel):
@@ -270,10 +271,11 @@ def _bounds(asks: Sequence[BookLevel]) -> list[float]:
     (or, for a minimum over scenarios, concave) between consecutive bounds. Across levels it
     need not be monotone: a level whose price plus fee exceeds $1 reverses the improvement.
     """
-    bounds = [0.0]
+    bounds, total = [0.0], Fraction(0)
     for level in asks:
         if level.size > 0:
-            bounds.append(bounds[-1] + level.size)
+            total += Fraction(repr(float(level.size)))  # exact, as the fill walks them
+            bounds.append(float(total))
     return bounds
 
 
@@ -506,10 +508,16 @@ def _candidate(
                     found = _smallest(reaches, high, low)
             if found is not None:
                 q = found
+            elif not asks:
+                q, insufficient = 0.0, True
+                warnings.append(
+                    f"No visible asks; the target scenario loss cannot be brought within "
+                    f"{sizing.value:g}"
+                )
             else:
                 q = max(bounds, key=target_pnl)  # the closest the visible book gets
-                last = asks[-1].price if asks else 1.0
-                more_helps = bool(asks) and q == bounds[-1] and last + fee.per_share(last) < 1
+                last = asks[-1].price
+                more_helps = q == bounds[-1] and last + fee.per_share(last) < 1
                 insufficient = more_helps
                 warnings.append(
                     f"Visible asks ({depth:g} shares) cannot bring the target scenario loss "
@@ -559,6 +567,17 @@ def _candidate(
 
     shares = fill.shares
     result = classify([primary_leg], _hedge_legs(market_id, side, fill), scenarios)
+    if result.kind == "guaranteed_arbitrage" and fill.fees_approximate:
+        # A fee power with no rational value is only approximated: arbitrage must survive a
+        # fee bound above any rounding in that approximation.
+        bound = fill.exact_fees * (1 + _FEE_MARGIN) + Fraction(1, 10**12)
+        upper = classify([primary_leg], _hedge_legs(market_id, side, fill, bound), scenarios)
+        if upper.kind != "guaranteed_arbitrage":
+            warnings.append(
+                "Not reported as arbitrage: the margin is within the rounding of an "
+                "approximate fee power"
+            )
+            result = upper
     kind = _downgrade(result.kind, bool(result.losing)) if insufficient else result.kind
     if insufficient:
         warnings.append(
@@ -646,7 +665,7 @@ def _candidate(
     )
 
 
-def _hedge_legs(market_id: str, side: Side, fill: Fill) -> list[Leg]:
+def _hedge_legs(market_id: str, side: Side, fill: Fill, fees: Fraction | None = None) -> list[Leg]:
     """The fill as exact legs: the shares at their fee-free VWAP, plus the taker fees as a
     leg that never pays (``price`` 1, ``shares`` = the fee in dollars).
 
@@ -656,8 +675,9 @@ def _hedge_legs(market_id: str, side: Side, fill: Fill) -> list[Leg]:
     if fill.exact_shares <= 0:
         return [Leg(market_id, side, 0, 0)]
     legs = [Leg(market_id, side, fill.exact_shares, fill.exact_notional / fill.exact_shares)]
-    if fill.exact_fees > 0:
-        legs.append(Leg(f"taker-fee:{market_id}", "YES", fill.exact_fees, Fraction(1)))
+    fees = fill.exact_fees if fees is None else fees
+    if fees > 0:
+        legs.append(Leg(f"taker-fee:{market_id}", "YES", fees, Fraction(1)))
     return legs
 
 

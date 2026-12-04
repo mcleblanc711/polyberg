@@ -17,7 +17,7 @@ from pydantic import ValidationError
 
 from polyberg.cli import main
 from polyberg.research import storage
-from polyberg.research.constraints import build_constraints, scenario_space
+from polyberg.research.constraints import build_constraints, scenario_key, scenario_space
 from polyberg.research.execution import FeeTerms, shares_for_budget, vwap_for_shares
 from polyberg.research.hedging import PrimaryInput, SizingInput, analyze_hedge
 from polyberg.research.models import BookLevel, Discovery, EventFlags
@@ -845,3 +845,120 @@ def test_constraint_chains_add_at_most_max_linked_markets_and_say_so(workspace, 
     result = build_constraints(workspace, [ids[0]])
     assert result.contracts == ids[: MAX_LINKED + 1]
     assert any(f"More than {MAX_LINKED} markets" in w for w in result.warnings)
+
+
+# --- M03 round 2 review findings, each reproduced before the fix -------------------------
+
+
+def test_r2_multilevel_decimal_quantities_break_even_exactly(workspace, fake):
+    """Finding 1a: 0.1 @ 0.60 + 0.7 @ 0.70 = $0.55; with $0.25 entry the hedge win nets 0."""
+    complete_pair(workspace, fake)
+    book(fake, PAIR_B, "YES", asks=[(0.60, 0.1), (0.70, 2)])
+    primary = PrimaryInput(market=PAIR_A, side="YES", shares=1, entry_price=0.25)
+    analysis = analyze_hedge(
+        workspace, primary, candidates=[PAIR_B], sizing=SizingInput(mode="shares", value=0.8)
+    )
+    yes = candidate(analysis, PAIR_B)
+    assert yes.hedge_shares == 0.8
+    assert yes.min_pnl == 0.0
+    assert yes.kind == "full_downside_hedge"
+
+
+def test_r2_rational_fractional_fee_power_is_exact(workspace, fake):
+    """Finding 1b: 0.25 × (0.8 × 0.2) ** 0.5 = 0.1 a share exactly."""
+    complete_pair(workspace, fake)
+    fake.markets[PAIR_B] = {**fake.markets[PAIR_B], "feesEnabled": True,
+                            "feeSchedule": {"rate": 0.25, "exponent": 0.5}}  # fmt: skip
+    book(fake, PAIR_B, "YES", asks=[(0.8, 10)])
+    primary = PrimaryInput(market=PAIR_A, side="YES", shares=10, entry_price=0.1)
+    analysis = analyze_hedge(
+        workspace, primary, candidates=[PAIR_B], sizing=SizingInput(mode="shares", value=10)
+    )
+    yes = candidate(analysis, PAIR_B)
+    assert yes.fill.fees == 1.0
+    assert yes.min_pnl == 0.0
+    assert yes.kind == "full_downside_hedge"
+
+
+def test_r2_irrational_fee_power_never_reports_arbitrage_from_rounding(workspace, fake):
+    """An approximate fee needs a positive lower bound before arbitrage is reported."""
+    from fractions import Fraction
+
+    from polyberg.research.execution import FeeTerms
+
+    terms = FeeTerms(0.25, 0.5)
+    per, exact = terms.exact_fee(0.7)  # sqrt(0.21) is irrational
+    assert not exact and per == Fraction(repr(terms.per_share(0.7)))
+    assert terms.exact_fee(0.8) == (Fraction(1, 10), True)
+    assert terms.exact_fee(0.5) == (Fraction(1, 8), True)
+
+
+def test_r2_empty_asks_are_insufficient_depth_for_max_loss(workspace, fake):
+    """Finding 3."""
+    election(workspace, fake)
+    book(fake, SECOND, "YES", asks=[])
+    analysis = analyze_hedge(workspace, PRIMARY, candidates=[SECOND],
+                             sizing=SizingInput(mode="max_loss_in_target", value=20))  # fmt: skip
+    yes = candidate(analysis, SECOND)
+    assert yes.hedge_shares == 0
+    assert yes.target_pnl == -60
+    assert yes.insufficient_depth
+    assert not any("costs more than it pays" in w for w in yes.warnings)
+    assert any("No visible asks" in w for w in yes.warnings)
+
+
+def three_events(w: Workspace, fake: FakePublic, size: int = 17) -> list[list[str]]:
+    groups = [[str(960000 + 100 * g + i) for i in range(size)] for g in range(3)]
+    for g, group in enumerate(groups):
+        add_event(w, fake, str(860000 + g), [yes_no_market(m, f"Option {m}?") for m in group])
+    return groups
+
+
+def test_r2_chains_through_large_events_stay_within_the_cap(workspace, fake):
+    """Finding 2: A ⇒ B ⇒ C across three 17-market neg-risk events."""
+    groups = three_events(workspace, fake)
+    a, b, c = (group[0] for group in groups)
+    for x, y in [(a, b), (b, c)]:
+        workspace.relate(x, y, "implication", "Synthetic verified implication")
+    for detail in workspace.relationship_details(b):
+        workspace.set_relationship_verified(detail.relationship_id, True)
+    result = dispatch(workspace, Request(operation="scenarios", market_ids=[a, c]))
+    assert [s["key"] for s in result["scenarios"]] == [f"{a}+{c}", c, "none"]
+    book(fake, c, "YES", asks=[(0.2, 100)])
+    primary = PrimaryInput(market=a, side="YES", shares=100, entry_price=0.6)
+    analysis = analyze_hedge(workspace, primary, candidates=[c],
+                             sizing=SizingInput(mode="shares", value=10))  # fmt: skip
+    assert [r.key for r in candidate(analysis, c).scenarios] == [f"{a}+{c}", c, "none"]
+
+
+def test_r2_verified_links_are_followed_through_event_members(workspace, fake):
+    """Non-blocking: exactly-one A/B and C/D with B ⇒ D, so C ⇒ A."""
+    a, b, c, d = "970001", "970002", "970003", "970004"
+    add_event(workspace, fake, "870001", [yes_no_market(a, "A?"), yes_no_market(b, "B?")])
+    add_event(workspace, fake, "870002", [yes_no_market(c, "C?"), yes_no_market(d, "D?")])
+    workspace.relate(b, d, "implication", "B implies D")
+    workspace.set_relationship_verified(workspace.relationship_details(b)[0].relationship_id, True)
+    expected = sorted([f"{a}", f"{a}+{c}", "none"])
+    for requested in ([a, c], [a, b, c]):
+        cs = build_constraints(workspace, requested)
+        keys = sorted(scenario_key(s, [a, c]) for s in scenario_space(cs, [a, c]).scenarios)
+        # Exactly one of A/B and of C/D: B ⇒ D means C ⇒ A, so {C} without A is impossible
+        # and "none" (B and D) is possible.
+        assert keys == expected, requested
+
+
+def test_r2_collapsing_keeps_projections_and_the_cap_fallback_says_so(workspace, fake):
+    groups = three_events(workspace, fake, size=5)
+    a, b, c = (group[0] for group in groups)
+    for x, y in [(a, b), (b, c)]:
+        workspace.relate(x, y, "implication", "Synthetic verified implication")
+    for detail in workspace.relationship_details(b):
+        workspace.set_relationship_verified(detail.relationship_id, True)
+    cs = build_constraints(workspace, [a, c])
+    exact = scenario_space(cs, [a, c])
+    assert [scenario_key(s, [a, c]) for s in exact.scenarios] == [f"{a}+{c}", c, "none"]
+    assert not exact.warnings
+    # A cap too small for the linked component falls back to the requested contracts alone.
+    fallback = scenario_space(cs, [a, c], cap=4)
+    assert len(fallback.scenarios) == 4
+    assert any("exceed the enumeration cap" in w for w in fallback.warnings)
