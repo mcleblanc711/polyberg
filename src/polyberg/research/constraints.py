@@ -245,8 +245,10 @@ def _collapse(
 
     A market that is not kept and appears in only one ``exactly_one`` / ``at_most_one``
     constraint is interchangeable with every other such member of it: the projection onto
-    the remaining contracts is the same whichever of them is YES. So they become one
-    stand-in ("one of the others"), and a 17-market event costs two options, not 17.
+    the remaining contracts is the same whichever of them is YES. In an ``exactly_one`` they
+    become one stand-in ("one of the others"), so a 17-market event costs two options, not
+    17. In an ``at_most_one`` they are dropped: they can always be NO, and any of them being
+    YES projects like all of them being NO. A constraint left with one member is dropped.
     """
     counts = Counter(m for c in constraints for m in c.members)
     kept = set(keep)
@@ -255,7 +257,12 @@ def _collapse(
     collapsed: list[Constraint] = []
     for i, constraint in enumerate(constraints):
         loose = [m for m in constraint.members if m not in kept and counts[m] == 1]
-        if constraint.kind in ("exactly_one", "at_most_one") and len(loose) > 1:
+        if constraint.kind == "at_most_one" and loose:
+            members = tuple(m for m in constraint.members if m not in loose)
+            removed.update(loose)
+            if len(members) > 1:
+                collapsed.append(Constraint(constraint.kind, members, constraint.provenance))
+        elif constraint.kind == "exactly_one" and len(loose) > 1:
             stand_in = f"~others-of-constraint-{i}"
             members = (*[m for m in constraint.members if m not in loose], stand_in)
             collapsed.append(Constraint(constraint.kind, members, constraint.provenance))
@@ -271,6 +278,9 @@ class ScenarioSpace:
     scenarios: list[Scenario]
     constraints: list[Constraint]  # the constraints that shaped this space
     warnings: list[str]
+    # False when the cap forced a fallback: the list may then include impossible scenarios,
+    # so nothing that weighs scenarios (probabilities) may be computed over it.
+    complete: bool = True
 
 
 def scenario_key(scenario: Scenario, order: Sequence[str]) -> str:
@@ -305,6 +315,7 @@ def scenario_space(
             changed = True
     order = keep + [c for c in constraint_set.contracts if c in component and c not in keep]
     warnings: list[str] = []
+    complete = True
     try:
         full = enumerate_scenarios(*_collapse(order, used, keep), cap=cap)
     except ScenarioError:
@@ -317,6 +328,7 @@ def scenario_space(
             "so some listed scenarios may be impossible"
         )
         used = local
+        complete = False
     labels = constraint_set.labels
     seen: dict[frozenset[str], Scenario] = {}
     for scenario in full:
@@ -333,4 +345,4 @@ def scenario_space(
             f"No verified constraint links these contracts; all {free} combinations are "
             "treated as possible"
         )
-    return ScenarioSpace(ordered, used, warnings)
+    return ScenarioSpace(ordered, used, warnings, complete)
