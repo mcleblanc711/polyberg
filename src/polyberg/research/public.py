@@ -14,6 +14,8 @@ from polyberg.research.models import (
     CollectedMarket,
     Discovery,
     Event,
+    EventFlags,
+    FeeSchedule,
     Identification,
     MarketActivity,
     MarketBook,
@@ -266,6 +268,47 @@ def normalize_event(
     return event, markets
 
 
+def event_flags(raw: dict) -> EventFlags:
+    """Neg-risk flags of a full Gamma event; a missing or non-boolean value stays None."""
+
+    def flag(key: str) -> bool | None:
+        value = raw.get(key)
+        return value if isinstance(value, bool) else None
+
+    return EventFlags(
+        event_id=string(raw.get("id")) or "",
+        neg_risk=flag("negRisk"),
+        neg_risk_augmented=flag("negRiskAugmented"),
+    )
+
+
+def fee_schedule(raw: dict, market_id: str, source_url: str, at: str) -> FeeSchedule:
+    """The taker fee Gamma reports for a market. Absent or malformed fields stay None."""
+    warnings: list[str] = []
+    enabled = raw.get("feesEnabled")
+    schedule = raw.get("feeSchedule")
+    rate = exponent = taker_only = None
+    if isinstance(schedule, dict):
+        rate = number(schedule.get("rate"), low=0, high=1)
+        exponent = number(schedule.get("exponent"), low=0)
+        flag = schedule.get("takerOnly")
+        taker_only = flag if isinstance(flag, bool) else None
+        if rate is None:
+            warnings.append("Fee schedule without a valid rate")
+    elif schedule is not None:
+        warnings.append("Malformed fee schedule")
+    return FeeSchedule(
+        market_id=market_id,
+        fees_enabled=enabled if isinstance(enabled, bool) else None,
+        rate=rate,
+        exponent=exponent,
+        taker_only=taker_only,
+        source_url=source_url,
+        retrieved_at=at,
+        warnings=warnings,
+    )
+
+
 class PublicClient:
     def __init__(
         self,
@@ -295,6 +338,7 @@ class PublicClient:
                 event, markets = normalize_event(raw, at)
                 result.events.append(event)
                 result.markets.extend(markets)
+                result.event_flags.append(event_flags(raw))
             except PublicDataError:
                 result.warnings.append("A search result was missing its public identity")
         return result
@@ -370,7 +414,9 @@ class PublicClient:
                 markets = [m for m in markets if m.identification.slug == child]
                 if len(markets) != 1:
                     raise PublicDataError("Child contract not uniquely present in event")
-            return Discovery(events=[event], markets=markets)
+            return Discovery(
+                events=[event], markets=markets, event_flags=[event_flags(event_matches[0])]
+            )
         if market_matches:
             raw = market_matches[0]
             if kind == "market" and value.isdigit() and string(raw.get("id")) != value:
@@ -386,6 +432,7 @@ class PublicClient:
                     if len(parents) != 1 or string(parents[0].get("id")) != eid:
                         raise PublicDataError("Public parent event unavailable")
                     event, _ = normalize_event(parents[0], utcnow())
+                    result.event_flags.append(event_flags(parents[0]))
                 except PublicDataError:
                     event, _ = normalize_event(parent, at)
                     event.retrieved_at = None
@@ -483,6 +530,14 @@ class PublicClient:
                         record.open_interest = values[cid]
                         record.open_interest_retrieved_at = at
                         record.source_urls.append(url)
+
+    def fee_schedule(self, market_id: str) -> FeeSchedule:
+        """The market's current taker fee from its public Gamma payload. Nothing is stored."""
+        path = f"/markets/{quote(market_id, safe='')}"
+        raw = self._get(path)
+        if not isinstance(raw, dict) or string(raw.get("id")) != market_id:
+            raise PublicDataError("Public market identity mismatch")
+        return fee_schedule(raw, market_id, GAMMA + path, utcnow())
 
     def order_book(self, identity: Identification) -> MarketBook:
         """On-demand top-of-book depth per outcome. A live view: nothing is persisted."""

@@ -8,6 +8,7 @@ from typing import get_args
 
 from polyberg.research.history import SPANS, fetch_series
 from polyberg.research.models import (
+    RELATIONSHIP_CLASSES,
     SYMMETRIC,
     Annotation,
     AnnotationKind,
@@ -16,15 +17,19 @@ from polyberg.research.models import (
     Discovery,
     Entry,
     Event,
+    EventFlags,
+    FeeSchedule,
     Identification,
     MarketActivity,
     MarketBook,
+    Outcome,
     PriceHistory,
     PricePoint,
     PriceSeries,
     Quote,
     RelationKind,
     Relationship,
+    RelationshipDetail,
     ResearchMarket,
     RulesInput,
     RulesVersion,
@@ -105,10 +110,17 @@ class Workspace:
                 ):
                     continue  # Embedded market summaries cannot replace a full event retrieval.
                 self.db.execute(
-                    "INSERT INTO events VALUES (?,?) ON CONFLICT(event_id) DO UPDATE "
-                    "SET data=excluded.data",
+                    "INSERT INTO events(event_id,data) VALUES (?,?) "
+                    "ON CONFLICT(event_id) DO UPDATE SET data=excluded.data",
                     (event.event_id, canonical(event)),
                 )
+            written = {e.event_id for e in discovery.events}
+            for flags in discovery.event_flags:
+                if flags.event_id in written:
+                    self.db.execute(
+                        "UPDATE events SET neg_risk=?,neg_risk_augmented=? WHERE event_id=?",
+                        (flags.neg_risk, flags.neg_risk_augmented, flags.event_id),
+                    )
             for market in discovery.markets:
                 self._save_market(market, follow, pid, started_at or market.retrieved_at)
         return [m.identification.market_id for m in discovery.markets]
@@ -417,9 +429,83 @@ class Workspace:
                 "INSERT INTO "
                 "relationships(from_market,to_market,kind,explanation,source_url,created_at) "
                 "VALUES (?,?,?,?,?,?) ON CONFLICT(from_market,to_market,kind) DO UPDATE SET "
-                "explanation=excluded.explanation,source_url=excluded.source_url",
+                "explanation=excluded.explanation,source_url=excluded.source_url,"
+                "verified_at=NULL",  # a changed assertion must be verified again
                 (first, second, kind, explanation, source_url, utcnow()),
             )
+
+    def set_relationship_verified(self, relationship_id: int, verified: bool) -> None:
+        """Verify, or withdraw verification of, one relationship. Only verified deterministic
+        relationships constrain scenarios; verifying any other kind is refused."""
+        row = self.store.one(
+            "SELECT relationship_id,from_market,to_market,kind FROM relationships "
+            "WHERE relationship_id=?",
+            (relationship_id,),
+        )
+        if row is None:
+            raise ValueError("Unknown relationship")
+        if verified and RELATIONSHIP_CLASSES[row["kind"]] != "deterministic":
+            raise ValueError(
+                "Only mutually_exclusive, exhaustive and implication relationships can be verified"
+            )
+        detail = f"{relationship_id} {row['kind']} {row['from_market']} {row['to_market']}"
+        with self.store.transaction():
+            self.db.execute(
+                "UPDATE relationships SET verified_at=? WHERE relationship_id=?",
+                (utcnow() if verified else None, relationship_id),
+            )
+            for market_id in (row["from_market"], row["to_market"]):
+                self.store.history(
+                    market_id,
+                    "relationship_verified" if verified else "relationship_unverified",
+                    detail,
+                )
+
+    def yes_no(self, market_id: str) -> tuple[Outcome, Outcome] | None:
+        """(Yes, No) outcomes when the market has exactly two, labelled Yes and No."""
+        identity = Identification.model_validate_json(self.require(market_id)["identification"])
+        labels = {o.label.strip().lower(): o for o in identity.outcomes}
+        if len(identity.outcomes) != 2 or set(labels) != {"yes", "no"}:
+            return None
+        return labels["yes"], labels["no"]
+
+    def relationship_details(self, market_id: str) -> list[RelationshipDetail]:
+        """The market's relationships with verification, class and constraint role."""
+        details = []
+        for row in self.store.all(
+            "SELECT relationship_id,from_market,to_market,kind,explanation,source_url,"
+            "created_at,verified_at FROM relationships WHERE from_market=? OR to_market=? "
+            "ORDER BY relationship_id",
+            (market_id, market_id),
+        ):
+            kind_class = RELATIONSHIP_CLASSES[row["kind"]]
+            constrains = (
+                kind_class == "deterministic"
+                and row["verified_at"] is not None
+                and self.yes_no(row["from_market"]) is not None
+                and self.yes_no(row["to_market"]) is not None
+            )
+            details.append(
+                RelationshipDetail(
+                    **row,
+                    relationship_class=kind_class,
+                    role="constraint" if constrains else "context",
+                )
+            )
+        return details
+
+    def event_flags(self, event_id: str) -> EventFlags | None:
+        row = self.store.one(
+            "SELECT neg_risk,neg_risk_augmented FROM events WHERE event_id=?", (event_id,)
+        )
+        if row is None:
+            return None
+        as_bool = {None: None, 0: False, 1: True}
+        return EventFlags(
+            event_id=event_id,
+            neg_risk=as_bool[row["neg_risk"]],
+            neg_risk_augmented=as_bool[row["neg_risk_augmented"]],
+        )
 
     def select(
         self,
@@ -539,7 +625,8 @@ class Workspace:
             relationships=[
                 Relationship.model_validate(r)
                 for r in self.store.all(
-                    "SELECT * FROM relationships WHERE from_market=? OR to_market=? "
+                    "SELECT relationship_id,from_market,to_market,kind,explanation,source_url,"
+                    "created_at FROM relationships WHERE from_market=? OR to_market=? "
                     "ORDER BY relationship_id",
                     (market_id, market_id),
                 )
@@ -610,6 +697,10 @@ class Workspace:
             (market_id,),
         )
         return MarketActivity.model_validate_json(row["data"]) if row else None
+
+    def fee_schedule(self, market_id: str) -> FeeSchedule:
+        self.require(market_id)
+        return self.public.fee_schedule(market_id)
 
     def book(self, market_id: str) -> MarketBook:
         identity = Identification.model_validate_json(self.require(market_id)["identification"])

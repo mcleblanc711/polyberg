@@ -9,6 +9,8 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from polyberg.config import get_max_context_age_hours
+from polyberg.research.constraints import build_constraints, scenario_key, scenario_space
+from polyberg.research.hedging import PrimaryInput, SizingInput, analyze_hedge
 from polyberg.research.models import (
     HistorySpan,
     Orientation,
@@ -21,6 +23,14 @@ from polyberg.research.models import (
 from polyberg.research.packets import export_packet, freeze, load_frozen, market_warnings, render
 from polyberg.research.venues import links as venue_links
 from polyberg.research.workspace import Workspace
+from polyberg.scenarios import Leg, ScenarioError, payoff_matrix, summarize
+
+
+class LegInput(StrictModel):
+    market: str = Field(min_length=1, max_length=200)
+    side: Literal["YES", "NO"]
+    shares: float = Field(ge=0, le=1e9)
+    price: float = Field(ge=0, le=1)
 
 
 class Request(StrictModel):
@@ -58,6 +68,10 @@ class Request(StrictModel):
         "venue_link",
         "venue_unlink",
         "venues",
+        "relationship_verify",
+        "relationship_unverify",
+        "scenarios",
+        "hedge",
     ]
     reference: str | None = Field(default=None, max_length=2000)
     market: str | None = None
@@ -85,6 +99,17 @@ class Request(StrictModel):
     relation: VenueRelation | None = None
     orientation: Orientation | None = None
     link_id: int | None = Field(default=None, ge=1)
+    # Relationships, scenarios and the hedge explorer. Positions here are hypothetical legs the
+    # user types in; the names avoid every account-shaped key the isolation tests reject.
+    relationship_id: int | None = Field(default=None, ge=1)
+    market_ids: list[str] = Field(default_factory=list, max_length=50)
+    legs: list[LegInput] = Field(default_factory=list, max_length=50)
+    primary: PrimaryInput | None = None
+    candidates: list[str] | None = Field(default=None, max_length=100)
+    sizing: SizingInput | None = None
+    fee_rate: float | None = Field(default=None, ge=0, le=1)
+    scenario_probabilities: dict[str, float] | None = Field(default=None, max_length=64)
+    reduce_fraction: float = Field(default=0.5, ge=0, le=1)
 
     @model_validator(mode="after")
     def selection(self):
@@ -154,7 +179,7 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
         activity = {m: workspace.activity(m) for m in ids}
         venues = {m: venue_links.summary(workspace, m) for m in ids}
         return {
-            "markets": [m.model_dump() for m in markets],
+            "markets": [_with_details(workspace, m) for m in markets],
             "projects": workspace.projects(),
             "activity": {m: a.model_dump() for m, a in activity.items() if a},
             "venues": {m: [s.model_dump() for s in v] for m, v in venues.items() if v},
@@ -172,7 +197,19 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
     if op == "show":
         market = workspace.show(required(mid))
         market.warnings = market_warnings(market, datetime.now(UTC), get_max_context_age_hours())
-        return market.model_dump()
+        return _with_details(workspace, market)
+    if op == "scenarios":
+        return scenarios(workspace, r.market_ids, r.legs)
+    if op == "hedge":
+        return analyze_hedge(
+            workspace,
+            required(r.primary),
+            candidates=r.candidates,
+            sizing=required(r.sizing),
+            fee_rate=r.fee_rate,
+            scenario_probabilities=r.scenario_probabilities,
+            reduce_fraction=r.reduce_fraction,
+        ).model_dump()
     if op == "price_history":
         return workspace.price_history(required(mid), r.span or "1w", r.refetch).model_dump()
     if op == "book":
@@ -254,6 +291,10 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
                 note=r.text or "",
             )
         }
+    elif op in {"relationship_verify", "relationship_unverify"}:
+        workspace.set_relationship_verified(
+            required(r.relationship_id), op == "relationship_verify"
+        )
     elif op == "venue_unlink":
         venue_links.unlink(workspace, required(mid), required(r.link_id))
     elif op == "history":
@@ -279,3 +320,60 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
     else:
         raise ValueError("Unsupported research operation")
     return {"ok": True}
+
+
+def _with_details(workspace: Workspace, market) -> dict:
+    """A market as research responses show it: relationships carry verification, class and
+    constraint role. Packets render ``ResearchMarket`` itself, which has none of these."""
+    data = market.model_dump()
+    data["relationships"] = [
+        d.model_dump() for d in workspace.relationship_details(market.identification.market_id)
+    ]
+    return data
+
+
+def scenarios(workspace: Workspace, market_ids: list[str], legs: list[LegInput]) -> dict:
+    """Constraints, feasible scenarios and, given legs, the payoff matrix. Writes nothing."""
+    ids = list(dict.fromkeys(market_ids))
+    if not ids:
+        raise ValueError("Required research parameter missing")
+    constraint_set = build_constraints(workspace, ids)
+    keep = [m for m in ids if m in constraint_set.contracts]
+    unknown = [leg.market for leg in legs if leg.market not in keep]
+    if unknown:
+        raise ValueError(f"Leg market {unknown[0]} is not one of the selected Yes/No markets")
+    try:
+        space = scenario_space(constraint_set, keep) if keep else None
+        engine_legs = [Leg(leg.market, leg.side, leg.shares, leg.price) for leg in legs]
+    except ScenarioError as exc:
+        raise ValueError(str(exc)) from None
+    rows = space.scenarios if space else []
+    result: dict = {
+        "contracts": keep,
+        "labels": {m: constraint_set.labels[m] for m in keep},
+        "constraints": [
+            {"kind": c.kind, "members": list(c.members), "provenance": c.provenance}
+            for c in (space.constraints if space else [])
+        ],
+        "context": [c.__dict__ for c in constraint_set.context],
+        "excluded": [e.__dict__ for e in constraint_set.excluded],
+        "warnings": [*constraint_set.warnings, *(space.warnings if space else [])],
+        "scenarios": [{"key": scenario_key(s, keep), "label": s.label} for s in rows],
+        "matrix": None,
+    }
+    if engine_legs and rows:
+        matrix = payoff_matrix(engine_legs, rows)
+        summary = summarize(matrix)
+        result["matrix"] = {
+            "legs": [leg.model_dump() for leg in legs],
+            "rows": [
+                {"key": scenario_key(row.scenario, keep), "leg_nets": list(row.leg_nets),
+                 "net": row.net}  # fmt: skip
+                for row in matrix.rows
+            ],
+            "total_cost": matrix.total_cost,
+            "guaranteed_min": summary.guaranteed_min,
+            "locked_profit": summary.locked_profit,
+            "locked_loss": summary.locked_loss,
+        }
+    return result
