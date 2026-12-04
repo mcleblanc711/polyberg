@@ -101,7 +101,9 @@ def identity_hash(workspace: Workspace, market_id: str) -> str:
     (thresholds, dates and subject come from the title) and the trading start (windows that
     run from market creation start there)."""
     identity = Identification.model_validate_json(workspace.require(market_id)["identification"])
-    key = json.dumps([identity.question, identity.trading_start])
+    # The parser reads only the date of the trading start (its first ten characters).
+    start = identity.trading_start[:10] if identity.trading_start else None
+    key = json.dumps([identity.question, start])
     return hashlib.sha256(key.encode()).hexdigest()
 
 
@@ -173,6 +175,7 @@ def _insert(
     source: str,
     rules: tuple[int, RulesInput],
     action: str,
+    identity: str | None = None,
 ) -> int:
     """Write one spec row and its history. Runs inside the caller's transaction."""
     assert workspace.db.in_transaction, "spec writes commit with their derivations"
@@ -188,7 +191,7 @@ def _insert(
             market_id,
             version_id,
             text.text_sha256,
-            identity_hash(workspace, market_id),
+            identity or identity_hash(workspace, market_id),
             status,
             source,
             utcnow(),
@@ -314,6 +317,9 @@ def review(workspace: Workspace, spec_id: int, verified: bool) -> tuple[int, dic
             source=spec.source,
             rules=rules,
             action="spec_verified" if verified else "spec_rejected",
+            # A review row keeps the identity it reviewed: rejecting a spec whose title or start
+            # moved must not make its old reading verifiable against the new metadata.
+            identity=spec.identity_sha256,
         )
         return new_id, _derive(workspace)
 

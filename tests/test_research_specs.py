@@ -1207,3 +1207,35 @@ def test_r8_propose_refreshes_a_stale_spec_with_identical_fields(workspace, fake
     assert proposal["spec_id"] not in (None, old)
     op(workspace, operation="spec_verify", spec_id=proposal["spec_id"])
     assert measurement.view(workspace, measurement.current(workspace, mid)).effective == "verified"
+
+
+# --- round 9 review regressions ----------------------------------------------------------
+
+
+def test_r9_rejecting_an_identity_stale_spec_does_not_make_it_verifiable(workspace, fake):
+    """Round 9: reject keeps the reviewed spec's identity, so verify is still refused."""
+    a, b = containment_pair(workspace, fake)
+    restart(workspace, fake, b, "2026-12-20T00:00:00Z")
+    stale = op(workspace, operation="specs", market_ids=[b])["specs"][0]["current"]
+    rejected = op(workspace, operation="spec_reject", spec_id=stale["spec_id"])
+    with pytest.raises(ValueError, match="trading start"):
+        op(workspace, operation="spec_verify", spec_id=rejected["spec_id"])
+    assert derived(workspace, a)[0].verified_at is None
+    keys = [s["key"] for s in op(workspace, operation="scenarios", market_ids=[a, b])["scenarios"]]
+    assert a in keys and len(keys) == 4
+    book(fake, b, "YES", asks=[(0.50, 1000)])
+    result = op(workspace, operation="hedge", candidates=[b], fee_rate=0,
+                primary=dict(market=a, side="NO", shares=100, entry_price=0.30),
+                sizing=dict(mode="shares", value=100))  # fmt: skip
+    yes = next(c for c in result["candidates"] if c["side"] == "YES")
+    assert yes["kind"] != "guaranteed_arbitrage" and yes["min_pnl"] == pytest.approx(-80)
+
+
+def test_r9_a_start_timestamp_reformat_keeps_the_spec_current(workspace, fake):
+    """Non-blocking: only the date the parser reads binds the spec."""
+    a, b = containment_pair(workspace, fake)
+    restart(workspace, fake, b, "2026-11-25T08:30:00.000Z")
+    assert measurement.view(workspace, measurement.current(workspace, b)).effective == "verified"
+    assert derived(workspace, a)[0].verified_at is not None
+    restart(workspace, fake, b, "2026-11-26T00:00:00Z")
+    assert measurement.view(workspace, measurement.current(workspace, b)).identity_stale
