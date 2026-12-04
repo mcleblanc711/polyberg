@@ -8,6 +8,7 @@ from __future__ import annotations
 import copy
 import io
 import json
+import re
 import sqlite3
 import sys
 
@@ -630,3 +631,18 @@ def test_cli_verify_scenarios_and_hedge(workspace, fake, monkeypatch, capsys):
         io.StringIO(json.dumps({"operation": "relationship_unverify", "relationship_id": rid})),
     )
     assert main(["--db", db, "research", "rpc"]) == 0
+
+
+def test_gui_fixture_matches_the_engine(workspace, fake):
+    """gui/src/renderer/src/research/fixtures/hedge-election.json is this exact analysis."""
+    election(workspace, fake)
+    analysis = analyze_hedge(
+        workspace, PRIMARY, candidates=[SECOND], sizing=SizingInput(mode="shares", value=60)
+    )
+    path = "gui/src/renderer/src/research/fixtures/hedge-election.json"
+
+    def scrub(text: str) -> object:  # the provenance names when it was verified
+        return json.loads(re.sub(r"verified [0-9T:.+-]+\)", "verified <at>)", text))
+
+    with open(path, encoding="utf-8") as handle:
+        assert scrub(handle.read()) == scrub(json.dumps(analysis.model_dump()))

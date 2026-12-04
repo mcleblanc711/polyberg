@@ -152,6 +152,27 @@ python -m polyberg.cli research compare MARKET_ID OTHER_MARKET_ID
 
 Directed kinds are `implication`, `causal` and `prerequisite`, from the first market to the second. Symmetric kinds are `related`, `same_topic`, `correlated`, `mutually_exclusive`, `exhaustive`, `complementary`, `overlapping`, `alternative_deadline` and `same_measurement`. Symmetric pairs are stored in sorted order, so reversing them does not duplicate a relationship. These are explicit user assertions, not inferred conclusions. Comparison returns a frozen research view of both contracts, with trading dates, established resolution deadlines/measurement periods, all outcome prices, freshness, rules versions, and relationship explanations.
 
+## Constraints, scenarios and the hedge explorer
+
+```bash
+python -m polyberg.cli research relationship-verify RELATIONSHIP_ID
+python -m polyberg.cli research relationship-unverify RELATIONSHIP_ID
+python -m polyberg.cli research scenarios MARKET_ID OTHER_MARKET_ID --leg MARKET_ID:YES:100:0.60
+python -m polyberg.cli research hedge MARKET_ID --side YES --shares 100 --entry-price 0.60 \
+  --sizing max_loss_in_target --size 20 [--candidate OTHER_MARKET_ID ...] [--fee-rate 0.05] \
+  [--probability KEY=0.5 ...] [--reduce-fraction 0.5]
+```
+
+Each relationship has a fixed class: **deterministic** (`mutually_exclusive`, `exhaustive`, `implication`), **probabilistic**, **hypothesis** or **context** (see [the architecture](RESEARCH_ARCHITECTURE.md#relationship-classes)). Only a *verified* deterministic relationship between two Yes/No markets removes scenarios: `mutually_exclusive` → at most one YES, `exhaustive` → at least one YES, `implication` → if the first is YES so is the second. A neg-risk event whose markets are all in the workspace gives "exactly one YES"; if some are missing, or the event is augmented, it gives "at most one YES" with a warning. Everything else is shown as context and never constrains. Markets that are not plain Yes/No are listed as excluded.
+
+`scenarios` returns the constraints (with provenance), the feasible scenarios and, given `--leg` entries, the payoff matrix. `hedge` takes a **hypothetical** primary position you type in, never an account holding, and analyses every candidate contract and side. By default the candidates are markets related to the primary plus markets in its event, at most 20. For each it reports:
+- the hedge cost at the visible ask VWAP, including Polymarket's taker fee (`shares × rate × p × (1 − p)`, per level), from the market's public fee schedule unless `--fee-rate` overrides it;
+- P&L per scenario, both *lifetime* (from your entry price) and *incremental* (from today's exit value at the bid VWAP);
+- covered and uncovered losing scenarios, the change in worst case, and capital efficiency (loss reduced in covered scenarios per dollar spent);
+- the class: guaranteed arbitrage, full downside hedge, partial hedge or no protection. A candidate the visible book cannot fill is marked `insufficient_depth` and is never reported as arbitrage.
+
+Sizing modes are `shares N`, `budget B`, `max_loss_in_target L` (the smallest hedge that keeps the target scenario's loss within L, solved against the book and fee) and `min_retained_profit R` (the largest hedge that keeps at least R when the primary wins). Expected P&L, probability of loss and expected shortfall appear only when you supply probabilities for the candidate's scenarios (keys as returned, summing to 1). Baselines show holding unchanged, exiting now, and reducing by `--reduce-fraction`. Every result lists its constraints, context relationships, fee assumption and limitations. Only the top 10 book levels are visible. Nothing is stored or placed.
+
 ## Build and reuse packets
 
 ```bash
