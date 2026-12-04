@@ -444,10 +444,15 @@ def _parse(question: str, rules_text: str, trading_start: str | None) -> Proposa
         warnings.append("The rules do not state a recognised revision policy")
 
     rounding = None
+    stated = [c for c in (_CHART, _HALF_UP, _UNROUNDED_WINS) if c in rules_text]
+    if len(stated) > 1:
+        # Two settlement rules for the same figure (say, the chart's rounded value and an
+        # "unrounded value will be used" override) cannot both hold; the parser will not pick.
+        return Proposal(None, "the rules state more than one rounding for the settlement value")
     if rolling:
-        if _CHART in rules_text:
+        if stated == [_CHART]:
             rounding = "whole_number_chart"
-        elif _HALF_UP in rules_text and _UNROUNDED_WINS not in rules_text:
+        elif stated == [_HALF_UP]:
             rounding = "whole_number_half_up"
         else:
             warnings.append("The rules do not settle how the moving average is rounded; mean "

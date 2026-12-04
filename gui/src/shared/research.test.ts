@@ -112,3 +112,13 @@ describe('measurement spec operations', () => {
     expect(() => validateResearchRequest(request)).toThrow()
   })
 })
+
+describe('single-date measurement specs', () => {
+  const rolling = {observable_key: 'portwatch:hormuz:transit_calls', aggregation: 'ROLLING_MEAN_ON', window_start: '2026-12-31', window_end: '2026-12-31',
+    rolling_days: 7, operator: '>=', threshold: 22, revision_policy: 'final_published', vessel_scope: 'tanker', rule_quote: 'q'}
+  it('accepts one date and rejects a missing or different start, like the Python service', () => {
+    expect(() => validateResearchRequest({operation: 'spec_set', market: '1', spec: rolling})).not.toThrow()
+    expect(() => validateResearchRequest({operation: 'spec_set', market: '1', spec: {...rolling, window_start: '2026-12-30'}})).toThrow()
+    expect(() => validateResearchRequest({operation: 'spec_set', market: '1', spec: {...rolling, window_start: null}})).toThrow()
+  })
+})
