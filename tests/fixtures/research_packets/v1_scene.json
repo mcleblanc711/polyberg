@@ -1,0 +1,9 @@
+{
+ "packet_id": "2b1667bfc174ee4e16eae3b7b91f5f20fc84b6b13f3ae5c6216c3bc3ba0a38bd",
+ "files": {
+  "canonical.json": "2b1667bfc174ee4e16eae3b7b91f5f20fc84b6b13f3ae5c6216c3bc3ba0a38bd",
+  "claude.md": "d05129b2a2ba5fb2d116ee58a123b14ef43c00cdb534af27b1d2a94b4ab230cf",
+  "gpt.md": "a44fb2ff6ef42e12978228e9fc79bb8fb839b700a60ea40256e857f7cd564c25",
+  "shared.md": "08af2b9d72064b3d14e6f9186f357c4df9f762aa452fbb8b0e089925bb2c87cf"
+ }
+}
