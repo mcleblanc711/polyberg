@@ -3,7 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { validateResearchRequest, type ObservedCardData, type ObservedReadout } from '../../../shared/research'
 import { countDomain, dayNumber, points } from './observed'
-import { ObservedCard, importError, importSummary } from './ObservedPanel'
+import { DOWNLOAD_HINT, ObservedCard, TRACKED_CHOKEPOINTS, importError, importSummary } from './ObservedPanel'
 
 const text = (element: React.ReactElement): string => renderToString(element).replace(/<!-- -->/g, '')
 const spec = {spec_id: 7, market_id: '960011', observable_key: 'portwatch:bab_el_mandeb:transit_calls', aggregation: 'SUM',
@@ -53,6 +53,22 @@ describe('observed data card', () => {
     const width = Number(/class="observed-window"[^>]*width="([0-9.]+)"/.exec(text(<ObservedCard card={one} />))?.[1])
     expect(width).toBeGreaterThan(0)
   })
+  it('says which PortWatch file to download, with or without a read-out', () => {
+    expect(DOWNLOAD_HINT).toContain('"Daily Chokepoints Data" CSV')
+    expect(DOWNLOAD_HINT).toContain('not the chart download')
+    for (const name of TRACKED_CHOKEPOINTS) expect(DOWNLOAD_HINT).toContain(name)
+    for (const c of [card, {...card, readout: null, compared: [], reason: 'no stored data'}]) {
+      const html = text(<ObservedCard card={c} onImport={() => undefined} />)
+      expect(html).toContain('class="muted observed-download-hint"')
+      expect(html).toContain('Daily Chokepoints Data')
+    }
+  })
+  it('shows the chart-download refusal as Polyberg wrote it', () => {
+    // The parser's whole message (portwatch.CHART_DOWNLOAD), download instruction included.
+    const message = 'This is a PortWatch chart download, which does not say which strait, region or canal it covers. Download the "Daily Chokepoints Data" CSV from PortWatch instead: it labels every row with its chokepoint in a portname column.'
+    expect(importError(new Error(`Error invoking remote method 'research:observations:import': Error: ${message}`))).toBe(message)
+    expect(text(<ObservedCard card={card} failed={message} />)).toContain(`<p class="warning">${message.replace(/"/g, '&quot;')}</p>`)
+  })
   it('explains a missing read-out and renders nothing without a spec', () => {
     expect(text(<ObservedCard card={{...card, readout: null, compared: [], reason: 'the spec is proposed, not verified'}} />))
       .toContain('No read-out: the spec is proposed, not verified.')
@@ -60,7 +76,9 @@ describe('observed data card', () => {
   })
   it('summarises an import and strips the Electron error prefix', () => {
     expect(importSummary({canceled: true})).toBeUndefined()
-    expect(importSummary({canceled: false, import: card.imports[0], observable_keys: []})).toBe('Imported b.csv: 9 new and 110 unchanged values (2025-10-30 → 2026-12-03).')
+    expect(importSummary({canceled: false, import: card.imports[0], observable_keys: []})).toBe('Imported b.csv: 9 new and 110 unchanged values (2025-10-30 → 2026-12-03). 2 rows for untracked chokepoints skipped.')
+    expect(importSummary({canceled: false, import: {...card.imports[0], rows_untracked: 1}, observable_keys: []})).toContain(' 1 row for untracked chokepoints skipped.')
+    expect(importSummary({canceled: false, import: {...card.imports[0], rows_untracked: 0}, observable_keys: []})).toBe('Imported b.csv: 9 new and 110 unchanged values (2025-10-30 → 2026-12-03). 0 rows for untracked chokepoints skipped.')
     expect(importError(new Error("Error invoking remote method 'research:observations:import': Error: Line 3: the date is after today"))).toBe('Line 3: the date is after today')
   })
 })

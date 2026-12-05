@@ -46,6 +46,7 @@ export function ObservedCard({card, busy, onImport, imported, failed}: {card: Ob
       {r && r.revised_dates.length > 0 && <span className="badge observed-revised" title={r.revised_dates.join(', ')}>{r.revised_dates.length} revised {r.revised_dates.length === 1 ? 'date' : 'dates'}</span>}
       {onImport && <button disabled={busy} onClick={onImport}>Import PortWatch file…</button>}</div>
     <small className="muted">IMF PortWatch daily transit calls from a CSV you downloaded at portwatch.imf.org. Polyberg does not fetch PortWatch.</small>
+    <small className="muted observed-download-hint">{DOWNLOAD_HINT}</small>
     {imported && <p className="success">{imported}</p>}{failed && <p className="warning">{failed}</p>}
     {!r ? <p className="muted">No read-out: {card.reason}.</p> : <>
       <p><strong>{r.aggregation}{r.rolling_days ? ` (${r.rolling_days}-day mean)` : ''} of {r.observable_key} [{r.categories.join(', ')}] {condition(r)}</strong></p>
@@ -68,8 +69,16 @@ export function ObservedCard({card, busy, onImport, imported, failed}: {card: Ob
 export const importError = (e: unknown): string =>
   String(e instanceof Error ? e.message : e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
 
-export const importSummary = (result: ObservationImportResult): string | undefined =>
-  result.canceled ? undefined : `Imported ${result.import.file_name}: ${result.import.values_new} new and ${result.import.values_unchanged} unchanged values (${result.import.window_start} → ${result.import.window_end}).`
+// Polyberg reads the labelled table, never a chokepoint page's chart CSV (it names no chokepoint).
+export const TRACKED_CHOKEPOINTS = ['Strait of Hormuz', 'Bab el-Mandeb Strait', 'Suez Canal', 'Panama Canal', 'Malacca Strait']
+export const DOWNLOAD_HINT = `Download the "Daily Chokepoints Data" CSV, which labels every row with its chokepoint in a portname column, not the chart download from a chokepoint page. Rows are read for ${TRACKED_CHOKEPOINTS.join(', ')}; other chokepoints are skipped.`
+
+export const importSummary = (result: ObservationImportResult): string | undefined => {
+  if (result.canceled) return undefined
+  const i = result.import
+  const skipped = `${i.rows_untracked} ${i.rows_untracked === 1 ? 'row' : 'rows'} for untracked chokepoints skipped.`
+  return `Imported ${i.file_name}: ${i.values_new} new and ${i.values_unchanged} unchanged values (${i.window_start} → ${i.window_end}). ${skipped}`
+}
 
 export function ObservedPanel({marketId}: {marketId: string}): JSX.Element | null {
   // Refetch whenever the provider reloads (an import, a spec change), as the Affected list does.

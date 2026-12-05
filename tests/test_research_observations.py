@@ -107,6 +107,45 @@ def test_a_file_without_portwatch_columns_is_refused_and_never_echoed(workspace)
         load(workspace, "")
 
 
+@pytest.mark.parametrize("name", ["chart_download.csv", "chart_download_quoted.csv"])
+def test_a_chart_download_is_refused_with_what_to_download_instead(workspace, name):
+    # The chart CSV on a chokepoint page has no portname: the importer must not guess which
+    # chokepoint it is, and must say which file to download instead of "it has no date column".
+    content = (FIXTURES / name).read_text(encoding="utf-8")
+    with pytest.raises(portwatch.ChartDownload) as caught:
+        load(workspace, content, name)
+    message = str(caught.value)
+    assert message == portwatch.CHART_DOWNLOAD
+    assert "Daily Chokepoints Data" in message and "portname" in message
+    assert workspace.store.one("SELECT count(*) AS n FROM observation_imports")["n"] == 0
+
+
+def test_the_capacity_chart_gets_the_same_refusal():
+    # Same header as the transit-calls chart, tonnes in the cells: refused before any cell is read.
+    header = (
+        "DateTime,Container,Dry Bulk,General Cargo,Roll-on/roll-off,Tanker,7-day Moving Average"
+    )
+    content = f"\ufeff{header}\n2026-11-20 00:00:00,148256,150913,12958,2898,2919371,\n"
+    with pytest.raises(portwatch.ChartDownload):
+        portwatch.parse(content, today=TODAY)
+
+
+def test_a_chart_download_through_the_cli_prints_the_guidance(tmp_path, capsys):
+    path = tmp_path / "arrivals-of-ships.csv"
+    path.write_text((FIXTURES / "chart_download.csv").read_text(encoding="utf-8"), encoding="utf-8")
+    assert main(["research", "observations-import", str(path), "--db", str(tmp_path / "c.db")]) != 0
+    captured = capsys.readouterr()
+    assert portwatch.CHART_DOWNLOAD in captured.out + captured.err
+
+
+def test_a_labelled_table_with_extra_chart_like_columns_still_imports():
+    # A file that has portname is the table, whatever else it carries.
+    header = HEADER + ",DateTime,Container,Dry Bulk,General Cargo,Roll-on/roll-off,Tanker"
+    row = GOOD_ROW + ",x,1,1,0,0,1"
+    [parsed] = portwatch.parse("\n".join([header, row]), today=TODAY).rows
+    assert parsed.chokepoint == "bab_el_mandeb" and parsed.values["total"] == 3
+
+
 def test_an_identical_duplicate_row_is_read_once():
     parsed = portwatch.parse("\n".join([HEADER, GOOD_ROW, GOOD_ROW]), today=TODAY)
     assert (parsed.rows_read, len(parsed.rows)) == (2, 1)
@@ -521,3 +560,29 @@ def test_r2_valid_quoting_still_parses():
     parsed = portwatch.parse(text, today=TODAY)
     assert [(r.chokepoint, r.values["total"]) for r in parsed.rows] == [("hormuz", 12), ("suez", 5)]
     assert parsed.untracked == 1  # 'Suez "Canal"' is a name, not the Suez Canal
+
+
+def test_the_gui_names_exactly_the_tracked_chokepoints():
+    # The GUI's download hint lists the chokepoints by PortWatch name; keep it in step.
+    panel = Path(__file__).parents[1] / "gui/src/renderer/src/research/ObservedPanel.tsx"
+    line = next(
+        x for x in panel.read_text(encoding="utf-8").splitlines() if "TRACKED_CHOKEPOINTS =" in x
+    )
+    names = line.split("[", 1)[1].rsplit("]", 1)[0]
+    keys = [portwatch.chokepoint(n.strip().strip("'")) for n in names.split(",")]
+    assert sorted(keys) == sorted(portwatch.CHOKEPOINTS)
+
+
+def test_r1_the_gui_test_pins_the_whole_chart_refusal():
+    # The renderer test asserts the message verbatim; keep it identical to the parser's.
+    test = Path(__file__).parents[1] / "gui/src/renderer/src/research/observed.test.tsx"
+    assert f"const message = '{portwatch.CHART_DOWNLOAD}'" in test.read_text(encoding="utf-8")
+
+
+def test_r1_an_all_untracked_file_is_refused_even_with_an_explicit_window(workspace):
+    gibraltar = GOOD_ROW.replace("Bab el-Mandeb Strait", "Strait of Gibraltar")
+    content = "\n".join([HEADER, gibraltar]) + "\n"
+    for window in ({}, {"end": "2026-12-03"}, {"start": "2026-12-01", "end": "2026-12-03"}):
+        with pytest.raises(ValueError, match="The file has no rows for a tracked chokepoint"):
+            load(workspace, content, **window)
+    assert workspace.store.one("SELECT count(*) AS n FROM observation_imports")["n"] == 0
