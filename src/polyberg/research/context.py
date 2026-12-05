@@ -158,27 +158,11 @@ def build_context(workspace: Workspace, market_ids: Sequence[str]) -> PacketCont
                     )
                 )
 
-    venues = []
-    for market_id in sorted(chosen):
-        confirmed = {lk.link_id: lk for lk in venue_links.links(workspace, market_id)}
-        for summary in venue_links.summary(workspace, market_id):
-            link = confirmed[summary.link_id]
-            venues.append(
-                ContextVenue(
-                    market_id=market_id,
-                    link_id=summary.link_id,
-                    outcome_id=link.outcome_id,
-                    venue=summary.venue,
-                    relation=summary.relation,
-                    orientation=link.orientation,
-                    title=summary.title,
-                    money_kind=summary.money_kind,
-                    price_kind=summary.price_kind,
-                    effective_probability=summary.effective_probability,
-                    gap_pp=summary.gap_pp,
-                    retrieved_at=summary.retrieved_at,
-                )
-            )
+    venues = [
+        ContextVenue(market_id=market_id, comparison=comparison)
+        for market_id in sorted(chosen)
+        for comparison in venue_links.cached(workspace, market_id)
+    ]
 
     return PacketContext(
         constraints=constraints,

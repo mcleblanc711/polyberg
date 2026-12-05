@@ -446,130 +446,14 @@
     },
     "ContextVenue": {
       "additionalProperties": false,
-      "description": "A confirmed link to another venue and its latest cached comparison. Information only:\nPolymarket remains the sole trading venue.",
+      "description": "A confirmed link to another venue (``comparison.link``) and its latest cached comparison,\nwith the venue's verbatim rules and whether they changed since the link was confirmed.\nInformation only: Polymarket remains the sole trading venue.",
       "properties": {
         "market_id": {
           "title": "Market Id",
           "type": "string"
         },
-        "link_id": {
-          "title": "Link Id",
-          "type": "integer"
-        },
-        "outcome_id": {
-          "title": "Outcome Id",
-          "type": "string"
-        },
-        "venue": {
-          "enum": [
-            "kalshi",
-            "manifold"
-          ],
-          "title": "Venue",
-          "type": "string"
-        },
-        "relation": {
-          "enum": [
-            "same",
-            "near",
-            "related",
-            "mirror"
-          ],
-          "title": "Relation",
-          "type": "string"
-        },
-        "orientation": {
-          "enum": [
-            "same",
-            "inverted"
-          ],
-          "title": "Orientation",
-          "type": "string"
-        },
-        "title": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Title"
-        },
-        "money_kind": {
-          "anyOf": [
-            {
-              "enum": [
-                "real",
-                "play",
-                "forecast"
-              ],
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Money Kind"
-        },
-        "price_kind": {
-          "anyOf": [
-            {
-              "enum": [
-                "last_trade",
-                "midpoint",
-                "play_money_probability",
-                "community_forecast"
-              ],
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Price Kind"
-        },
-        "effective_probability": {
-          "anyOf": [
-            {
-              "maximum": 1,
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Effective Probability"
-        },
-        "gap_pp": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Gap Pp"
-        },
-        "retrieved_at": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Retrieved At"
+        "comparison": {
+          "$ref": "#/$defs/VenueComparison"
         },
         "information_only": {
           "const": true,
@@ -580,11 +464,7 @@
       },
       "required": [
         "market_id",
-        "link_id",
-        "outcome_id",
-        "venue",
-        "relation",
-        "orientation"
+        "comparison"
       ],
       "title": "ContextVenue",
       "type": "object"
@@ -738,6 +618,421 @@
         "api_url"
       ],
       "title": "Event",
+      "type": "object"
+    },
+    "ExternalMarket": {
+      "additionalProperties": false,
+      "properties": {
+        "venue": {
+          "enum": [
+            "kalshi",
+            "manifold"
+          ],
+          "title": "Venue",
+          "type": "string"
+        },
+        "external_id": {
+          "title": "External Id",
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "api_url": {
+          "title": "Api Url",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "closed",
+            "resolved",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "close_time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Close Time"
+        },
+        "market_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Market Type"
+        },
+        "money_kind": {
+          "enum": [
+            "real",
+            "play",
+            "forecast"
+          ],
+          "title": "Money Kind",
+          "type": "string"
+        },
+        "data_source": {
+          "title": "Data Source",
+          "type": "string"
+        },
+        "delay_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delay Note"
+        },
+        "mirror_hint": {
+          "default": false,
+          "title": "Mirror Hint",
+          "type": "boolean"
+        },
+        "outcomes": {
+          "items": {
+            "$ref": "#/$defs/ExternalOutcome"
+          },
+          "title": "Outcomes",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "venue",
+        "external_id",
+        "title",
+        "api_url",
+        "status",
+        "money_kind",
+        "data_source",
+        "outcomes"
+      ],
+      "title": "ExternalMarket",
+      "type": "object"
+    },
+    "ExternalOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label"
+      ],
+      "title": "ExternalOutcome",
+      "type": "object"
+    },
+    "ExternalQuote": {
+      "additionalProperties": false,
+      "properties": {
+        "outcome_key": {
+          "title": "Outcome Key",
+          "type": "string"
+        },
+        "probability": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Probability"
+        },
+        "price_kind": {
+          "enum": [
+            "last_trade",
+            "midpoint",
+            "play_money_probability",
+            "community_forecast"
+          ],
+          "title": "Price Kind",
+          "type": "string"
+        },
+        "best_bid": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Best Bid"
+        },
+        "best_ask": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Best Ask"
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volume"
+        },
+        "volume_unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volume Unit"
+        },
+        "volume_24h": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volume 24H"
+        },
+        "open_interest": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Open Interest"
+        },
+        "open_interest_unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Open Interest Unit"
+        },
+        "traders": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Traders"
+        },
+        "forecasters": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Forecasters"
+        },
+        "upstream_as_of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Upstream As Of"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "outcome_key",
+        "price_kind"
+      ],
+      "title": "ExternalQuote",
+      "type": "object"
+    },
+    "ExternalRules": {
+      "additionalProperties": false,
+      "description": "Verbatim resolution text as the venue words it; nothing is inferred or rewritten.",
+      "properties": {
+        "primary": {
+          "title": "Primary",
+          "type": "string"
+        },
+        "primary_sha256": {
+          "title": "Primary Sha256",
+          "type": "string"
+        },
+        "secondary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Secondary"
+        },
+        "secondary_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Secondary Sha256"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/ExternalSource"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "terms_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Terms Url"
+        }
+      },
+      "required": [
+        "primary",
+        "primary_sha256"
+      ],
+      "title": "ExternalRules",
+      "type": "object"
+    },
+    "ExternalSource": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url"
+      ],
+      "title": "ExternalSource",
       "type": "object"
     },
     "Identification": {
@@ -1794,6 +2089,252 @@
         "candidates"
       ],
       "title": "StudySummary",
+      "type": "object"
+    },
+    "VenueComparison": {
+      "additionalProperties": false,
+      "description": "One user-confirmed link with the latest cached venue observation beside Polymarket.",
+      "properties": {
+        "link": {
+          "$ref": "#/$defs/VenueLink"
+        },
+        "market": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExternalMarket"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rules": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExternalRules"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rules_version_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rules Version Id"
+        },
+        "rules_changed_since_link": {
+          "default": false,
+          "title": "Rules Changed Since Link",
+          "type": "boolean"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExternalQuote"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "effective_probability": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective Probability"
+        },
+        "derivation": {
+          "enum": [
+            "direct",
+            "inverted"
+          ],
+          "title": "Derivation",
+          "type": "string"
+        },
+        "polymarket_probability": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Polymarket Probability"
+        },
+        "polymarket_price_kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "midpoint",
+                "displayed_price",
+                "last_trade"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Polymarket Price Kind"
+        },
+        "polymarket_as_of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Polymarket As Of"
+        },
+        "gap_pp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gap Pp"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "link",
+        "derivation"
+      ],
+      "title": "VenueComparison",
+      "type": "object"
+    },
+    "VenueLink": {
+      "additionalProperties": false,
+      "properties": {
+        "link_id": {
+          "title": "Link Id",
+          "type": "integer"
+        },
+        "market_id": {
+          "title": "Market Id",
+          "type": "string"
+        },
+        "outcome_id": {
+          "title": "Outcome Id",
+          "type": "string"
+        },
+        "venue": {
+          "enum": [
+            "kalshi",
+            "manifold"
+          ],
+          "title": "Venue",
+          "type": "string"
+        },
+        "external_id": {
+          "title": "External Id",
+          "type": "string"
+        },
+        "external_outcome": {
+          "title": "External Outcome",
+          "type": "string"
+        },
+        "relation": {
+          "enum": [
+            "same",
+            "near",
+            "related",
+            "mirror"
+          ],
+          "title": "Relation",
+          "type": "string"
+        },
+        "orientation": {
+          "enum": [
+            "same",
+            "inverted"
+          ],
+          "title": "Orientation",
+          "type": "string"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        },
+        "linked_rules_version_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Linked Rules Version Id"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "link_id",
+        "market_id",
+        "outcome_id",
+        "venue",
+        "external_id",
+        "external_outcome",
+        "relation",
+        "orientation",
+        "note",
+        "created_at"
+      ],
+      "title": "VenueLink",
       "type": "object"
     }
   },

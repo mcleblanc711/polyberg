@@ -39,6 +39,17 @@ def save(
         scenario_probabilities=scenario_probabilities,
         reduce_fraction=reduce_fraction,
     )
+    # Store only what the analysis used. A probability key that names none of its scenarios
+    # (a typo, or an account-shaped name) is refused before anything is written.
+    known = {row.key for c in analysis.candidates for row in c.scenarios}
+    known |= {key for b in analysis.baselines for key in b.pnl_by_scenario}
+    unknown = sorted(set(scenario_probabilities or {}) - known)
+    if unknown:
+        raise ValueError(
+            "Scenario probability keys name no scenario of this analysis: "
+            + ", ".join(unknown)
+            + "; nothing was saved"
+        )
     inputs = canonical(
         {
             "primary": primary.model_dump(),
@@ -72,7 +83,14 @@ def uncovered_text(candidate: StudyCandidate) -> str:
     return "; ".join(f"{label} [{key}]" for label, key in pairs) or "none"
 
 
+def _checked(row: dict) -> dict:
+    if digest(row["result"]) != row["result_sha256"]:
+        raise ValueError(f"Hedge study {row['study_id']} does not match its hash")
+    return row
+
+
 def _summary(row: dict) -> StudySummary:
+    _checked(row)
     inputs = json.loads(row["inputs"])
     result = json.loads(row["result"])
     return StudySummary(
@@ -120,8 +138,7 @@ def studies(workspace: Workspace, market_id: str) -> list[dict]:
     for row in workspace.store.all(
         "SELECT * FROM hedge_studies WHERE market_id=? ORDER BY study_id", (market_id,)
     ):
-        if digest(row["result"]) != row["result_sha256"]:
-            raise ValueError(f"Hedge study {row['study_id']} does not match its hash")
+        _checked(row)
         out.append(
             {
                 "summary": _summary(row).model_dump(),
