@@ -2,8 +2,10 @@
 
 An import parses the whole file before it opens the write transaction; a rejected file writes
 nothing. Inside the transaction, each value is compared with the latest stored value for the same
-observable, date, metric and vessel category. Only a value that differs, or is new, becomes a row;
-its ``first_seen_at`` is this import's time. Every import writes one ``observation_imports`` row,
+observable, date, metric and vessel category. Only a value that differs, or is new, becomes a row.
+Its ``retrieved_at`` is this import's time, and its ``first_seen_at`` is too, unless the same
+value was stored for that date and category before (a revision that reverts): then it keeps
+the earliest time Polyberg saw that value. Every import writes one ``observation_imports`` row,
 so an import that changed nothing is still on record.
 """
 
