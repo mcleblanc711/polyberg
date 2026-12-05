@@ -56,9 +56,43 @@ accepting an export. No legacy pointers or artifact names are used.
 Desktop IPC uses the strict `research.service.Request` contract over JSON stdin. The
 TypeScript allowlist is `gui/src/shared/research.ts`. Research requests cannot supply a
 legacy stage, arbitrary subprocess argument, database path, output path or legacy artifact.
-Other-venue operations (`venue_search`, `venue_preview`, `venue_link`, `venue_unlink`, `venues`) take an allowlisted `venue`, `relation` and `orientation`, an `external_id` matching `^[A-Za-z0-9._:-]{1,200}$` and a positive `link_id`; their results and the `list` `venues` summary travel outside `polyberg_research_packet_v1`, which is unchanged. Database access and export verification belong to Python. Legacy IPC is gated on explicit
+Other-venue operations (`venue_search`, `venue_preview`, `venue_link`, `venue_unlink`, `venues`) take an allowlisted `venue`, `relation` and `orientation`, an `external_id` matching `^[A-Za-z0-9._:-]{1,200}$` and a positive `link_id`; their results and the `list` `venues` summary travel outside `polyberg_research_packet_v1`, which is unchanged. M05 adds `hedge_save` (the `hedge` fields plus an optional `text` note), `hedge_studies` and `affected` (`market`, optional `depth` 1–3), and a `context` boolean on `packet` and `compare`. Database access and export verification belong to Python. Legacy IPC is gated on explicit
 per-window workspace selection. Research watchers cover only research database/sidecars
 and research exports.
+
+## canonical.json — `polyberg_research_packet_v2` (opt-in context)
+
+Producer: `polyberg packet build --context` (also `research compare --context`, and the
+desktop's **Include context (packet v2)** checkbox, off by default). Model:
+`ResearchPacketV2` in `research/models.py`. Schema: `schemas/research_packet_v2.schema.json`
+(Draft 2020-12; every object forbids unknown fields). Without `--context` the packet is v1,
+byte-identical to before v2 existed.
+
+v2 carries every v1 field, unchanged and in the same order, with `schema_version`
+`polyberg_research_packet_v2`, then one more top-level field, `context`. Everything in
+`context` is read from stored records when the packet is frozen: no network, no live clock.
+
+| `context` field | Meaning |
+| --- | --- |
+| `constraints` | Computed from verified deterministic relationships (including implications derived from measurement specs) and neg-risk events among the selected Yes/No markets, each with its provenance |
+| `relationships` | Every other relationship touching a selected market, grouped as `deterministic` (unverified, or a market is not Yes/No), `probabilistic`, `hypothesis` and `context`, each with explanation, source URL and why it does not constrain. Withdrawn derived implications are omitted |
+| `specs` | Each selected market's current measurement spec with `effective` status and stale flag and reason |
+| `observables` | Markets whose current, not rejected, spec reads the same `observable_key` as a selected market, marked `selected` or not |
+| `related_markets` | Unselected markets linked to a selected one by a relationship or a shared observable, with how they are linked, their latest stored quotes and retrieval time |
+| `catalysts` | Research entries with category `catalyst` on selected or related markets, with their sources |
+| `hedge_studies` | Saved hedge studies whose primary is a selected market: the hypothetical primary and sizing, and per candidate its class, P&L range and uncovered scenario keys, with the stored result's SHA-256 |
+| `venues` | Confirmed other-venue links with their latest cached comparison; `information_only` is always `true` |
+| `warnings` | Constraint warnings (for example the linked-market cap) |
+
+The packet ID is still the SHA-256 of the canonical JSON, so it changes when any context
+input changes. `shared.md` renders seven context sections after the per-market sections, in
+this order, each saying "none" when empty: `## Verified constraints`, `## Context
+relationships (not constraints)`, `## Measurement specs and shared observables`, `## Related
+markets`, `## Catalysts`, `## Saved hedge studies`, `## Other venues (information only)`. The
+GPT and Claude instructions for v2 add eight analysis questions and state that constraints and
+study payoffs are computed while context relationships are hypotheses. The export layout and
+manifest (`polyberg_research_export_v1`) are the same for both versions; `verify_export` and
+`packet render` read either.
 
 ## canonical_session.json — `polyberg_session_v1`
 

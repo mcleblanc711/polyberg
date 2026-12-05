@@ -1697,6 +1697,13 @@
           },
           "title": "Uncovered",
           "type": "array"
+        },
+        "uncovered_labels": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Uncovered Labels",
+          "type": "array"
         }
       },
       "required": [
@@ -1705,7 +1712,8 @@
         "kind",
         "min_pnl",
         "max_pnl",
-        "uncovered"
+        "uncovered",
+        "uncovered_labels"
       ],
       "title": "StudyCandidate",
       "type": "object"

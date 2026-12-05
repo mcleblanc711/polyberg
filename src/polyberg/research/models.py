@@ -686,7 +686,8 @@ class StudyCandidate(StrictModel):
     kind: str
     min_pnl: float
     max_pnl: float
-    uncovered: list[str]
+    uncovered: list[str]  # scenario keys: the YES contracts joined by "+", or "none"
+    uncovered_labels: list[str]  # the same scenarios as the hedge explorer labels them
 
 
 class StudySummary(StrictModel):
