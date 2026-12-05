@@ -38,6 +38,7 @@ from polyberg.research.models import (
     Status,
     canonical,
     digest,
+    parse_derived,
     utcnow,
 )
 from polyberg.research.public import PublicClient, PublicDataError
@@ -123,6 +124,12 @@ class Workspace:
                     )
             for market in discovery.markets:
                 self._save_market(market, follow, pid, started_at or market.retrieved_at)
+            if discovery.markets:
+                # New rules can make a measurement spec stale. Its derived implications are
+                # withdrawn in this same transaction, so the two never disagree on disk.
+                from polyberg.research.derive import apply
+
+                apply(self)
         return [m.identification.market_id for m in discovery.markets]
 
     def _save_market(self, market: CollectedMarket, follow: bool, project_id: int, started: str):
@@ -430,7 +437,7 @@ class Workspace:
                 "relationships(from_market,to_market,kind,explanation,source_url,created_at) "
                 "VALUES (?,?,?,?,?,?) ON CONFLICT(from_market,to_market,kind) DO UPDATE SET "
                 "explanation=excluded.explanation,source_url=excluded.source_url,"
-                "verified_at=NULL",  # a changed assertion must be verified again
+                "verified_at=NULL,derivation=NULL",  # the user's assertion now; verify again
                 (first, second, kind, explanation, source_url, utcnow()),
             )
 
@@ -438,12 +445,17 @@ class Workspace:
         """Verify, or withdraw verification of, one relationship. Only verified deterministic
         relationships constrain scenarios; verifying any other kind is refused."""
         row = self.store.one(
-            "SELECT relationship_id,from_market,to_market,kind FROM relationships "
+            "SELECT relationship_id,from_market,to_market,kind,derivation FROM relationships "
             "WHERE relationship_id=?",
             (relationship_id,),
         )
         if row is None:
             raise ValueError("Unknown relationship")
+        if row["derivation"] is not None:
+            raise ValueError(
+                "This implication is derived from measurement specs and follows them: reject, "
+                "edit or re-verify a spec instead"
+            )
         if verified and RELATIONSHIP_CLASSES[row["kind"]] != "deterministic":
             raise ValueError(
                 "Only mutually_exclusive, exhaustive and implication relationships can be verified"
@@ -474,8 +486,8 @@ class Workspace:
         details = []
         for row in self.store.all(
             "SELECT relationship_id,from_market,to_market,kind,explanation,source_url,"
-            "created_at,verified_at FROM relationships WHERE from_market=? OR to_market=? "
-            "ORDER BY relationship_id",
+            "created_at,verified_at,derivation FROM relationships WHERE from_market=? OR "
+            "to_market=? ORDER BY relationship_id",
             (market_id, market_id),
         ):
             kind_class = RELATIONSHIP_CLASSES[row["kind"]]
@@ -485,11 +497,14 @@ class Workspace:
                 and self.yes_no(row["from_market"]) is not None
                 and self.yes_no(row["to_market"]) is not None
             )
+            derived = parse_derived(row.pop("derivation"))
             details.append(
                 RelationshipDetail(
                     **row,
                     relationship_class=kind_class,
                     role="constraint" if constrains else "context",
+                    derived_rule=derived[0] if derived else None,
+                    derived_specs=derived[1] if derived else [],
                 )
             )
         return details
@@ -625,9 +640,11 @@ class Workspace:
             relationships=[
                 Relationship.model_validate(r)
                 for r in self.store.all(
+                    # Implications derived from measurement specs are research-only (M04):
+                    # research packet v1 shows the user's own relationships, as before.
                     "SELECT relationship_id,from_market,to_market,kind,explanation,source_url,"
-                    "created_at FROM relationships WHERE from_market=? OR to_market=? "
-                    "ORDER BY relationship_id",
+                    "created_at FROM relationships WHERE (from_market=? OR to_market=?) "
+                    "AND derivation IS NULL ORDER BY relationship_id",
                     (market_id, market_id),
                 )
             ],

@@ -225,6 +225,45 @@ ALTER TABLE events ADD COLUMN neg_risk_augmented INTEGER CHECK(neg_risk_augmente
     )
 )
 
+# Measurement specs (M04): machine-readable readings of a market's resolution rule, bound to the
+# rules version they quote. Append-only: every change (proposal, edit, verification, rejection)
+# is a new row, and the latest row per market is current. A spec whose rules_sha256 no longer
+# matches the market's latest rules text, or whose identity_sha256 no longer matches the market's
+# question and trading start (thresholds come from the title, and windows from the trading
+# start), is stale and never counts as verified.
+# relationships.derivation marks rows the spec deriver owns ("<rule>:<spec_id>,<spec_id>"); NULL,
+# including every row written before schema 5, is a user's assertion and is never touched.
+MIGRATIONS.append(
+    (
+        5,
+        """
+CREATE TABLE measurement_specs (
+ spec_id INTEGER PRIMARY KEY,
+ market_id TEXT NOT NULL REFERENCES markets(market_id),
+ observable_key TEXT NOT NULL,
+ aggregation TEXT NOT NULL CHECK(aggregation IN ('SUM','MAX','MIN','MEAN','ROLLING_MEAN_ON',
+  'MAX_ROLLING_MEAN','FIRST_PASSAGE_BY')),
+ window_start TEXT, window_end TEXT NOT NULL, rolling_days INTEGER CHECK(rolling_days >= 1),
+ operator TEXT NOT NULL CHECK(operator IN ('>=','>','<=','<','between')),
+ threshold REAL, band_low REAL, band_high REAL,
+ rounding TEXT,
+ revision_policy TEXT NOT NULL CHECK(revision_policy IN ('final_published',
+  'sticky_first_qualifying','unknown')),
+ vessel_scope TEXT NOT NULL,
+ rules_version_id INTEGER NOT NULL REFERENCES rules_versions(rules_version_id),
+ rules_sha256 TEXT NOT NULL, rule_quote TEXT NOT NULL,
+ identity_sha256 TEXT NOT NULL,
+ status TEXT NOT NULL CHECK(status IN ('proposed','verified','rejected')),
+ source TEXT NOT NULL, created_at TEXT NOT NULL, note TEXT
+);
+CREATE INDEX measurement_specs_market ON measurement_specs(market_id, spec_id);
+CREATE INDEX measurement_specs_observable ON measurement_specs(observable_key);
+ALTER TABLE relationships ADD COLUMN derivation TEXT;
+"""
+        + _immutable(("measurement_specs",)),
+    )
+)
+
 
 def _statements(script: str):
     statement = ""

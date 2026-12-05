@@ -4,6 +4,7 @@ import { SourceLink, attempt, px, signedPx, when } from './common'
 import { HedgePanel } from './HedgePanel'
 import { ActivityCard, BookPanel, EventContextCard, PriceHistoryPanel } from './MarketViewer'
 import { useResearch } from './ResearchProvider'
+import { SharedObservables, SpecPanel, useSpec } from './SpecsPanel'
 import { VenueSummaryCard, VenuesPanel } from './VenuesPanel'
 
 function RulesChange({change}: {change: ResearchRulesChange}): JSX.Element {
@@ -89,6 +90,7 @@ function RulesPanel({market}: {market: ResearchMarket}): JSX.Element {
 export function RelationshipBadges({relationship: r}: {relationship: ResearchRelationship}): JSX.Element {
   return <div className="research-row hedge-badges"><span className={`badge ${r.relationship_class || 'context'}`}>{r.relationship_class || 'unclassified'}</span>
     <span className={`badge ${r.role === 'constraint' ? 'constraint' : 'context'}`}>{r.role === 'constraint' ? 'constraint' : 'context'}</span>
+    {r.derived_rule && <span className="badge derived">derived · {r.derived_rule} · specs {(r.derived_specs || []).join(', ')}</span>}
     {r.verified_at ? <small className="success">Verified · {when(r.verified_at)}</small> : DETERMINISTIC_KINDS.includes(r.kind as never) && <small className="muted">Unverified: does not constrain scenarios</small>}</div>
 }
 function Relationships({market}: {market: ResearchMarket}): JSX.Element {
@@ -99,10 +101,11 @@ function Relationships({market}: {market: ResearchMarket}): JSX.Element {
   const [sourceUrl, setSourceUrl] = useState('')
   const [comparison, setComparison] = useState<ResearchPacketResult | null>(null)
   const id = market.identification.market_id
-  return <section className="research-stack"><h2>Related contracts</h2>
+  const [spec] = useSpec(id)
+  return <section className="research-stack"><h2>Related contracts</h2><SharedObservables entry={spec} />
     {market.relationships.map(r => <article key={r.relationship_id} className="research-card"><strong>{r.from_market} {['implication', 'causal', 'prerequisite'].includes(r.kind) ? '→' : '↔'} {r.to_market} · {r.kind}</strong>
       <RelationshipBadges relationship={r} /><p>{r.explanation}</p>{r.source_url && <SourceLink url={r.source_url} />}
-      {DETERMINISTIC_KINDS.includes(r.kind as never) && <button disabled={loading} onClick={() => attempt(() => request({operation: r.verified_at ? 'relationship_unverify' : 'relationship_verify', relationship_id: r.relationship_id}))}>{r.verified_at ? 'Unverify' : 'Verify'}</button>}
+      {r.derived_rule ? <small className="muted">Derived from measurement specs: it follows them. Reject or edit a spec to remove it.</small> : DETERMINISTIC_KINDS.includes(r.kind as never) && <button disabled={loading} onClick={() => attempt(() => request({operation: r.verified_at ? 'relationship_unverify' : 'relationship_verify', relationship_id: r.relationship_id}))}>{r.verified_at ? 'Unverify' : 'Verify'}</button>}
     </article>)}
     <form className="research-form" onSubmit={e => { e.preventDefault(); attempt(() => request({operation: 'relate', market: id, other_market: other, kind, text, ...(sourceUrl ? {source_url: sourceUrl} : {})})) }}>
       <label>Other contract · Gamma market ID<input required value={other} onChange={e => setOther(e.target.value)} /></label>
@@ -162,7 +165,7 @@ function MarketDetail({market}: {market: ResearchMarket}): JSX.Element {
   </section>}
   {tab === 'Book' && <BookPanel market={market} />}
   {tab === 'Venues' && <VenuesPanel market={market} />}
-  {tab === 'Rules' && <RulesPanel market={market} />}
+  {tab === 'Rules' && <><RulesPanel market={market} /><SpecPanel market={market} /></>}
   {tab === 'Research' && <section className="research-stack"><h2>Research entries</h2><EntryForm market={market} />{market.entries.map(e => <article key={e.entry_id} className="research-card"><div className="research-row"><strong>{e.category}</strong><small>{when(e.created_at)}</small></div><p className="preserve">{e.text}</p>{e.sources.map((s, i) => <div key={`${i}:${s.url}`}><SourceLink url={s.url} /><small>Published {s.published_at || 'unknown'} · Observed {s.observed_at || 'unknown'}</small></div>)}{e.verified_at ? <p className="success">User verified · {when(e.verified_at)}</p> : e.category === 'observation' && <button disabled={!e.sources.length || loading} onClick={() => attempt(() => request({operation: 'verify', entry_id: e.entry_id}))}>Mark observation verified</button>}</article>)}</section>}
   {tab === 'Relationships' && <Relationships market={market} />}{tab === 'Hedge' && <HedgePanel market={market} />}{tab === 'Exports' && <Exports market={market} />}
   </div>

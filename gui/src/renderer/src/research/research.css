@@ -119,3 +119,12 @@ tr.selected th, tr.selected td { outline:1px solid currentColor; }
 .badge.probabilistic { color:#e0b86a; }
 .badge.hypothesis { color:#c49bea; }
 .badge.context { color:#9aa4b2; }
+
+/* Measurement specs (M04) */
+.spec-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; }
+.spec-quote { border-left: 3px solid var(--border, #888); padding-left: 8px; margin: 8px 0; }
+.badge.spec-verified { background: #1f6f43; color: #fff; }
+.badge.spec-proposed { background: #6b5b13; color: #fff; }
+.badge.spec-stale, .badge.spec-rejected { background: #7a2b2b; color: #fff; }
+.badge.derived { background: #2f4f7a; color: #fff; }
+.spec-derivations li { margin: 4px 0; }

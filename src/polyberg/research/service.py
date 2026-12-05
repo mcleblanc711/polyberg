@@ -9,8 +9,10 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from polyberg.config import get_max_context_age_hours
+from polyberg.research import derive, measurement
 from polyberg.research.constraints import build_constraints, scenario_key, scenario_space
 from polyberg.research.hedging import PrimaryInput, SizingInput, analyze_hedge
+from polyberg.research.measurement import SpecFields
 from polyberg.research.models import (
     HistorySpan,
     Orientation,
@@ -75,6 +77,12 @@ class Request(StrictModel):
         "relationship_unverify",
         "scenarios",
         "hedge",
+        "spec_propose",
+        "spec_set",
+        "spec_verify",
+        "spec_reject",
+        "specs",
+        "observables",
     ]
     reference: str | None = Field(default=None, max_length=2000)
     market: str | None = None
@@ -113,6 +121,9 @@ class Request(StrictModel):
     fee_rate: float | None = Field(default=None, ge=0, le=1)
     scenario_probabilities: dict[str, float] | None = Field(default=None, max_length=64)
     reduce_fraction: float = Field(default=0.5, ge=0, le=1)
+    # Measurement specs (M04).
+    spec_id: int | None = Field(default=None, ge=1)
+    spec: SpecFields | None = None
 
     @model_validator(mode="after")
     def selection(self):
@@ -213,6 +224,8 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
             scenario_probabilities=r.scenario_probabilities,
             reduce_fraction=r.reduce_fraction,
         ).model_dump()
+    if op in _SPEC_OPERATIONS:
+        return spec_operation(workspace, r)
     if op == "price_history":
         return workspace.price_history(required(mid), r.span or "1w", r.refetch).model_dump()
     if op == "book":
@@ -323,6 +336,39 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
     else:
         raise ValueError("Unsupported research operation")
     return {"ok": True}
+
+
+_SPEC_OPERATIONS = {"spec_propose", "spec_set", "spec_verify", "spec_reject", "specs",
+                    "observables"}  # fmt: skip
+
+
+def spec_operation(workspace: Workspace, r: Request) -> dict:
+    """Measurement specs. Every change re-derives implications and reports what changed."""
+    op = r.operation
+    if op == "observables":
+        return {"observables": measurement.observables(workspace)}
+    if op == "specs":
+        ids = list(r.market_ids) or [required(r.market)]
+        pairs = [p.dump() for p in derive.analyse(measurement.verified_specs(workspace))]
+        result = measurement.specs(workspace, ids)
+        for entry in result:
+            entry["derivations"] = [
+                p for p in pairs if entry["market_id"] in (p["from_market"], p["to_market"])
+            ]
+        return {"specs": result}
+    if op == "spec_propose":
+        if bool(r.market) == bool(r.event):
+            raise ValueError("Select one market or one event")
+        ids = [r.market] if r.market else measurement.event_markets(workspace, r.event)
+        if not ids:
+            raise ValueError("No stored markets in that event")
+        proposals, report = measurement.propose(workspace, ids)
+        return {"proposals": proposals, "derivations": report}
+    if op == "spec_set":
+        spec_id, report = measurement.set_spec(workspace, required(r.market), required(r.spec))
+    else:
+        spec_id, report = measurement.review(workspace, required(r.spec_id), op == "spec_verify")
+    return {"spec_id": spec_id, "derivations": report}
 
 
 def _with_details(workspace: Workspace, market) -> dict:
