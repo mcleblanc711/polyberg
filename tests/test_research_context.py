@@ -127,7 +127,7 @@ def test_v1_packet_is_byte_identical_to_before_m05(workspace, fake):
     frozen = freeze(workspace, market_ids=ids, generated_at=AT)
     assert frozen.packet.schema_version == "polyberg_research_packet_v1"
     assert {"packet_id": frozen.packet_id, "files": digests(render(frozen))} == json.loads(
-        GOLDEN.read_text()
+        GOLDEN.read_text(encoding="utf-8")
     )
 
 
@@ -160,7 +160,7 @@ def test_v2_carries_v1_unchanged_plus_context_and_matches_its_schema(workspace, 
     assert first == {k: v for k, v in one.packet.model_dump(mode="json").items()
                      if k != "schema_version"}  # fmt: skip
     assert data["schema_version"] == "polyberg_research_packet_v2"
-    schema = json.loads(Path("schemas/research_packet_v2.schema.json").read_text())
+    schema = json.loads(Path("schemas/research_packet_v2.schema.json").read_text(encoding="utf-8"))
     assert schema == ResearchPacketV2.model_json_schema()
     jsonschema.Draft202012Validator(schema).validate(data)
     data["context"]["constraints"][0]["wallet"] = "x"
@@ -177,7 +177,8 @@ def test_v2_export_round_trips_and_load_reads_either_version(workspace, fake, tm
         assert manifest["packet_id"] == frozen.packet_id
         assert load_frozen(workspace, frozen.packet_id) == frozen
     v2_dir = tmp_path / "exports" / v2(workspace, ids).packet_id
-    (v2_dir / "shared.md").write_text((v2_dir / "shared.md").read_text() + " ")
+    shared = v2_dir / "shared.md"
+    shared.write_text(shared.read_text(encoding="utf-8") + " ", encoding="utf-8")
     with pytest.raises(ValueError):
         verify_export(v2_dir)
 
