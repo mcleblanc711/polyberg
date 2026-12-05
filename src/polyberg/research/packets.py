@@ -415,6 +415,12 @@ def verify_export(directory: Path) -> dict:
         raise ValueError("Incomplete or invalid research export") from exc
 
 
+def uncovered_text(candidate) -> str:
+    from polyberg.research.studies import uncovered_text as text
+
+    return text(candidate)
+
+
 def _none(lines: list[str], items: list) -> None:
     if not items:
         lines.extend(["none", ""])
@@ -547,7 +553,7 @@ def context_markdown(context: PacketContext) -> list[str]:
             ]
         )
         for c in study.candidates:
-            uncovered = ", ".join(c.uncovered) or "none"
+            uncovered = uncovered_text(c)
             lines.append(
                 f"- {c.side} {c.market}: {c.kind}, P&L {c.min_pnl:g} to {c.max_pnl:g}; "
                 f"uncovered scenarios: {uncovered}"

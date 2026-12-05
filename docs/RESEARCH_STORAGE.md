@@ -82,6 +82,19 @@ Rows are append-only (UPDATE and DELETE are refused by trigger): proposing, edit
 
 Migration 5 also adds `relationships.derivation TEXT NULL`. Implications derived from two verified, current specs are `relationships` rows with `derivation = '<rule>:<spec_id>,<spec_id>'` (explanation `derived:<rule>:<spec_id>,<spec_id>`, `verified_at` set). Ownership comes only from that column: every row with `derivation` NULL, including every row written before schema 5 whatever its explanation says, is the user's and is never changed by the deriver. Re-relating a derived pair clears `derivation`, making it the user's (unverified) assertion. Derived rows are kept in step with the specs in the same transaction as the change that affects them (a spec operation, or a refresh that brings new rules), so the database never holds a stale spec beside an active derived implication: added when derived (`derived_relationship_added`), and unverified, never deleted, when a spec stops being verified or goes stale (`derived_relationship_removed`). Neither specs nor derived rows are part of `polyberg_research_packet_v1`: packets show only the user's relationships, so packet output is byte-identical whatever the specs say.
 
+## Schema 6
+
+Migration 6 adds saved hedge studies (M05). Databases at schema 5 upgrade in place on the next open.
+
+| Column of `hedge_studies` | Records |
+| --- | --- |
+| `study_id`, `market_id` | One row per save; `market_id` is the hypothetical primary's market |
+| `inputs` | Canonical JSON of the hedge request: `primary`, `candidates`, `sizing`, `fee_rate`, `scenario_probabilities`, `reduce_fraction` |
+| `result`, `result_sha256` | Canonical JSON of the analysis as computed, and its SHA-256. Reading a study whose result no longer matches its hash is refused |
+| `computed_at`, `note` | When the analysis ran, and the user's optional note |
+
+Rows are append-only (UPDATE and DELETE are refused by trigger); saving again writes a new study, and each save adds a `workspace_history` entry. Leg fields use the hedge explorer's neutral names (`primary`, `candidates`); nothing is an account position.
+
 ## Backups and upgrades
 
 For a consistent backup while the application is open, use SQLite's backup API or the `sqlite3 .backup` command. A simple file copy is suitable when all CLI and desktop processes using the database are closed. Keep backups and exported packets private according to the content of your own research notes.
@@ -90,6 +103,6 @@ Future migrations must be assigned the next schema number, retain previous migra
 
 ## Frozen exports
 
-`packet_snapshots.data` stores the complete `polyberg_research_packet_v1` JSON, including one generation time and resolved freshness threshold. The packet ID and snapshot hash equal the SHA-256 of canonical UTF-8 JSON (sorted keys, two-space indentation, one trailing LF). Renderers read that persisted object; later environment settings, wall-clock changes or workspace edits cannot alter a repeated render.
+`packet_snapshots.data` stores the complete `polyberg_research_packet_v1` JSON (or `polyberg_research_packet_v2`, chosen by its `schema_version`), including one generation time and resolved freshness threshold. The packet ID and snapshot hash equal the SHA-256 of canonical UTF-8 JSON (sorted keys, two-space indentation, one trailing LF). Renderers read that persisted object; later environment settings, wall-clock changes or workspace edits cannot alter a repeated render.
 
 Exports live under `reports/research/<packet_id>/` (or `<--output-dir>/<packet_id>/`). All four files are validated and rendered in memory, written into a sibling staging directory, followed by `manifest.json`, and published with a directory rename. The manifest maps the four allowlisted filenames to their exact byte hashes. `verify_export()` rejects missing manifests, missing/modified files, snapshot hash mismatches and content that differs from a deterministic render of the canonical snapshot. Existing incomplete destinations are rejected, not treated as complete or silently overwritten. The desktop returns rendered content only after export completion.

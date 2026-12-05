@@ -328,13 +328,20 @@ def test_saved_studies_are_stored_immutable_and_rendered_with_uncovered(workspac
             workspace.db.execute(statement)
     frozen = v2(workspace, [THIRD])
     [study] = frozen.packet.context.hedge_studies
-    candidate = next(c for c in saved["result"]["candidates"] if c["market"] == SECOND)
+    candidate = next(
+        c for c in saved["result"]["candidates"] if c["market"] == SECOND and c["side"] == "YES"
+    )
     yes = next(c for c in study.candidates if c.market == SECOND and c.side == "YES")
     assert yes.uncovered == candidate["uncovered"] and yes.uncovered
     body = render(frozen)["shared.md"]
     section = body.split("## Saved hedge studies")[1].split("\n## ")[0]
     assert f"### Study {saved['study_id']} on {THIRD} — baseline study" in section
-    assert "uncovered scenarios: " + ", ".join(yes.uncovered) in section
+    labels = {row["key"]: row["label"] for row in candidate["scenarios"]}
+    assert yes.uncovered_labels == [labels[key] for key in yes.uncovered]
+    shown = "; ".join(
+        f"{lb} [{k}]" for lb, k in zip(yes.uncovered_labels, yes.uncovered, strict=True)
+    )
+    assert f"uncovered scenarios: {shown}" in section
     history = op(workspace, operation="history", market=THIRD)["history"]
     assert history[-1]["action"] == "hedge_study_saved"
 

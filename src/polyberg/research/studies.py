@@ -62,6 +62,16 @@ def save(
     return {"study_id": study_id, "result_sha256": digest(result), "result": analysis.model_dump()}
 
 
+def _label(candidate: dict, key: str) -> str:
+    return next((s["label"] for s in candidate["scenarios"] if s["key"] == key), key)
+
+
+def uncovered_text(candidate: StudyCandidate) -> str:
+    """Uncovered losing scenarios, each as "label [key]", or "none"."""
+    pairs = zip(candidate.uncovered_labels, candidate.uncovered, strict=True)
+    return "; ".join(f"{label} [{key}]" for label, key in pairs) or "none"
+
+
 def _summary(row: dict) -> StudySummary:
     inputs = json.loads(row["inputs"])
     result = json.loads(row["result"])
@@ -84,6 +94,7 @@ def _summary(row: dict) -> StudySummary:
                 min_pnl=float(c["min_pnl"]),
                 max_pnl=float(c["max_pnl"]),
                 uncovered=list(c["uncovered"]),
+                uncovered_labels=[_label(c, key) for key in c["uncovered"]],
             )
             for c in result["candidates"]
         ],

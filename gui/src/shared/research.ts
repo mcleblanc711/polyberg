@@ -4,9 +4,12 @@ export const RESEARCH_OPERATIONS = [
   'project_remove', 'note', 'verify', 'rules', 'annotate', 'relate', 'compare', 'history',
   'price_history', 'book', 'packet', 'render', 'venue_search', 'venue_preview', 'venue_link',
   'venue_unlink', 'venues', 'relationship_verify', 'relationship_unverify', 'scenarios', 'hedge',
-  'spec_propose', 'spec_set', 'spec_verify', 'spec_reject', 'specs', 'observables'
+  'spec_propose', 'spec_set', 'spec_verify', 'spec_reject', 'specs', 'observables',
+  'hedge_save', 'hedge_studies', 'affected'
 ] as const
 export const SPANS = ['1d', '1w', '1m', 'max'] as const
+// polyberg.research.affected.MAX_DEPTH
+export const MAX_AFFECTED_DEPTH = 3
 export type ResearchSpan = typeof SPANS[number]
 export const RESEARCH_IPC = {
   request: 'research:request', watchStart: 'research:watch:start', watchStop: 'research:watch:stop',
@@ -74,6 +77,8 @@ export interface ResearchRequest {
   candidates?: string[]; sizing?: HedgeSizing; fee_rate?: number
   scenario_probabilities?: Record<string, number>; reduce_fraction?: number
   spec_id?: number; spec?: SpecFields
+  // Packet v2 (relationship context) and affected contracts (M05).
+  context?: boolean; depth?: number
 }
 export interface ResearchOutcome {
   outcome_id: string; index: number; label: string; token_id: string | null
@@ -202,7 +207,7 @@ export interface ResearchDiscovery {
 }
 export interface ResearchPacketResult {
   packet_id: string; snapshot_sha256: string
-  packet: { markets: ResearchMarket[]; warnings: string[]; generated_at: string }
+  packet: { schema_version: 'polyberg_research_packet_v1' | 'polyberg_research_packet_v2'; markets: ResearchMarket[]; warnings: string[]; generated_at: string }
   contents: Record<'canonical.json' | 'shared.md' | 'gpt.md' | 'claude.md', string>
   export?: { directory: string }
 }
@@ -252,16 +257,17 @@ export function validateResearchRequest(value: unknown): ResearchRequest {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid research request')
   const v = value as Record<string, unknown>
   const strings = ['reference', 'market', 'event', 'project', 'status', 'category', 'text', 'kind', 'source_url', 'other_market', 'packet_id', 'external_id', 'external_outcome', 'outcome_id']
-  const keys = new Set(['operation', ...strings, 'all_markets', 'include_closed', 'refetch', 'span', 'tags', 'sources', 'entry_id', 'version_id', 'venue', 'relation', 'orientation', 'link_id', ...HEDGE_FIELDS])
+  const keys = new Set(['operation', ...strings, 'all_markets', 'include_closed', 'refetch', 'context', 'depth', 'span', 'tags', 'sources', 'entry_id', 'version_id', 'venue', 'relation', 'orientation', 'link_id', ...HEDGE_FIELDS])
   if (Object.keys(v).some(k => !keys.has(k)) || !RESEARCH_OPERATIONS.includes(v.operation as never)) throw new Error('Invalid research operation or field')
   for (const key of strings) if (v[key] !== undefined && (typeof v[key] !== 'string' || (v[key] as string).length > 200000)) throw new Error('Invalid research string')
-  for (const key of ['all_markets', 'include_closed', 'refetch']) if (v[key] !== undefined && typeof v[key] !== 'boolean') throw new Error('Invalid research flag')
+  for (const key of ['all_markets', 'include_closed', 'refetch', 'context']) if (v[key] !== undefined && typeof v[key] !== 'boolean') throw new Error('Invalid research flag')
   if (v.span !== undefined && !SPANS.includes(v.span as never)) throw new Error('Invalid price history span')
   if (v.venue !== undefined && !VENUES.includes(v.venue as never)) throw new Error('Invalid venue')
   if (v.relation !== undefined && !VENUE_RELATIONS.includes(v.relation as never)) throw new Error('Invalid venue relation')
   if (v.orientation !== undefined && !ORIENTATIONS.includes(v.orientation as never)) throw new Error('Invalid venue orientation')
   if (v.external_id !== undefined && !/^[A-Za-z0-9._:-]{1,200}$/.test(v.external_id as string)) throw new Error('Invalid venue market identifier')
   for (const key of ['external_outcome', 'outcome_id']) if (v[key] !== undefined && (v[key] as string).length > 200) throw new Error('Invalid venue outcome')
+  if (v.depth !== undefined && (!Number.isSafeInteger(v.depth) || (v.depth as number) < 1 || (v.depth as number) > MAX_AFFECTED_DEPTH)) throw new Error('Invalid affected depth')
   for (const key of ['entry_id', 'version_id', 'link_id', 'relationship_id', 'spec_id']) if (v[key] !== undefined && (!Number.isSafeInteger(v[key]) || (v[key] as number) < 1)) throw new Error('Invalid research ID')
   validateHedgeFields(v)
   if (v.spec !== undefined) validateSpecFields(v.spec)
@@ -337,3 +343,21 @@ function validateHedgeFields(v: Record<string, unknown>): void {
     if (!isObject(probabilities) || Object.keys(probabilities).length > 64 || Object.values(probabilities).some(p => !finite(p, 0, 1))) throw new Error('Invalid scenario probabilities')
   }
 }
+
+// Affected contracts (polyberg.research.affected): one shortest path per market reached.
+export interface AffectedStep {
+  from: string; to: string; direction: 'forward' | 'reverse' | 'shared'; kind: string
+  relationship_class: 'deterministic' | 'probabilistic' | 'hypothesis' | 'context' | 'observable'
+  relationship_id: number | null; verified: boolean; observable_key: string | null
+}
+export interface AffectedResult {
+  market_id: string; depth: number
+  affected: {market_id: string; question: string; distance: number; path: AffectedStep[]}[]
+}
+// A saved hedge study (polyberg.research.studies); the result is the HedgeAnalysis as computed.
+export interface HedgeStudySummary {
+  study_id: number; market_id: string; computed_at: string; note: string | null; result_sha256: string
+  primary_side: Side; primary_shares: number; primary_entry_price: number; sizing_mode: string; sizing_value: number
+  candidates: {market: string; side: Side; kind: string; min_pnl: number; max_pnl: number; uncovered: string[]; uncovered_labels: string[]}[]
+}
+export interface HedgeStudySaved { study_id: number; result_sha256: string; result: HedgeAnalysis }

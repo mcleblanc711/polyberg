@@ -87,6 +87,12 @@ site is only needed to place an order:
   derive implications automatically, for example a weekly total of at least 22 transits
   implies some day had at least 4, and the hedge explorer uses them. A rules change makes a
   spec stale and withdraws what it derived.
+- **Context packets** (M05, opt-in): `packet build --context` (or **Include context** in
+  Exports) adds the relationship context to the model handoff: verified constraints apart
+  from hypotheses, specs and shared observables, related markets and their prices,
+  catalysts, saved hedge studies with their uncovered scenarios, and other venues. The
+  instructions ask how the thesis fails and which related contracts pay when it does.
+  **Affected** (Relationships tab) lists every market a contract reaches within 1–3 hops.
 
 ![Research Overview: price history, outcome quotes and activity](design/screenshots/06-research-overview.png)
 
@@ -99,6 +105,10 @@ site is only needed to place an order:
 ![Research Hedge tab: scenario matrix, baselines and limitations for a hypothetical position](design/screenshots/10-research-hedge.png)
 
 ![Research Rules tab: a verified measurement spec with its rule quote and a derived implication](design/screenshots/11-research-specs.png)
+
+![Research Relationships tab: the contracts this one affects within two hops, with each step's class](design/screenshots/12-research-affected.png)
+
+![Research Hedge tab: a saved hedge study with its uncovered scenarios](design/screenshots/13-research-hedge-studies.png)
 
 - [Research workflow and CLI reference](docs/RESEARCH_WORKFLOW.md)
 - [Architecture audit and dependency inventory](docs/RESEARCH_ARCHITECTURE.md)
