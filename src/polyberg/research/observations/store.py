@@ -55,6 +55,8 @@ def import_file(
     if not name or len(name) > 200:
         raise ValueError("A file name of 1 to 200 characters is required")
     parsed = portwatch.parse(content, today=today or date.today().isoformat())
+    if parsed.latest is None:  # refused whatever window is given: nothing to record
+        raise ValueError("The file has no rows for a tracked chokepoint")
     start, end = window(start, end, parsed.latest)
     inside = [r for r in parsed.rows if start <= r.observation_date <= end]
     now = utcnow()

@@ -435,7 +435,7 @@ def test_frozen_render_is_byte_identical_after_workspace_changes(workspace, tmp_
     exported = export_packet(w, frozen, tmp_path / "export")
     assert export_packet(w, frozen, tmp_path / "export") == exported
     path = Path(exported["directory"])
-    (path / "claude.md").write_text("incomplete")
+    (path / "claude.md").write_text("incomplete", encoding="utf-8")
     with pytest.raises(ValueError, match="Incomplete"):
         verify_export(path)
     with pytest.raises(ValueError):
@@ -513,7 +513,7 @@ def test_allowlists_drop_injected_account_objects_and_diagnostics(
 def test_schema_matches_and_strict_nested_validation(workspace):
     workspace.follow("market:900001")
     payload = freeze(workspace, generated_at=AT).packet.model_dump()
-    schema = json.loads(Path("schemas/research_packet.schema.json").read_text())
+    schema = json.loads(Path("schemas/research_packet.schema.json").read_text(encoding="utf-8"))
     jsonschema.Draft202012Validator(schema).validate(payload)
     assert schema == ResearchPacket.model_json_schema()
     payload["markets"][0]["identification"]["outcomes"][0]["wallet"] = SENTINEL

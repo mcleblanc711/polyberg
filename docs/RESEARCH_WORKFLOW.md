@@ -231,7 +231,10 @@ python -m polyberg.cli research observations --observable portwatch:hormuz:trans
 ```
 
 1. **Download, then import.** Polyberg does not fetch PortWatch: the IMF terms prohibit automated bulk download without permission. Download the Daily Chokepoints Data CSV from portwatch.imf.org in your browser, then import it.
-   - In the desktop app, use **Import PortWatch file…** on the Observed data card of a market's Overview.
+   - **Which file.** Use the labelled table: one row per chokepoint per day, with a `portname` column (`date, …, portname, n_container, …, n_total`).
+     - The **chart download** on a chokepoint's page (`arrivals-of-ships.csv`, with columns `DateTime, Container, Dry Bulk, …, 7-day Moving Average`) does not say which strait, region or canal it covers. It is refused with a message naming the file to get instead.
+     - The capacity chart has the same header and is refused the same way.
+   - In the desktop app, use **Import PortWatch file…** on the Observed data card of a market's Overview. The card repeats which file to download. After an import it says how many rows for untracked chokepoints were skipped.
    - An import keeps the five chokepoints the specs read and the 400 days ending at the file's latest date, unless you pass `--from` and `--to` (at most 400 days).
    - A malformed row rejects the whole file and nothing is stored.
 2. **Revisions are kept.** Import a newer download whenever you like.
