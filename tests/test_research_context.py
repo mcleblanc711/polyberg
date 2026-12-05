@@ -355,6 +355,8 @@ def test_a_resave_is_a_new_study_and_a_tampered_result_is_refused(workspace, fak
     workspace.db.execute("UPDATE hedge_studies SET result='{}' WHERE study_id=?", (first,))
     with pytest.raises(ValueError, match="does not match its hash"):
         op(workspace, operation="hedge_studies", market=THIRD)
+    with pytest.raises(ValueError, match="does not match its hash"):
+        v2(workspace, [THIRD])
 
 
 def test_version_five_database_upgrades_to_six(tmp_path, monkeypatch):
@@ -410,6 +412,22 @@ def test_affected_follows_every_class_to_the_depth_and_ends_on_cycles(workspace,
     assert CHAIN[3] not in reached(from_end)
 
 
+def test_affected_reaches_a_three_hop_market_only_at_depth_three(workspace, fake):
+    line = ["991001", "991002", "991003", "991004"]
+    for mid in line:
+        add_market(workspace, fake, yes_no_market(mid, f"Line market {mid}?"))
+    for a, b, kind in zip(line, line[1:], ["related", "correlated", "causal"], strict=False):
+        workspace.relate(a, b, kind, kind)
+    assert line[3] not in reached(op(workspace, operation="affected", market=line[0], depth=2))
+    three = op(workspace, operation="affected", market=line[0], depth=3)
+    assert reached(three)[line[3]] == [
+        (line[0], line[1], "related"),
+        (line[1], line[2], "correlated"),
+        (line[2], line[3], "causal"),
+    ]
+    assert [a["distance"] for a in three["affected"]] == [1, 2, 3]
+
+
 def test_affected_skips_withdrawn_derived_implications(workspace, fake):
     chain(workspace, fake)
     workspace.db.execute(
@@ -461,10 +479,11 @@ def test_v2_venues_are_cached_information_only(venued):  # noqa: F811
     frozen = freeze(w, market="900001", generated_at=AT, context=True)
     assert len(adjacent.calls) == calls
     [venue] = frozen.packet.context.venues
-    assert (venue.venue, venue.relation, venue.information_only) == ("kalshi", "same", True)
-    assert venue.gap_pp == 4.0
+    link = venue.comparison.link
+    assert (link.venue, link.relation, venue.information_only) == ("kalshi", "same", True)
+    assert venue.comparison.gap_pp == 4.0
     body = render(frozen)["shared.md"]
-    assert "## Other venues (information only)" in body and "kalshi (same, same)" in body
+    assert "## Other venues (information only)" in body and f"↔ kalshi {T25}" in body
 
 
 def test_cli_builds_v2_saves_studies_and_lists_affected(workspace, fake, tmp_path, capsys):
@@ -509,3 +528,65 @@ def test_cli_builds_v2_saves_studies_and_lists_affected(workspace, fake, tmp_pat
     assert result["packet"]["schema_version"] == "polyberg_research_packet_v2"
     assert main([*db, "packet", "build", "--market", ids[0], "--output-dir", str(out)]) == 0
     assert json.loads(capsys.readouterr().out)["packet"]["schema_version"].endswith("_v1")
+
+
+# --- round 1 review regressions ---------------------------------------------------------
+
+
+def test_r1_a_study_refuses_probability_keys_that_name_no_scenario(workspace, fake):
+    """Round 1: an account-shaped (or any unknown) probability key is never stored."""
+    scene(workspace, fake)
+    for probabilities in ({"balance": 0.5}, {"none": 0.5, "wallet": 0.1}):
+        with pytest.raises(ValueError, match="name no scenario"):
+            op(
+                workspace,
+                operation="hedge_save",
+                primary=dict(market=THIRD, side="YES", shares=100, entry_price=0.6),
+                candidates=[SECOND],
+                sizing=dict(mode="shares", value=100),
+                fee_rate=0,
+                scenario_probabilities=probabilities,
+            )
+    assert workspace.store.one("SELECT count(*) AS n FROM hedge_studies")["n"] == 0
+    saved = op(
+        workspace,
+        operation="hedge_save",
+        primary=dict(market=THIRD, side="YES", shares=100, entry_price=0.6),
+        candidates=[SECOND],
+        sizing=dict(mode="shares", value=100),
+        fee_rate=0,
+        scenario_probabilities={"none": 0.5, THIRD: 0.3, SECOND: 0.2},
+    )
+    [stored] = op(workspace, operation="hedge_studies", market=THIRD)["studies"]
+    assert stored["summary"]["study_id"] == saved["study_id"]
+    assert stored["inputs"]["scenario_probabilities"] == {"none": 0.5, THIRD: 0.3, SECOND: 0.2}
+
+
+def test_r1_v2_venues_carry_the_link_and_its_rule_provenance(venued, monkeypatch):  # noqa: F811
+    """Round 1: the confirmed link and the cached comparison's rules reach the packet."""
+    from test_research_venues import SEARCH, adjacent_detail
+
+    w, adjacent, _ = venued
+    monkeypatch.setattr(links, "utcnow", lambda: AT)
+    links.link(w, "900001", "kalshi", T25, relation="same", orientation="same", note="same week")
+    before = freeze(w, market="900001", generated_at=AT, context=True)
+    [venue] = before.packet.context.venues
+    comparison = venue.comparison
+    assert (comparison.link.external_id, comparison.link.external_outcome) == (T25, "yes")
+    assert comparison.rules is not None and not comparison.rules_changed_since_link
+    changed = "Resolves Yes if the final audit confirms the threshold."
+    adjacent.routes[f"{SEARCH}/kalshi:{T25}"] = adjacent_detail(rules_primary=changed)
+    links.compare(w, "900001", refetch=True)
+    calls = len(adjacent.calls)
+    after = freeze(w, market="900001", generated_at=AT, context=True)
+    assert len(adjacent.calls) == calls  # freeze reads the cache only
+    assert after.packet_id != before.packet_id
+    [venue] = after.packet.context.venues
+    assert venue.comparison.rules_changed_since_link
+    assert venue.comparison.rules.primary == changed
+    files = render(after)
+    assert T25 in files["canonical.json"]
+    body = files["shared.md"].split("## Other venues (information only)")[1].split("\n## ")[0]
+    assert f"kalshi {T25} outcome yes" in body
+    assert "the rules changed since the link was confirmed" in body
+    assert changed in body and "Note: same week" in body

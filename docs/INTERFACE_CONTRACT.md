@@ -81,7 +81,7 @@ v2 carries every v1 field, unchanged and in the same order, with `schema_version
 | `related_markets` | Unselected markets linked to a selected one by a relationship or a shared observable, with how they are linked, their latest stored quotes and retrieval time |
 | `catalysts` | Research entries with category `catalyst` on selected or related markets, with their sources |
 | `hedge_studies` | Saved hedge studies whose primary is a selected market: the hypothetical primary and sizing, and per candidate its class, P&L range and uncovered scenario keys, with the stored result's SHA-256 |
-| `venues` | Confirmed other-venue links with their latest cached comparison; `information_only` is always `true` |
+| `venues` | Per confirmed other-venue link, the latest cached `comparison` (the same `VenueComparison` the Venues tab shows): the link itself (venue, external ID and outcome, relation, orientation, note), the venue market, its verbatim rules and version, `rules_changed_since_link`, the quote and the gap. `information_only` is always `true` |
 | `warnings` | Constraint warnings (for example the linked-market cap) |
 
 The packet ID is still the SHA-256 of the canonical JSON, so it changes when any context

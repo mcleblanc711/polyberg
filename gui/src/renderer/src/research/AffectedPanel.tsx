@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { MAX_AFFECTED_DEPTH, type AffectedResult, type AffectedStep } from '../../../shared/research'
+import { useResearch } from './ResearchProvider'
 
 // Which stored markets this one reaches through relationships of every class and shared
 // observables. A path is how it was reached, not a claim that the markets move together.
@@ -15,6 +16,9 @@ export function AffectedList({result}: {result: AffectedResult}): JSX.Element {
 }
 
 export function AffectedPanel({marketId}: {marketId: string}): JSX.Element {
+  // The provider reloads after every edit and on database changes; any of them may change the
+  // graph (a relationship, a verification, a spec), so the list is asked for again each time.
+  const {data} = useResearch()
   const [depth, setDepth] = useState(2)
   const [result, setResult] = useState<AffectedResult | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
@@ -24,7 +28,7 @@ export function AffectedPanel({marketId}: {marketId: string}): JSX.Element {
     void window.research.request<AffectedResult>({operation: 'affected', market: marketId, depth})
       .then(r => { if (alive) setResult(r) }).catch((e: Error) => { if (alive) setFailed(e.message) })
     return () => { alive = false }
-  }, [marketId, depth])
+  }, [marketId, depth, data])
   return <section className="research-card" aria-label="Affected contracts"><div className="research-row"><h3>Affected</h3>
     <label>Depth<select aria-label="Affected depth" value={depth} onChange={e => setDepth(Number(e.target.value))}>
       {Array.from({length: MAX_AFFECTED_DEPTH}, (_, i) => i + 1).map(d => <option key={d} value={d}>{d}</option>)}</select></label></div>

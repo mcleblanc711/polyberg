@@ -705,21 +705,12 @@ class StudySummary(StrictModel):
 
 
 class ContextVenue(StrictModel):
-    """A confirmed link to another venue and its latest cached comparison. Information only:
-    Polymarket remains the sole trading venue."""
+    """A confirmed link to another venue (``comparison.link``) and its latest cached comparison,
+    with the venue's verbatim rules and whether they changed since the link was confirmed.
+    Information only: Polymarket remains the sole trading venue."""
 
     market_id: str
-    link_id: int
-    outcome_id: str
-    venue: VenueName
-    relation: VenueRelation
-    orientation: Orientation
-    title: str | None = None
-    money_kind: MoneyKind | None = None
-    price_kind: PriceKind | None = None
-    effective_probability: float | None = Field(default=None, ge=0, le=1)
-    gap_pp: float | None = None
-    retrieved_at: str | None = None
+    comparison: VenueComparison
     information_only: Literal[True] = True
 
 

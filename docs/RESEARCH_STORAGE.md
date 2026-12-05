@@ -89,7 +89,7 @@ Migration 6 adds saved hedge studies (M05). Databases at schema 5 upgrade in pla
 | Column of `hedge_studies` | Records |
 | --- | --- |
 | `study_id`, `market_id` | One row per save; `market_id` is the hypothetical primary's market |
-| `inputs` | Canonical JSON of the hedge request: `primary`, `candidates`, `sizing`, `fee_rate`, `scenario_probabilities`, `reduce_fraction` |
+| `inputs` | Canonical JSON of the hedge request: `primary`, `candidates`, `sizing`, `fee_rate`, `scenario_probabilities`, `reduce_fraction`. A probability key that names no scenario of the analysis is refused, and nothing is written |
 | `result`, `result_sha256` | Canonical JSON of the analysis as computed, and its SHA-256. Reading a study whose result no longer matches its hash is refused |
 | `computed_at`, `note` | When the analysis ran, and the user's optional note |
 

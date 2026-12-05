@@ -430,6 +430,43 @@ def _cell(value) -> str:
     return "unavailable" if value is None else f"{value:g}"
 
 
+def _venue_lines(c) -> list[str]:
+    """One confirmed link: who it points at, what the venue says, and its rules."""
+    link, market, quote = c.link, c.market, c.quote
+    lines = [
+        f"### {link.market_id} {link.outcome_id} ↔ {link.venue} {link.external_id} outcome "
+        f"{link.external_outcome}",
+        "",
+        f"Link {link.link_id}: {link.relation}, {link.orientation}, confirmed {link.created_at}"
+        + (f". Note: {link.note}" if link.note else ""),
+        f"Venue market: {market.title if market else 'not retrieved'}"
+        + (f" ({market.status}, {market.money_kind} money; {market.url or market.api_url})"
+           if market else ""),
+        f"Venue {quote.price_kind if quote else 'price'}: {_cell(c.effective_probability)} "
+        f"({c.derivation}); Polymarket {c.polymarket_price_kind or 'price'}: "
+        f"{_cell(c.polymarket_probability)}; gap {_cell(c.gap_pp)} pp; retrieved "
+        f"{c.retrieved_at or 'never'}",
+    ]  # fmt: skip
+    if c.rules is not None:
+        changed = (
+            "; the rules changed since the link was confirmed" if c.rules_changed_since_link else ""
+        )
+        lines.extend(
+            [
+                f"Venue rules (version {c.rules_version_id}, SHA-256 "
+                f"{c.rules.primary_sha256}{changed}):",
+                "",
+                c.rules.primary,
+            ]
+        )
+        if c.rules.secondary:
+            lines.extend(["", c.rules.secondary])
+    else:
+        lines.append("Venue rules: unavailable")
+    lines.extend([*[f"- Warning: {w}" for w in c.warnings], ""])
+    return lines
+
+
 def context_markdown(context: PacketContext) -> list[str]:
     """The v2 context sections, in a fixed order with fixed headings. Empty ones say "none"."""
     lines = [
@@ -572,14 +609,7 @@ def context_markdown(context: PacketContext) -> list[str]:
         ]
     )
     for v in context.venues:
-        lines.append(
-            f"- {v.market_id} {v.outcome_id} ↔ {v.venue} ({v.relation}, {v.orientation}): "
-            f"{v.title or 'title unavailable'}; {v.money_kind or 'unknown money'}, "
-            f"{v.price_kind or 'no price'} {_cell(v.effective_probability)}, "
-            f"gap {_cell(v.gap_pp)} pp, retrieved {v.retrieved_at or 'never'}"
-        )
-    if context.venues:
-        lines.append("")
+        lines.extend(_venue_lines(v.comparison))
     _none(lines, context.venues)
 
     if context.warnings:
