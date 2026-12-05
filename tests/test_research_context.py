@@ -365,7 +365,7 @@ def test_version_five_database_upgrades_to_six(tmp_path, monkeypatch):
         patch.setattr(storage, "MIGRATIONS", storage.MIGRATIONS[:5])
         Store(path).close()
     with Store(path) as store:
-        assert store.db.execute("PRAGMA user_version").fetchone()[0] == 6
+        assert store.db.execute("PRAGMA user_version").fetchone()[0] == storage.MIGRATIONS[-1][0]
         columns = {r["name"] for r in store.all("PRAGMA table_info(hedge_studies)")}
         assert columns == {"study_id", "market_id", "inputs", "result", "result_sha256",
                            "computed_at", "note"}  # fmt: skip
