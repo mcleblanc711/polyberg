@@ -1,0 +1,108 @@
+{
+  "groups": [
+    {
+      "group_id": "peace",
+      "name": "Peace deal",
+      "exclusivity_verified": false,
+      "has_held": true,
+      "total_cost": 62.225,
+      "guaranteed_min": -49.725,
+      "locked_profit": false,
+      "locked_loss": false,
+      "worst": {
+        "key": "peace_apr",
+        "label": "by April",
+        "feasible": true,
+        "leg_payoffs": [
+          -45.5,
+          -6.6,
+          2.375
+        ],
+        "net": -49.725,
+        "return_pct": -79.91161108879068
+      },
+      "best": {
+        "key": "peace_jun",
+        "label": "by June",
+        "feasible": true,
+        "leg_payoffs": [
+          4.5,
+          23.4,
+          -10.125
+        ],
+        "net": 17.775,
+        "return_pct": 28.565689031739648
+      },
+      "legs": [
+        {
+          "market_id": "peace_apr",
+          "label": "by April",
+          "side": "NO",
+          "price": 0.91,
+          "shares": 50.0,
+          "cost": 45.5,
+          "source": "held"
+        },
+        {
+          "market_id": "peace_jun",
+          "label": "by June",
+          "side": "YES",
+          "price": 0.22,
+          "shares": 30.0,
+          "cost": 6.6,
+          "source": "held"
+        },
+        {
+          "market_id": "peace_jun",
+          "label": "by June",
+          "side": "NO",
+          "price": 0.81,
+          "shares": 12.5,
+          "cost": 10.125,
+          "source": "what-if"
+        }
+      ],
+      "scenarios": [
+        {
+          "key": "peace_apr",
+          "label": "by April",
+          "feasible": true,
+          "leg_payoffs": [
+            -45.5,
+            -6.6,
+            2.375
+          ],
+          "net": -49.725,
+          "return_pct": -79.91161108879068
+        },
+        {
+          "key": "peace_jun",
+          "label": "by June",
+          "feasible": true,
+          "leg_payoffs": [
+            4.5,
+            23.4,
+            -10.125
+          ],
+          "net": 17.775,
+          "return_pct": 28.565689031739648
+        },
+        {
+          "key": "__none__",
+          "label": "no tracked band resolves YES",
+          "feasible": true,
+          "leg_payoffs": [
+            4.5,
+            -6.6,
+            2.375
+          ],
+          "net": 0.275,
+          "return_pct": 0.44194455604660504
+        }
+      ],
+      "notes": [
+        "\u26a0 exclusivity unverified \u2014 this event was not recorded as neg-risk; payoffs assume exactly one band resolves YES. Confirm before trusting."
+      ]
+    }
+  ]
+}
