@@ -95,6 +95,49 @@ Migration 6 adds saved hedge studies (M05). Databases at schema 5 upgrade in pla
 
 Rows are append-only (UPDATE and DELETE are refused by trigger); saving again writes a new study, and each save adds a `workspace_history` entry. Leg fields use the hedge explorer's neutral names (`primary`, `candidates`); nothing is an account position.
 
+## Schema 7
+
+Migration 7 adds observations (M06): IMF PortWatch daily transit calls imported from files the user downloads. Databases at schema 6 upgrade in place on the next open.
+
+| Column of `observation_imports` | Records |
+| --- | --- |
+| `import_id`, `imported_at` | One row per import, including an import that changed nothing |
+| `source`, `source_url` | `portwatch_daily_chokepoints` and `https://portwatch.imf.org` |
+| `file_name`, `file_sha256` | The picked file's base name and the SHA-256 of its text |
+| `window_start`, `window_end` | The dates read: as given, or the 400 days ending at the file's latest date (at most 400) |
+| `rows_read`, `rows_untracked`, `rows_outside_window` | Rows in the file, rows for chokepoints no spec reads, rows outside the window |
+| `values_new`, `values_unchanged` | Values stored as new rows, and values equal to the latest stored one |
+
+| Column of `observations` | Records |
+| --- | --- |
+| `observation_id`, `import_id` | One row per value Polyberg had not seen, and the import that brought it |
+| `observable_key` | `portwatch:<chokepoint>:transit_calls`, the key M04 specs read (Hormuz, Bab el-Mandeb, Suez, Panama, Malacca) |
+| `observation_date`, `metric`, `vessel_category` | The UTC date, `transit_calls`, and one of `container`, `dry_bulk`, `general_cargo`, `roro`, `tanker`, `cargo` (every non-tanker type) or `total`, as PortWatch publishes them |
+| `value` | Whole transit calls, 0 to 100000 |
+| `retrieved_at`, `first_seen_at` | The import time: when Polyberg first saw this exact value, not when PortWatch published it |
+| `source_url`, `source_version` | The source, and a SHA-256 of the file row the value came from |
+
+Both tables are append-only (UPDATE and DELETE are refused by trigger). A value that differs from the latest stored value for the same observable, date, metric and vessel category is a new row, a new *vintage*; earlier rows stay. A value that later reverts to an earlier number is another new row. The view `observation_latest` gives the latest value per date and category; `observation_vintages` gives every row with the number of vintages for its date and category.
+
+### Why files and not an adapter (the M06 spike, 2026-12-04)
+
+- **The service.** PortWatch publishes daily chokepoint data as a public, query-only ArcGIS table, `Daily_Chokepoints_Data`, at `services9.arcgis.com/weJ1QsnbMYJlCHdG/ArcGIS/rest/services/Daily_Chokepoints_Data/FeatureServer/0`.
+  - Fields: `date` (date only, UTC), `year`, `month`, `day`, `portid`, `portname`, and the counts `n_container`, `n_dry_bulk`, `n_general_cargo`, `n_roro`, `n_tanker`, `n_cargo` and `n_total`.
+  - It also has the matching `capacity_*` tonnage columns and `ObjectId`.
+  - A query returns at most 10,000 records. The service records its last edit time (`editingInfo.lastEditDate`).
+- **The terms.** The item's licence points to the IMF terms of use.
+  - They say: "The IMF prohibits bulk download of information by automated technology without explicit permission".
+  - They require written permission for "Copying or downloading IMF Content in any systematic way".
+  - Commercial reuse of IMF data needs permission from copyright@imf.org. Reuse otherwise needs attribution ("Sources: UN Global Platform; IMF PortWatch").
+  - PortWatch's own terms, about and FAQ pages render only in a browser and were not read. No update cadence or revision practice was confirmed.
+- **The decision.** Because of these terms, Polyberg makes no request to PortWatch or its ArcGIS service. The user downloads the Daily Chokepoints Data CSV in a browser and imports it (`research observations-import`, or **Import PortWatch file…** on the Overview).
+  - Revisions are found by comparing each import with what is stored. That is why every value records when Polyberg first saw it.
+- **The file.** The parser reads only the columns above.
+  - Dates may be ISO or ArcGIS's `YYYY/MM/DD 00:00:00+00`. `year`, `month` and `day` must agree with `date`.
+  - A count must be a whole number from 0 to 100000. An empty cell is missing, never zero.
+  - A date after today, a ragged row, or the same chokepoint and date twice with different values each reject the whole file with a fixed message naming the line. Nothing is written.
+  - The test fixtures are synthetic files in this layout (`tests/fixtures/portwatch/README.md`).
+
 ## Backups and upgrades
 
 For a consistent backup while the application is open, use SQLite's backup API or the `sqlite3 .backup` command. A simple file copy is suitable when all CLI and desktop processes using the database are closed. Keep backups and exported packets private according to the content of your own research notes.

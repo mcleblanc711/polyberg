@@ -5,7 +5,7 @@ export const RESEARCH_OPERATIONS = [
   'price_history', 'book', 'packet', 'render', 'venue_search', 'venue_preview', 'venue_link',
   'venue_unlink', 'venues', 'relationship_verify', 'relationship_unverify', 'scenarios', 'hedge',
   'spec_propose', 'spec_set', 'spec_verify', 'spec_reject', 'specs', 'observables',
-  'hedge_save', 'hedge_studies', 'affected'
+  'hedge_save', 'hedge_studies', 'affected', 'observations_import', 'observations'
 ] as const
 export const SPANS = ['1d', '1w', '1m', 'max'] as const
 // polyberg.research.affected.MAX_DEPTH
@@ -13,8 +13,10 @@ export const MAX_AFFECTED_DEPTH = 3
 export type ResearchSpan = typeof SPANS[number]
 export const RESEARCH_IPC = {
   request: 'research:request', watchStart: 'research:watch:start', watchStop: 'research:watch:stop',
-  changed: 'research:changed', workspace: 'workspace:select'
+  changed: 'research:changed', workspace: 'workspace:select', importObservations: 'research:observations:import'
 } as const
+// polyberg.research.observations.portwatch.MAX_BYTES: a PortWatch file travels in its request.
+export const MAX_OBSERVATION_FILE_BYTES = 32000000
 export const STATUSES = ['discovered', 'screening', 'researching', 'monitoring', 'rejected', 'archived'] as const
 export const CATEGORIES = ['observation', 'evidence_summary', 'question', 'catalyst', 'hypothesis', 'scenario', 'contradiction', 'model_interpretation'] as const
 export const RELATIONSHIPS = ['related', 'same_topic', 'correlated', 'mutually_exclusive', 'exhaustive', 'complementary', 'overlapping', 'alternative_deadline', 'same_measurement', 'implication', 'causal', 'prerequisite'] as const
@@ -79,6 +81,8 @@ export interface ResearchRequest {
   spec_id?: number; spec?: SpecFields
   // Packet v2 (relationship context) and affected contracts (M05).
   context?: boolean; depth?: number
+  // Observations (M06): a PortWatch file the user picked, read by the main process.
+  content?: string; file_name?: string; observable_key?: string; date_from?: string; date_to?: string
 }
 export interface ResearchOutcome {
   outcome_id: string; index: number; label: string; token_id: string | null
@@ -246,8 +250,33 @@ export interface HedgeAnalysis {
   excluded: {market_id: string; reason: string}[]; constraints: HedgeConstraint[]; context: HedgeContext[]
   probabilities: string; warnings: string[]; limitations: string[]
 }
+export interface ObservationImport {
+  import_id: number; source: string; source_url: string; file_name: string; file_sha256: string
+  window_start: string; window_end: string; imported_at: string; rows_read: number; rows_untracked: number
+  rows_outside_window: number; values_new: number; values_unchanged: number
+}
+export type ObservationImportResult = {canceled: true} | {canceled: false; import: ObservationImport; observable_keys: string[]}
+export interface ObservedPoint { date: string; value: number | null; first_seen_at: string | null; vintages: number }
+export type ObservedStatus = 'met' | 'not_met' | 'open'
+export interface ObservedReadout {
+  spec_id: number; market_id: string; observable_key: string; aggregation: string; operator: string
+  threshold: number | null; band_low: number | null; band_high: number | null; rolling_days: number | null
+  rounding: string | null; revision_policy: string; categories: string[]; window_start: string; window_end: string
+  data_through: string | null; days_total: number; days_elapsed: number; days_remaining: number
+  missing_dates: string[]; value: number | null; compared_value: number | null; latest_status: ObservedStatus
+  met_in_any_vintage: boolean | null; first_met_at: string | null; status: ObservedStatus
+  revised_dates: string[]; note: string
+}
+export interface ObservedCardData {
+  market_id: string; spec: MeasurementSpec | null; readout: ObservedReadout | null
+  compared: {date: string; value: number}[]; series: ObservedPoint[]; reason: string | null
+  imports: ObservationImport[]
+}
+
 export interface ResearchBridge {
   request: <T = Record<string, unknown>>(request: ResearchRequest) => Promise<T>
+  // Opens a file picker in the main process; the renderer never names a path.
+  importObservations: () => Promise<ObservationImportResult>
   selectWorkspace: (workspace: 'research' | 'legacy') => Promise<void>
   onChange: (cb: () => void) => () => void
 }
@@ -257,7 +286,7 @@ export function validateResearchRequest(value: unknown): ResearchRequest {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid research request')
   const v = value as Record<string, unknown>
   const strings = ['reference', 'market', 'event', 'project', 'status', 'category', 'text', 'kind', 'source_url', 'other_market', 'packet_id', 'external_id', 'external_outcome', 'outcome_id']
-  const keys = new Set(['operation', ...strings, 'all_markets', 'include_closed', 'refetch', 'context', 'depth', 'span', 'tags', 'sources', 'entry_id', 'version_id', 'venue', 'relation', 'orientation', 'link_id', ...HEDGE_FIELDS])
+  const keys = new Set(['operation', ...strings, ...OBSERVATION_FIELDS, 'all_markets', 'include_closed', 'refetch', 'context', 'depth', 'span', 'tags', 'sources', 'entry_id', 'version_id', 'venue', 'relation', 'orientation', 'link_id', ...HEDGE_FIELDS])
   if (Object.keys(v).some(k => !keys.has(k)) || !RESEARCH_OPERATIONS.includes(v.operation as never)) throw new Error('Invalid research operation or field')
   for (const key of strings) if (v[key] !== undefined && (typeof v[key] !== 'string' || (v[key] as string).length > 200000)) throw new Error('Invalid research string')
   for (const key of ['all_markets', 'include_closed', 'refetch', 'context']) if (v[key] !== undefined && typeof v[key] !== 'boolean') throw new Error('Invalid research flag')
@@ -270,6 +299,7 @@ export function validateResearchRequest(value: unknown): ResearchRequest {
   if (v.depth !== undefined && (!Number.isSafeInteger(v.depth) || (v.depth as number) < 1 || (v.depth as number) > MAX_AFFECTED_DEPTH)) throw new Error('Invalid affected depth')
   for (const key of ['entry_id', 'version_id', 'link_id', 'relationship_id', 'spec_id']) if (v[key] !== undefined && (!Number.isSafeInteger(v[key]) || (v[key] as number) < 1)) throw new Error('Invalid research ID')
   validateHedgeFields(v)
+  validateObservationFields(v)
   if (v.spec !== undefined) validateSpecFields(v.spec)
   if (v.tags !== undefined && (!Array.isArray(v.tags) || v.tags.some(t => typeof t !== 'string'))) throw new Error('Invalid research tags')
   if (v.sources !== undefined) {
@@ -282,8 +312,20 @@ export function validateResearchRequest(value: unknown): ResearchRequest {
       if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Invalid source URL')
     }
   }
-  if (new TextEncoder().encode(JSON.stringify(v)).length > 2000000) throw new Error('Research request too large')
+  const most = v.operation === 'observations_import' ? MAX_OBSERVATION_FILE_BYTES + 100000 : 2000000
+  if (new TextEncoder().encode(JSON.stringify(v)).length > most) throw new Error('Research request too large')
   return v as unknown as ResearchRequest
+}
+
+const OBSERVATION_FIELDS = ['content', 'file_name', 'observable_key', 'date_from', 'date_to']
+function validateObservationFields(v: Record<string, unknown>): void {
+  for (const key of OBSERVATION_FIELDS) if (v[key] !== undefined && typeof v[key] !== 'string') throw new Error('Invalid observation field')
+  if ((v.content !== undefined || v.file_name !== undefined) && v.operation !== 'observations_import') throw new Error('Invalid observation field')
+  if (v.operation === 'observations_import' && (typeof v.content !== 'string' || typeof v.file_name !== 'string')) throw new Error('An observation import needs a file')
+  if (typeof v.content === 'string' && new TextEncoder().encode(v.content).length > MAX_OBSERVATION_FILE_BYTES) throw new Error('The file is larger than 32 MB')
+  if (typeof v.file_name === 'string' && (v.file_name.length < 1 || v.file_name.length > 200)) throw new Error('Invalid file name')
+  if (v.observable_key !== undefined && !/^[a-z0-9_]+(:[a-z0-9_]+)+$/.test(v.observable_key as string)) throw new Error('Invalid observable key')
+  for (const key of ['date_from', 'date_to']) if (v[key] !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(v[key] as string)) throw new Error('Invalid observation date')
 }
 
 const SPEC_REQUIRED = ['observable_key', 'aggregation', 'window_end', 'operator', 'revision_policy', 'vessel_scope', 'rule_quote']

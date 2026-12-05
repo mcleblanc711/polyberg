@@ -1,9 +1,10 @@
 import { spawn } from 'child_process'
 import { existsSync } from 'fs'
-import { resolve } from 'path'
+import { readFile, stat } from 'fs/promises'
+import { basename, resolve } from 'path'
 import chokidar, { type FSWatcher } from 'chokidar'
-import type { WebContents } from 'electron'
-import { RESEARCH_IPC, validateResearchRequest } from '../../shared/research'
+import { BrowserWindow, dialog, type WebContents } from 'electron'
+import { MAX_OBSERVATION_FILE_BYTES, RESEARCH_IPC, validateResearchRequest, type ObservationImport, type ObservationImportResult } from '../../shared/research'
 import { REPO_ROOT } from './repo'
 
 export const RESEARCH_DB = resolve(process.env.POLYBERG_RESEARCH_DB || resolve(REPO_ROOT, 'data/research/research.sqlite3'))
@@ -41,6 +42,26 @@ export const runResearch = (input: unknown): Promise<unknown> => {
     })
     child.stdin.end(JSON.stringify(request))
   })
+}
+
+// A PortWatch file the user picked (M06). Polyberg never downloads PortWatch data: the user
+// downloads the CSV in a browser and chooses it here. Only its text and base name travel on.
+export const readObservationFile = async (path: string): Promise<{content: string; file_name: string}> => {
+  const info = await stat(path)
+  if (!info.isFile()) throw new Error('Choose a PortWatch CSV file')
+  if (info.size > MAX_OBSERVATION_FILE_BYTES) throw new Error('The file is larger than 32 MB')
+  return {content: (await readFile(path, 'utf8')).replace(/^\ufeff/, ''), file_name: basename(path)}
+}
+
+export const importObservations = async (contents: WebContents): Promise<ObservationImportResult> => {
+  const options = {title: 'Import a PortWatch Daily Chokepoints CSV', properties: ['openFile' as const],
+    filters: [{name: 'CSV', extensions: ['csv']}]}
+  const owner = BrowserWindow.fromWebContents(contents)
+  const picked = owner ? await dialog.showOpenDialog(owner, options) : await dialog.showOpenDialog(options)
+  if (picked.canceled || picked.filePaths.length !== 1) return {canceled: true}
+  const file = await readObservationFile(picked.filePaths[0])
+  const result = await runResearch({operation: 'observations_import', ...file}) as {import: ObservationImport; observable_keys: string[]}
+  return {canceled: false, import: result.import, observable_keys: result.observable_keys}
 }
 
 const watchers = new Map<number, FSWatcher>()
