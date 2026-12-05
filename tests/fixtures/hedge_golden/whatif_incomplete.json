@@ -1,0 +1,94 @@
+{
+  "groups": [
+    {
+      "group_id": "cpi",
+      "name": "CPI print",
+      "exclusivity_verified": true,
+      "has_held": false,
+      "total_cost": 11.49,
+      "guaranteed_min": -11.49,
+      "locked_profit": false,
+      "locked_loss": false,
+      "worst": {
+        "key": "cpi_lo",
+        "label": "<2.5%",
+        "feasible": true,
+        "leg_payoffs": [
+          -1.5,
+          -9.99
+        ],
+        "net": -11.49,
+        "return_pct": -100.0
+      },
+      "best": {
+        "key": "cpi_top",
+        "label": "3.5%+",
+        "feasible": true,
+        "leg_payoffs": [
+          8.5,
+          290.01
+        ],
+        "net": 298.51,
+        "return_pct": 2597.9982593559616
+      },
+      "legs": [
+        {
+          "market_id": "cpi_lo",
+          "label": "<2.5%",
+          "side": "NO",
+          "price": 0.15,
+          "shares": 10.0,
+          "cost": 1.5,
+          "source": "what-if"
+        },
+        {
+          "market_id": "cpi_top",
+          "label": "3.5%+",
+          "side": "YES",
+          "price": 0.0333,
+          "shares": 300.0,
+          "cost": 9.99,
+          "source": "what-if"
+        }
+      ],
+      "scenarios": [
+        {
+          "key": "cpi_top",
+          "label": "3.5%+",
+          "feasible": true,
+          "leg_payoffs": [
+            8.5,
+            290.01
+          ],
+          "net": 298.51,
+          "return_pct": 2597.9982593559616
+        },
+        {
+          "key": "cpi_lo",
+          "label": "<2.5%",
+          "feasible": true,
+          "leg_payoffs": [
+            -1.5,
+            -9.99
+          ],
+          "net": -11.49,
+          "return_pct": -100.0
+        },
+        {
+          "key": "__none__",
+          "label": "no tracked band resolves YES",
+          "feasible": true,
+          "leg_payoffs": [
+            8.5,
+            -9.99
+          ],
+          "net": -1.49,
+          "return_pct": -12.967798085291557
+        }
+      ],
+      "notes": [
+        "you do not hold/track every band \u2014 the 'no tracked band' row is a real outcome (some untracked band wins)."
+      ]
+    }
+  ]
+}
