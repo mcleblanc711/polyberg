@@ -15,6 +15,12 @@ automated bulk download without permission, and the M06 spike stopped there.
   - Bab el-Mandeb: 3 → 14
   - Hormuz: 11 → 9
 - Gibraltar is a chokepoint the specs do not track; its rows are counted and skipped.
+- `chart_download.csv` and `chart_download_quoted.csv` copy the layout of the **chart** CSV on
+  a chokepoint's PortWatch page (`arrivals-of-ships.csv`). The first is the recent unquoted form,
+  and the second is the quoted form with the `Prior Year: 7-day Moving Average` column and no
+  final newline. Both have a UTF-8 BOM, and both have invented counts with a 7-day average computed
+  from them. Polyberg refuses these files because they name no chokepoint. The tests check
+  that the refusal says which file to download instead.
 
-Replace these with trimmed real downloads when a real file is to hand. The header must stay as
-PortWatch publishes it.
+Replace the daily chokepoints files with trimmed real downloads when a real file is to hand.
+The header must stay as PortWatch publishes it.

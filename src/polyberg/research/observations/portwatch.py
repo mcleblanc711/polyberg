@@ -14,6 +14,9 @@ Strict and allowlisted:
   value, never zero.
 - Only the five chokepoints the measurement specs read are kept; rows for others are counted
   and skipped.
+- The chart CSV on a chokepoint's page names no chokepoint. It is refused with a message
+  saying which file to download instead (``ChartDownload``); Polyberg never guesses the
+  chokepoint.
 - Any malformed row rejects the whole file with a fixed message naming its line. Nothing from
   the file is echoed back except that line number and the column name.
 """
@@ -65,6 +68,24 @@ _READ = ("date", "year", "month", "day", "portname", *CATEGORIES)
 
 class FileRejected(ValueError):
     """The file is not a PortWatch daily chokepoints file Polyberg can read."""
+
+
+# The CSV behind the chart on a chokepoint's PortWatch page ("arrivals-of-ships.csv"). Its rows
+# are one chokepoint's daily counts by vessel type, with a 7-day moving average, but nothing in
+# the file says which chokepoint, and the capacity chart has the same header with tonnes in the
+# cells. Polyberg does not guess: it asks for the labelled daily chokepoints table instead.
+CHART_COLUMNS = frozenset(
+    {"datetime", "container", "dry bulk", "general cargo", "roll-on/roll-off", "tanker"}
+)
+CHART_DOWNLOAD = (
+    "This is a PortWatch chart download, which does not say which strait, region or canal it "
+    'covers. Download the "Daily Chokepoints Data" CSV from PortWatch instead: it labels '
+    "every row with its chokepoint in a portname column."
+)
+
+
+class ChartDownload(FileRejected):
+    """The file is a chokepoint page's chart CSV, which names no chokepoint."""
 
 
 def observable_key(chokepoint: str) -> str:
@@ -164,6 +185,8 @@ def parse(content: str, *, today: str) -> Parsed:
         if normal in _READ and normal in columns:
             raise FileRejected(f"The header names the {normal} column twice")
         columns.setdefault(normal, i)
+    if "portname" not in columns and CHART_COLUMNS <= columns.keys():
+        raise ChartDownload(CHART_DOWNLOAD)
     for needed in ("date", "portname", "n_total"):
         if needed not in columns:
             raise FileRejected(
