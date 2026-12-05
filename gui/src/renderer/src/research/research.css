@@ -128,3 +128,9 @@ tr.selected th, tr.selected td { outline:1px solid currentColor; }
 .badge.spec-stale, .badge.spec-rejected { background: #7a2b2b; color: #fff; }
 .badge.derived { background: #2f4f7a; color: #fff; }
 .spec-derivations li { margin: 4px 0; }
+/* M05: packet context checkbox, affected contracts, saved hedge studies */
+.research-check { display:flex; align-items:center; gap:8px; }
+.affected-list { margin:0; padding:0; list-style:none; display:grid; gap:8px; }
+.affected-path { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin:4px 0 0; }
+.badge.observable { opacity:0.85; border-style:dashed; }
+.hedge-studies { margin:0; padding-left:18px; display:grid; gap:6px; }

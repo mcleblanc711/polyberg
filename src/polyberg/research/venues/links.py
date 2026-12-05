@@ -358,11 +358,19 @@ def compare(ws, market_id: str, refetch: bool = False) -> dict:
     }
 
 
+def cached(ws, market_id: str) -> list[VenueComparison]:
+    """Each confirmed link with its latest cached comparison: no network, no writes."""
+    return [
+        _comparison(ws, lk, _latest(ws, lk.venue, lk.external_id), [])
+        for lk in links(ws, market_id)
+    ]
+
+
 def summary(ws, market_id: str) -> list[VenueSummary]:
     """Cached comparisons only: no network, no writes (safe inside the `list` read)."""
     result = []
-    for lk in links(ws, market_id):
-        c = _comparison(ws, lk, _latest(ws, lk.venue, lk.external_id), [])
+    for c in cached(ws, market_id):
+        lk = c.link
         result.append(
             VenueSummary(
                 link_id=lk.link_id,

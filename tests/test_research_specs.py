@@ -77,7 +77,7 @@ def test_version_four_database_upgrades_to_five_and_reopens_without_writes(tmp_p
         patch.setattr(storage, "MIGRATIONS", storage.MIGRATIONS[:4])
         Store(path).close()
     with Store(path) as store:
-        assert store.db.execute("PRAGMA user_version").fetchone()[0] == 5
+        assert store.db.execute("PRAGMA user_version").fetchone()[0] == storage.MIGRATIONS[-1][0]
         columns = {r["name"] for r in store.all("PRAGMA table_info(measurement_specs)")}
         assert {"observable_key", "aggregation", "rules_sha256", "rule_quote", "status"} <= columns
     before = path.stat().st_mtime_ns
@@ -911,8 +911,9 @@ def test_r2_a_populated_schema_four_upgrade_keeps_user_implications(tmp_path, fa
             (total, peak),
         )
         conn.execute("DROP TABLE measurement_specs")  # migration 5 re-creates it
+        conn.execute("DROP TABLE hedge_studies")  # and migration 6 this one
     with Store(path) as store:
-        assert store.db.execute("PRAGMA user_version").fetchone()[0] == 5
+        assert store.db.execute("PRAGMA user_version").fetchone()[0] == storage.MIGRATIONS[-1][0]
         w = Workspace(store, PublicClient(fake, fake, fake))
         propose_and_verify(w, total)
         report = op(w, operation="spec_verify", spec_id=op(
