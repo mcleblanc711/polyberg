@@ -1,10 +1,14 @@
 import { EventEmitter } from 'events'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-const mocks = vi.hoisted(() => ({spawn: vi.fn(), watch: vi.fn()}))
+const mocks = vi.hoisted(() => ({spawn: vi.fn(), watch: vi.fn(), open: vi.fn()}))
 vi.mock('child_process', () => ({spawn: mocks.spawn}))
+vi.mock('electron', () => ({dialog: {showOpenDialog: mocks.open}, BrowserWindow: {fromWebContents: () => null}}))
 vi.mock('chokidar', () => ({default: {watch: mocks.watch}}))
 vi.mock('./repo', () => ({REPO_ROOT: '/synthetic-repo'}))
-import { runResearch, researchWatchPaths, startResearchWatch, stopResearchWatch } from './research'
+import { mkdtempSync, writeFileSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import { importObservations, readObservationFile, runResearch, researchWatchPaths, startResearchWatch, stopResearchWatch } from './research'
 import type { WebContents } from 'electron'
 
 describe('research subprocess and watcher isolation', () => {
@@ -45,5 +49,35 @@ describe('research subprocess and watcher isolation', () => {
     expect(mocks.watch).toHaveBeenCalledWith(paths, expect.any(Object))
     stopResearchWatch(40)
     expect(watcher.close).toHaveBeenCalled()
+  })
+})
+
+describe('PortWatch file import (M06)', () => {
+  beforeEach(() => { vi.clearAllMocks() })
+  const fakeChild = (reply: string) => {
+    const child = Object.assign(new EventEmitter(), {
+      stdout: new EventEmitter(), stderr: {resume: vi.fn()},
+      stdin: Object.assign(new EventEmitter(), {end: vi.fn(() => { child.stdout.emit('data', Buffer.from(reply)); child.emit('close', 0) })}), kill: vi.fn()
+    })
+    return child
+  }
+  it('reads the picked file, strips a BOM and sends only its text and base name', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pw-'))
+    const path = join(dir, 'daily.csv')
+    writeFileSync(path, '\ufeffdate,portname,n_total\n')
+    expect(await readObservationFile(path)).toEqual({content: 'date,portname,n_total\n', file_name: 'daily.csv'})
+    mocks.open.mockResolvedValue({canceled: false, filePaths: [path]})
+    const child = fakeChild('{"import":{"file_name":"daily.csv","values_new":0},"observable_keys":[]}')
+    mocks.spawn.mockReturnValue(child)
+    const result = await importObservations({} as WebContents)
+    expect(result).toEqual({canceled: false, import: {file_name: 'daily.csv', values_new: 0}, observable_keys: []})
+    const sent = JSON.parse((child.stdin.end.mock.calls as unknown as string[][])[0][0])
+    expect(sent).toEqual({operation: 'observations_import', content: 'date,portname,n_total\n', file_name: 'daily.csv'})
+  })
+  it('does nothing when the picker is cancelled and refuses a directory', async () => {
+    mocks.open.mockResolvedValue({canceled: true, filePaths: []})
+    expect(await importObservations({} as WebContents)).toEqual({canceled: true})
+    expect(mocks.spawn).not.toHaveBeenCalled()
+    await expect(readObservationFile(tmpdir())).rejects.toThrow('Choose a PortWatch CSV file')
   })
 })

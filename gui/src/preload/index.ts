@@ -66,6 +66,7 @@ contextBridge.exposeInMainWorld('pm', pm)
 
 const research: ResearchBridge = {
   request: (request) => ipcRenderer.invoke(RESEARCH_IPC.request, request),
+  importObservations: () => ipcRenderer.invoke(RESEARCH_IPC.importObservations),
   selectWorkspace: (workspace) => ipcRenderer.invoke(RESEARCH_IPC.workspace, workspace),
   onChange: (cb) => {
     ipcRenderer.on(RESEARCH_IPC.changed, cb)
