@@ -1630,11 +1630,19 @@
           "type": "array"
         },
         "observed": {
-          "items": {
-            "$ref": "#/$defs/ContextObserved"
-          },
-          "title": "Observed",
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ContextObserved"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed"
         },
         "related_markets": {
           "items": {

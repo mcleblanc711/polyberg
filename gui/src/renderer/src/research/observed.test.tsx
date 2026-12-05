@@ -47,6 +47,12 @@ describe('observed data card', () => {
     expect(html).toContain('Met · an earlier vintage met it')
     expect(html).toContain('latest values: Not met')
   })
+  it('shades a one-day window (ROLLING_MEAN_ON) with a visible band', () => {
+    const one = {...card, readout: {...readout, aggregation: 'ROLLING_MEAN_ON', rolling_days: 7, window_start: '2026-12-02', window_end: '2026-12-02'},
+      compared: [{date: '2026-12-02', value: 8}]}
+    const width = Number(/class="observed-window"[^>]*width="([0-9.]+)"/.exec(text(<ObservedCard card={one} />))?.[1])
+    expect(width).toBeGreaterThan(0)
+  })
   it('explains a missing read-out and renders nothing without a spec', () => {
     expect(text(<ObservedCard card={{...card, readout: null, compared: [], reason: 'the spec is proposed, not verified'}} />))
       .toContain('No read-out: the spec is proposed, not verified.')

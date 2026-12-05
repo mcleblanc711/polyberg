@@ -21,10 +21,12 @@ export function ObservedChart({card}: {card: ObservedCardData}): JSX.Element | n
   const daily = r.aggregation === 'SUM' ? [] : points(card.series)
   const start = Math.min(dayNumber(r.window_start), ...daily.map(p => p.t))
   const levels = [r.threshold, r.band_low, r.band_high].filter((x): x is number => x !== null)
-  const d = countDomain([compared, daily], levels, start, dayNumber(r.window_end))
+  // Each date owns a whole day, so the window is shaded from half a day before its first date
+  // to half a day after its last: a one-day window (ROLLING_MEAN_ON) still has a visible band.
+  const d = countDomain([compared, daily], levels, start - 0.5, dayNumber(r.window_end) + 0.5)
   if (!d) return null
   const area = plotArea(W, H), s = scale(d, area)
-  const x0 = s.x(dayNumber(r.window_start)), x1 = s.x(dayNumber(r.window_end))
+  const x0 = s.x(dayNumber(r.window_start) - 0.5), x1 = s.x(dayNumber(r.window_end) + 0.5)
   return <svg className="observed-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${r.observable_key} against the spec threshold`}>
     <rect className="observed-window" x={x0} y={area.y} width={Math.max(0, x1 - x0)} height={area.height} />
     {ticks(d.p0, d.p1, 4).map(v => <g key={v}><line className="grid" x1={area.x} x2={area.x + area.width} y1={s.y(v)} y2={s.y(v)} /><text x={area.x - 6} y={s.y(v) + 4} textAnchor="end">{Math.round(v)}</text></g>)}

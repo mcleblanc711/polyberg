@@ -114,10 +114,10 @@ Migration 7 adds observations (M06): IMF PortWatch daily transit calls imported 
 | `observable_key` | `portwatch:<chokepoint>:transit_calls`, the key M04 specs read (Hormuz, Bab el-Mandeb, Suez, Panama, Malacca) |
 | `observation_date`, `metric`, `vessel_category` | The UTC date, `transit_calls`, and one of `container`, `dry_bulk`, `general_cargo`, `roro`, `tanker`, `cargo` (every non-tanker type) or `total`, as PortWatch publishes them |
 | `value` | Whole transit calls, 0 to 100000 |
-| `retrieved_at`, `first_seen_at` | The import time: when Polyberg first saw this exact value, not when PortWatch published it |
+| `retrieved_at`, `first_seen_at` | The import that stored the row, and when Polyberg first saw this exact value for this date and category (an earlier import's time when the value returns to a number seen before), not when PortWatch published it |
 | `source_url`, `source_version` | The source, and a SHA-256 of the file row the value came from |
 
-Both tables are append-only (UPDATE and DELETE are refused by trigger). A value that differs from the latest stored value for the same observable, date, metric and vessel category is a new row, a new *vintage*; earlier rows stay. A value that later reverts to an earlier number is another new row. The view `observation_latest` gives the latest value per date and category; `observation_vintages` gives every row with the number of vintages for its date and category.
+Both tables are append-only (UPDATE and DELETE are refused by trigger). A value that differs from the latest stored value for the same observable, date, metric and vessel category is a new row, a new *vintage*; earlier rows stay. A value that later reverts to an earlier number is another new row, and it keeps the `first_seen_at` of the first time that number was seen. The view `observation_latest` gives the latest value per date and category; `observation_vintages` gives every row with the number of vintages for its date and category.
 
 ### Why files and not an adapter (the M06 spike, 2026-12-04)
 

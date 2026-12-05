@@ -15,6 +15,7 @@ import math
 from datetime import date, timedelta
 
 from polyberg.research import measurement
+from polyberg.research.measurement import MEAN_TYPES
 from polyberg.research.models import ObservedPoint as SeriesPoint
 from polyberg.research.models import ObservedReadout as Readout
 from polyberg.research.models import StrictModel
@@ -174,6 +175,11 @@ def readout(workspace: Workspace, spec) -> tuple[Readout | None, list[ComparedPo
         return None, [], cats
     if spec.window_start is None:
         return None, [], "the spec's window start is unknown"
+    # A mean can fall between whole numbers, so how it is rounded decides the verdict. Only the
+    # roundings the read-out applies are read; any other declines rather than being ignored.
+    # Counts, totals, maxima and minima are whole numbers, which every rounding leaves alone.
+    if spec.aggregation in MEAN_TYPES and spec.rounding not in (None, *ROUNDED):
+        return None, [], f"the read-out does not apply the spec's rounding ({spec.rounding})"
     key = spec.observable_key
     first, last = spec_range(spec)
     rows = store.vintages(workspace, key, first, last)

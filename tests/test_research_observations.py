@@ -386,3 +386,104 @@ def test_rpc_import_and_account_isolation(workspace):
     for table in ("observations", "observation_imports"):
         columns = {r["name"] for r in workspace.store.all(f"PRAGMA table_info({table})")}
         assert not columns & {"positions", "balance", "wallet", "address", "account"}
+
+
+# --- round 1 review regressions ---------------------------------------------------------
+
+MINIMAL = "date,year,month,day,portname,n_total\n"
+
+
+@pytest.mark.parametrize(
+    "content, message",
+    [
+        (MINIMAL + '2026-01-02,2026,1,2,Strait of Hormuz,"12\n',
+         "Line 2: the row is not valid CSV"),
+        (MINIMAL.replace("n_total", "n_total,N_Total")
+         + "2026-01-02,2026,1,2,Strait of Hormuz,-99,13\n",
+         "The header names the n_total column twice"),
+        (MINIMAL + "2026-01-02,2026,1,2²,Strait of Hormuz,12\n",
+         "Line 2: day does not match the date"),
+        (MINIMAL + "2026-01-02,2026,1,2,Strait of Hormuz,١٢\n",
+         "Line 2: n_total must be a whole number"),
+        (MINIMAL + "٢٠٢٦-01-02,2026,1,2,Strait of Hormuz,12\n",
+         "Line 2: the date is not a calendar date"),
+    ],
+)  # fmt: skip
+def test_r1_strict_csv_rejects_truncated_ambiguous_and_non_ascii_input(workspace, content, message):
+    with pytest.raises(portwatch.FileRejected, match=message) as caught:
+        load(workspace, content)
+    assert "²" not in str(caught.value) and "١" not in str(caught.value)
+    assert workspace.store.one("SELECT count(*) AS n FROM observation_imports")["n"] == 0
+
+
+def test_r1_a_file_with_only_the_required_columns_imports(workspace):
+    record = load(workspace, "date,portname,n_total\n2026-01-02,Strait of Hormuz,12\n")["import"]
+    assert record["values_new"] == 1
+    assert total(workspace, HORMUZ, "2026-01-02") == 12
+
+
+def test_r1_a_reverted_count_keeps_when_it_was_first_seen(workspace, monkeypatch):
+    for day, count in (("03", 12), ("04", 9), ("05", 12)):
+        monkeypatch.setattr(obs, "utcnow", lambda day=day: f"2026-01-{day}T09:00:00+00:00")
+        load(workspace, MINIMAL + f"2026-01-02,2026,1,2,Strait of Hormuz,{count}\n")
+    rows = workspace.store.all(
+        "SELECT value, first_seen_at, retrieved_at FROM observations ORDER BY observation_id"
+    )
+    assert [(r["value"], r["first_seen_at"][:10], r["retrieved_at"][:10]) for r in rows] == [
+        (12, "2026-01-03", "2026-01-03"),
+        (9, "2026-01-04", "2026-01-04"),
+        (12, "2026-01-03", "2026-01-05"),
+    ]
+    assert total(workspace, HORMUZ, "2026-01-02") == 12
+
+
+def test_r1_a_mean_spec_with_a_rounding_the_read_out_does_not_apply_declines(workspace, fake):
+    mid = hormuz(workspace, fake, "960107", aggregation="MAX_ROLLING_MEAN", rolling_days=2,
+                 window_start="2026-01-02", window_end="2026-01-03", threshold=12,
+                 rounding="ceil")  # fmt: skip
+    rows = "".join(
+        f"2026-01-0{d},2026,1,{d},Strait of Hormuz,{n}\n" for d, n in ((1, 11), (2, 12), (3, 11))
+    )
+    load(workspace, MINIMAL + rows)
+    card = op(workspace, operation="observations", market=mid)
+    assert card["readout"] is None
+    assert card["reason"] == "the read-out does not apply the spec's rounding (ceil)"
+    half_up = hormuz(workspace, fake, "960108", aggregation="MAX_ROLLING_MEAN", rolling_days=2,
+                     window_start="2026-01-02", window_end="2026-01-03", threshold=12,
+                     rounding="whole_number_half_up")  # fmt: skip
+    r = op(workspace, operation="observations", market=half_up)["readout"]
+    assert (r["value"], r["compared_value"], r["status"]) == (11.5, 12.0, "met")
+
+
+def test_r1_pre_m06_v2_snapshots_keep_their_bytes_render_and_verify(workspace, fake, tmp_path):
+    """A v2 packet frozen by M05 has no context.observed; it must load, render and verify."""
+    import json
+
+    from polyberg.research.models import canonical, digest
+    from polyberg.research.packets import export_packet, load_frozen, verify_export
+
+    total_mid, _ = weekly_pair(workspace, fake)
+    frozen = freeze(workspace, market=total_mid, generated_at="2026-12-05T12:00:00+00:00",
+                    context=True)  # fmt: skip
+    data = json.loads(canonical(frozen.packet))
+    del data["context"]["observed"]
+    old = canonical(data)  # the bytes M05's model wrote: same fields, without observed
+    sha = digest(old)
+    workspace.db.execute(
+        "INSERT INTO packet_snapshots VALUES (?,?,?,?)",
+        (sha, sha, old, "2026-12-05T12:00:00+00:00"),
+    )
+    loaded = load_frozen(workspace, sha)
+    assert canonical(loaded.packet) == old and loaded.packet.context.observed is None
+    files = render(loaded)
+    assert "## Observed data" not in files["shared.md"] and files["canonical.json"] == old
+    exported = export_packet(workspace, loaded, tmp_path)
+    verify_export(Path(exported["directory"]))
+    assert "## Observed data" in render(frozen)["shared.md"]  # new packets carry the section
+
+
+def test_r1_python_rpc_accepts_a_file_only_on_imports():
+    with pytest.raises(ValueError, match="only by observations_import"):
+        Request(operation="init", content="x", file_name="a.csv")
+    with pytest.raises(ValueError, match="only by observations_import"):
+        Request(operation="observations", market="1", file_name="a.csv")
