@@ -3,7 +3,8 @@ export const RESEARCH_OPERATIONS = [
   'status', 'tags', 'archive', 'unarchive', 'projects', 'project_create', 'project_add',
   'project_remove', 'note', 'verify', 'rules', 'annotate', 'relate', 'compare', 'history',
   'price_history', 'book', 'packet', 'render', 'venue_search', 'venue_preview', 'venue_link',
-  'venue_unlink', 'venues', 'relationship_verify', 'relationship_unverify', 'scenarios', 'hedge'
+  'venue_unlink', 'venues', 'relationship_verify', 'relationship_unverify', 'scenarios', 'hedge',
+  'spec_propose', 'spec_set', 'spec_verify', 'spec_reject', 'specs', 'observables'
 ] as const
 export const SPANS = ['1d', '1w', '1m', 'max'] as const
 export type ResearchSpan = typeof SPANS[number]
@@ -29,6 +30,32 @@ export type SizingMode = typeof SIZING_MODES[number]
 // Classes in rank order (scenarios.CLASSES); deterministic kinds can become constraints once verified.
 export const HEDGE_CLASSES = ['guaranteed_arbitrage', 'full_downside_hedge', 'partial_hedge', 'no_protection'] as const
 export const DETERMINISTIC_KINDS = ['mutually_exclusive', 'exhaustive', 'implication'] as const
+// Measurement specs (polyberg.research.measurement.SpecFields): the same choices and limits.
+export const AGGREGATIONS = ['SUM', 'MAX', 'MIN', 'MEAN', 'ROLLING_MEAN_ON', 'MAX_ROLLING_MEAN', 'FIRST_PASSAGE_BY'] as const
+export const SPEC_OPERATORS = ['>=', '>', '<=', '<', 'between'] as const
+export const REVISION_POLICIES = ['final_published', 'sticky_first_qualifying', 'unknown'] as const
+export interface SpecFields {
+  observable_key: string; aggregation: typeof AGGREGATIONS[number]; window_start?: string | null; window_end: string
+  rolling_days?: number | null; operator: typeof SPEC_OPERATORS[number]; threshold?: number | null
+  band_low?: number | null; band_high?: number | null; rounding?: string | null
+  revision_policy: typeof REVISION_POLICIES[number]; vessel_scope: string; rule_quote: string; note?: string | null
+}
+export interface MeasurementSpec extends SpecFields {
+  spec_id: number; market_id: string; rules_version_id: number; rules_sha256: string; identity_sha256: string
+  status: 'proposed' | 'verified' | 'rejected'; source: string; created_at: string
+  stale: boolean; stale_reason: string | null; identity_stale: boolean; effective: 'proposed' | 'verified' | 'rejected' | 'stale'
+}
+export interface SpecDerivation {
+  from_market: string; to_market: string; from_spec: number; to_spec: number; observable_key: string
+  rule: string | null; reason: string; relationship_id?: number
+}
+export interface SpecEntry {
+  market_id: string; current: MeasurementSpec | null; history: MeasurementSpec[]
+  siblings: {market_id: string; question: string; spec_id: number; effective: string}[]
+  derivations: SpecDerivation[]
+}
+export interface SpecProposal { market_id: string; spec_id: number | null; reason: string | null; warnings: string[] }
+export interface DerivationReport { derived: SpecDerivation[]; confirming: SpecDerivation[]; removed: Record<string, unknown>[]; not_derived: SpecDerivation[] }
 // Hypothetical legs the user types in. Never positions, balances or orders.
 export interface ResearchLeg { market: string; side: Side; shares: number; price: number }
 export interface HedgePrimary { market: string; side: Side; shares: number; entry_price: number }
@@ -46,6 +73,7 @@ export interface ResearchRequest {
   relationship_id?: number; market_ids?: string[]; legs?: ResearchLeg[]; primary?: HedgePrimary
   candidates?: string[]; sizing?: HedgeSizing; fee_rate?: number
   scenario_probabilities?: Record<string, number>; reduce_fraction?: number
+  spec_id?: number; spec?: SpecFields
 }
 export interface ResearchOutcome {
   outcome_id: string; index: number; label: string; token_id: string | null
@@ -83,6 +111,8 @@ export interface ResearchRelationship {
   // Research responses only; frozen packets carry none of these.
   verified_at?: string | null; relationship_class?: 'deterministic' | 'probabilistic' | 'hypothesis' | 'context'
   role?: 'constraint' | 'context'
+  // Set on implications derived from two measurement specs; these follow their specs.
+  derived_rule?: string | null; derived_specs?: number[]
 }
 export interface ResearchMarket {
   identification: ResearchIdentity; status: string; followed: boolean; tags: string[]; projects: string[]
@@ -232,8 +262,9 @@ export function validateResearchRequest(value: unknown): ResearchRequest {
   if (v.orientation !== undefined && !ORIENTATIONS.includes(v.orientation as never)) throw new Error('Invalid venue orientation')
   if (v.external_id !== undefined && !/^[A-Za-z0-9._:-]{1,200}$/.test(v.external_id as string)) throw new Error('Invalid venue market identifier')
   for (const key of ['external_outcome', 'outcome_id']) if (v[key] !== undefined && (v[key] as string).length > 200) throw new Error('Invalid venue outcome')
-  for (const key of ['entry_id', 'version_id', 'link_id', 'relationship_id']) if (v[key] !== undefined && (!Number.isSafeInteger(v[key]) || (v[key] as number) < 1)) throw new Error('Invalid research ID')
+  for (const key of ['entry_id', 'version_id', 'link_id', 'relationship_id', 'spec_id']) if (v[key] !== undefined && (!Number.isSafeInteger(v[key]) || (v[key] as number) < 1)) throw new Error('Invalid research ID')
   validateHedgeFields(v)
+  if (v.spec !== undefined) validateSpecFields(v.spec)
   if (v.tags !== undefined && (!Array.isArray(v.tags) || v.tags.some(t => typeof t !== 'string'))) throw new Error('Invalid research tags')
   if (v.sources !== undefined) {
     if (!Array.isArray(v.sources)) throw new Error('Invalid research sources')
@@ -249,7 +280,27 @@ export function validateResearchRequest(value: unknown): ResearchRequest {
   return v as unknown as ResearchRequest
 }
 
-const HEDGE_FIELDS = ['relationship_id', 'market_ids', 'legs', 'primary', 'candidates', 'sizing', 'fee_rate', 'scenario_probabilities', 'reduce_fraction']
+const SPEC_REQUIRED = ['observable_key', 'aggregation', 'window_end', 'operator', 'revision_policy', 'vessel_scope', 'rule_quote']
+const SPEC_OPTIONAL = ['window_start', 'rolling_days', 'threshold', 'band_low', 'band_high', 'rounding', 'note']
+const isDate = (x: unknown): boolean => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(`${x}T00:00:00Z`)) && new Date(`${x}T00:00:00Z`).toISOString().startsWith(x)
+const text = (x: unknown, most: number): boolean => typeof x === 'string' && x.length >= 1 && x.length <= most
+// A measurement spec: an exact allowlist with the same limits as SpecFields.
+export function validateSpecFields(value: unknown): SpecFields {
+  if (!isObject(value) || Object.keys(value).some(k => !SPEC_REQUIRED.includes(k) && !SPEC_OPTIONAL.includes(k)) || SPEC_REQUIRED.some(k => !(k in value))) throw new Error('Invalid measurement spec')
+  const s = value
+  if (!text(s.observable_key, 200) || !/^[a-z0-9_]+(:[a-z0-9_]+)+$/.test(s.observable_key as string)) throw new Error('Invalid observable key')
+  if (!AGGREGATIONS.includes(s.aggregation as never) || !SPEC_OPERATORS.includes(s.operator as never) || !REVISION_POLICIES.includes(s.revision_policy as never)) throw new Error('Invalid measurement spec choice')
+  if (!isDate(s.window_end) || (s.window_start != null && !isDate(s.window_start))) throw new Error('Invalid measurement window')
+  if (s.window_start != null && (s.window_start as string) > (s.window_end as string)) throw new Error('Invalid measurement window')
+  if (s.rolling_days != null && (!Number.isSafeInteger(s.rolling_days) || (s.rolling_days as number) < 1 || (s.rolling_days as number) > 366)) throw new Error('Invalid rolling days')
+  if (['ROLLING_MEAN_ON', 'MAX_ROLLING_MEAN'].includes(s.aggregation as string) !== (s.rolling_days != null)) throw new Error('Invalid rolling days')
+  if (s.aggregation === 'ROLLING_MEAN_ON' && s.window_start !== s.window_end) throw new Error('Invalid measurement window')
+  for (const key of ['threshold', 'band_low', 'band_high']) if (s[key] != null && !finite(s[key], 0, 1e12)) throw new Error('Invalid measurement threshold')
+  if (s.operator === 'between' ? s.band_low == null || s.band_high == null || s.threshold != null || (s.band_low as number) > (s.band_high as number) : s.threshold == null || s.band_low != null || s.band_high != null) throw new Error('Invalid measurement condition')
+  if (!text(s.vessel_scope, 500) || !text(s.rule_quote, 5000) || (s.rounding != null && !text(s.rounding, 100)) || (s.note != null && (typeof s.note !== 'string' || s.note.length > 2000))) throw new Error('Invalid measurement spec text')
+  return s as unknown as SpecFields
+}
+const HEDGE_FIELDS = ['spec_id', 'spec', 'relationship_id', 'market_ids', 'legs', 'primary', 'candidates', 'sizing', 'fee_rate', 'scenario_probabilities', 'reduce_fraction']
 const isObject = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
 const finite = (x: unknown, low: number, high: number): boolean => typeof x === 'number' && Number.isFinite(x) && x >= low && x <= high
 const marketId = (x: unknown): boolean => typeof x === 'string' && x.length > 0 && x.length <= 200

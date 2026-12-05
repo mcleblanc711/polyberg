@@ -231,12 +231,27 @@ class Relationship(StrictModel):
     created_at: str
 
 
+# Implications derived from measurement specs (M04) are owned by the deriver, which records it
+# in relationships.derivation as "<rule>:<from_spec_id>,<to_spec_id>". Ownership never comes from
+# the explanation text, which a user may write freely.
+
+
+def parse_derived(derivation: str | None) -> tuple[str, list[int]] | None:
+    """(rule, spec IDs) of a relationships.derivation value, else None."""
+    if not derivation:
+        return None
+    rule, _, ids = derivation.partition(":")
+    return rule, [int(i) for i in ids.split(",")]
+
+
 class RelationshipDetail(Relationship):
     """A relationship as research responses show it. Never part of research packet v1."""
 
     verified_at: str | None = None
     relationship_class: RelationshipClass
     role: Literal["constraint", "context"]
+    derived_rule: str | None = None  # set on implications derived from measurement specs
+    derived_specs: list[int] = Field(default_factory=list)
 
 
 class ResearchMarket(StrictModel):

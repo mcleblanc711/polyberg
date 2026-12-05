@@ -79,3 +79,46 @@ describe('research operation boundary', () => {
     expect(() => validateResearchRequest(request)).toThrow()
   })
 })
+
+describe('measurement spec operations', () => {
+  const spec = {
+    observable_key: 'portwatch:hormuz:transit_calls', aggregation: 'SUM', window_start: '2026-05-11', window_end: '2026-05-17',
+    operator: '>=', threshold: 20, revision_policy: 'final_published', vessel_scope: 'tanker', rule_quote: 'quoted rule'
+  }
+  it('accepts every spec operation with allowlisted fields', () => {
+    for (const request of [
+      {operation: 'spec_propose', market: '900001'}, {operation: 'spec_propose', event: '800001'},
+      {operation: 'spec_set', market: '900001', spec}, {operation: 'spec_set', market: '900001', spec: {...spec, operator: 'between', threshold: null, band_low: 20, band_high: 39}},
+      {operation: 'spec_set', market: '900001', spec: {...spec, aggregation: 'MAX_ROLLING_MEAN', rolling_days: 7, window_start: null, rounding: 'whole_number_chart'}},
+      {operation: 'spec_verify', spec_id: 3}, {operation: 'spec_reject', spec_id: 3},
+      {operation: 'specs', market_ids: ['900001', '900002']}, {operation: 'observables'}
+    ]) expect(validateResearchRequest(request)).toEqual(request)
+  })
+  it.each([
+    {operation: 'spec_verify', spec_id: 0},
+    {operation: 'spec_verify', spec_id: 1.5},
+    {operation: 'spec_set', market: '900001', spec: {...spec, wallet: '0xabc'}},
+    {operation: 'spec_set', market: '900001', spec: {...spec, rule_quote: undefined}},
+    {operation: 'spec_set', market: '900001', spec: {...spec, aggregation: 'MEDIAN'}},
+    {operation: 'spec_set', market: '900001', spec: {...spec, observable_key: 'Hormuz'}},
+    {operation: 'spec_set', market: '900001', spec: {...spec, window_end: '2026-02-30'}},
+    {operation: 'spec_set', market: '900001', spec: {...spec, window_start: '2026-05-18'}},
+    {operation: 'spec_set', market: '900001', spec: {...spec, operator: 'between'}},
+    {operation: 'spec_set', market: '900001', spec: {...spec, band_low: 1, band_high: 2}},
+    {operation: 'spec_set', market: '900001', spec: {...spec, rolling_days: 7}},
+    {operation: 'spec_set', market: '900001', spec: {...spec, threshold: -1}},
+    {operation: 'spec_set', market: '900001', spec: {...spec, revision_policy: 'whenever'}}
+  ])('rejects invalid spec requests: %j', request => {
+    expect(() => validateResearchRequest(request)).toThrow()
+  })
+})
+
+describe('single-date measurement specs', () => {
+  const rolling = {observable_key: 'portwatch:hormuz:transit_calls', aggregation: 'ROLLING_MEAN_ON', window_start: '2026-12-31', window_end: '2026-12-31',
+    rolling_days: 7, operator: '>=', threshold: 22, revision_policy: 'final_published', vessel_scope: 'tanker', rule_quote: 'q'}
+  it('accepts one date and rejects a missing or different start, like the Python service', () => {
+    expect(() => validateResearchRequest({operation: 'spec_set', market: '1', spec: rolling})).not.toThrow()
+    expect(() => validateResearchRequest({operation: 'spec_set', market: '1', spec: {...rolling, window_start: '2026-12-30'}})).toThrow()
+    expect(() => validateResearchRequest({operation: 'spec_set', market: '1', spec: {...rolling, window_start: null}})).toThrow()
+  })
+})
