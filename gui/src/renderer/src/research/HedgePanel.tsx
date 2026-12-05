@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { HEDGE_CLASSES, SIDES, SIZING_MODES, type HedgeAnalysis, type HedgeCandidate, type ResearchMarket, type ResearchRequest, type Side, type SizingMode } from '../../../shared/research'
-import { attempt, shares } from './common'
+import { useEffect, useState } from 'react'
+import { HEDGE_CLASSES, SIDES, SIZING_MODES, type HedgeAnalysis, type HedgeCandidate, type HedgeStudySaved, type HedgeStudySummary, type ResearchMarket, type ResearchRequest, type Side, type SizingMode } from '../../../shared/research'
+import { attempt, shares, when } from './common'
 import { useResearch } from './ResearchProvider'
 
 // Research only: every position here is hypothetical and typed in. Nothing is placed.
@@ -100,6 +100,36 @@ export function HedgeResult({analysis, selected, onSelect, onProbabilities}: {an
   </section>
 }
 
+// The request a study saves: the analysis shown, as it was asked for, with the note.
+export const studyRequest = (shown: ResearchRequest, note: string): ResearchRequest =>
+  ({...shown, operation: 'hedge_save', ...(note.trim() ? {text: note.trim()} : {})})
+
+export function SavedStudies({studies}: {studies: HedgeStudySummary[]}): JSX.Element {
+  if (!studies.length) return <p className="muted">No saved studies yet. Saved studies appear in context packets (v2).</p>
+  return <ul className="hedge-studies">{studies.map(s => <li key={s.study_id}><strong>Study {s.study_id}</strong> · {s.primary_side} {s.primary_shares} @ {s.primary_entry_price} · {s.sizing_mode} {s.sizing_value}{s.note && ` · ${s.note}`}
+    <small className="muted"> · computed {when(s.computed_at)}</small>
+    <ul>{s.candidates.map(c => <li key={`${c.market}:${c.side}`}>{c.side} {c.market}: {c.kind} · {money(c.min_pnl)} to {money(c.max_pnl)} · uncovered: {c.uncovered.length ? c.uncovered.map((k, i) => `${c.uncovered_labels[i] ?? k} [${k}]`).join('; ') : 'none'}</li>)}</ul></li>)}</ul>
+}
+
+function SaveStudy({marketId, shown}: {marketId: string; shown: ResearchRequest | null}): JSX.Element {
+  const {request, loading} = useResearch()
+  const [note, setNote] = useState('')
+  const [saved, setSaved] = useState<number | null>(null)
+  const [studies, setStudies] = useState<HedgeStudySummary[]>([])
+  useEffect(() => {
+    let alive = true
+    void window.research.request<{studies: {summary: HedgeStudySummary}[]}>({operation: 'hedge_studies', market: marketId})
+      .then(r => { if (alive) setStudies(r.studies.map(s => s.summary)) }).catch(() => undefined)
+    return () => { alive = false }
+  }, [marketId, saved])
+  return <section className="research-card" aria-label="Saved hedge studies"><h3>Saved hedge studies</h3>
+    {shown && <div className="research-row"><label>Study note · optional<input value={note} maxLength={2000} onChange={e => setNote(e.target.value)} /></label>
+      <button disabled={loading} onClick={() => attempt(async () => { const r = await request<HedgeStudySaved>(studyRequest(shown, note)); setSaved(r.study_id); setNote('') })}>Save study</button></div>}
+    {saved != null && <p className="success">Saved study {saved}. It re-ran the analysis against current books and stored the result.</p>}
+    <SavedStudies studies={studies} />
+  </section>
+}
+
 export function HedgePanel({market}: {market: ResearchMarket}): JSX.Element {
   const {request, loading} = useResearch()
   const [side, setSide] = useState<Side>('YES')
@@ -146,5 +176,6 @@ export function HedgePanel({market}: {market: ResearchMarket}): JSX.Element {
     </form>
     {analysis && <HedgeResult key={runs} analysis={analysis} selected={selected} onSelect={setSelected}
       onProbabilities={p => shown && send(withProbabilities(shown, p))} />}
+    <SaveStudy marketId={id} shown={analysis ? shown : null} />
   </section>
 }

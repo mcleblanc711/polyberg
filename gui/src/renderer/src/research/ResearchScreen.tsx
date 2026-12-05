@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ANNOTATIONS, CATEGORIES, DETERMINISTIC_KINDS, RELATIONSHIPS, STATUSES, type ResearchRelationship, type ResearchDiscovery, type ResearchMarket, type ResearchPacketResult, type ResearchRules, type ResearchRulesChange, type ResearchRulesResult } from '../../../shared/research'
 import { SourceLink, attempt, px, signedPx, when } from './common'
+import { AffectedPanel } from './AffectedPanel'
 import { HedgePanel } from './HedgePanel'
 import { ActivityCard, BookPanel, EventContextCard, PriceHistoryPanel } from './MarketViewer'
 import { useResearch } from './ResearchProvider'
@@ -102,7 +103,7 @@ function Relationships({market}: {market: ResearchMarket}): JSX.Element {
   const [comparison, setComparison] = useState<ResearchPacketResult | null>(null)
   const id = market.identification.market_id
   const [spec] = useSpec(id)
-  return <section className="research-stack"><h2>Related contracts</h2><SharedObservables entry={spec} />
+  return <section className="research-stack"><h2>Related contracts</h2><SharedObservables entry={spec} /><AffectedPanel marketId={id} />
     {market.relationships.map(r => <article key={r.relationship_id} className="research-card"><strong>{r.from_market} {['implication', 'causal', 'prerequisite'].includes(r.kind) ? '→' : '↔'} {r.to_market} · {r.kind}</strong>
       <RelationshipBadges relationship={r} /><p>{r.explanation}</p>{r.source_url && <SourceLink url={r.source_url} />}
       {r.derived_rule ? <small className="muted">Derived from measurement specs: it follows them. Reject or edit a spec to remove it.</small> : DETERMINISTIC_KINDS.includes(r.kind as never) && <button disabled={loading} onClick={() => attempt(() => request({operation: r.verified_at ? 'relationship_unverify' : 'relationship_verify', relationship_id: r.relationship_id}))}>{r.verified_at ? 'Unverify' : 'Verify'}</button>}
@@ -123,18 +124,21 @@ function Relationships({market}: {market: ResearchMarket}): JSX.Element {
     </article>)}</div>}
   </section>
 }
-function Exports({market}: {market: ResearchMarket}): JSX.Element {
+export function Exports({market}: {market: ResearchMarket}): JSX.Element {
   const {request, query, loading} = useResearch()
   const [scope, setScope] = useState('market')
   const [result, setResult] = useState<ResearchPacketResult | null>(null)
   const [format, setFormat] = useState<'shared.md' | 'canonical.json' | 'gpt.md' | 'claude.md'>('shared.md')
   const [copied, setCopied] = useState(false)
+  const [context, setContext] = useState(false)
   return <section className="research-stack"><h2>Frozen research packet</h2><p>Canonical JSON and three Markdown files share one evidence snapshot. Refresh data before building when current quotes are needed.</p>
     <div className="research-row"><select aria-label="Packet scope" value={scope} onChange={e => setScope(e.target.value)}>
       <option value="market">This contract</option>{market.identification.event_id && <option value="event">Entire event</option>}{query.project && <option value="project">Current project</option>}<option value="followed">Followed markets</option>
-    </select><button className="primary" disabled={loading} onClick={() => attempt(async () => {setResult(await request<ResearchPacketResult>({operation: 'packet', ...(scope === 'market' ? {market: market.identification.market_id} : scope === 'event' ? {event: market.identification.event_id!} : scope === 'project' ? {project: query.project} : {})})); setCopied(false)})}>Build & export four files</button>
+    </select><button className="primary" disabled={loading} onClick={() => attempt(async () => {setResult(await request<ResearchPacketResult>({operation: 'packet', ...(context ? {context: true} : {}), ...(scope === 'market' ? {market: market.identification.market_id} : scope === 'event' ? {event: market.identification.event_id!} : scope === 'project' ? {project: query.project} : {})})); setCopied(false)})}>Build & export four files</button>
       {scope === 'event' && <button disabled={loading} onClick={() => attempt(() => request({operation: 'refresh', event: market.identification.event_id!}))}>Refresh every event contract</button>}</div>
-    {result && <><p className="success">Exported to {result.export?.directory}</p><small>Snapshot SHA-256: {result.snapshot_sha256}</small><p>Generated {when(result.packet.generated_at)}</p>
+    <label className="research-check"><input type="checkbox" checked={context} onChange={e => setContext(e.target.checked)} /> Include context (packet v2)</label>
+    <small className="muted">Adds verified constraints, context relationships, specs and shared observables, related markets, catalysts, saved hedge studies and other venues, all from stored records. Off builds the v1 packet unchanged.</small>
+    {result && <><p className="success">Exported to {result.export?.directory}</p><small>Snapshot SHA-256: {result.snapshot_sha256}</small><p>Generated {when(result.packet.generated_at)} · {result.packet.schema_version === 'polyberg_research_packet_v2' ? 'packet v2 (with context)' : 'packet v1'}</p>
       <div className="research-row"><select aria-label="Packet format" value={format} onChange={e => {setFormat(e.target.value as typeof format); setCopied(false)}}>{Object.keys(result.contents).map(f => <option key={f}>{f}</option>)}</select>
         <button onClick={() => attempt(async () => {await window.pm.writeClipboard(result.contents[format]); setCopied(true)})}>{copied ? 'Copied' : 'Copy to clipboard'}</button>
         <button disabled={loading} onClick={() => attempt(async () => setResult(await request<ResearchPacketResult>({operation: 'render', packet_id: result.packet_id})))}>Render same snapshot</button></div>

@@ -81,6 +81,9 @@ def build_parser() -> argparse.ArgumentParser:
         "spec-reject",
         "specs",
         "observables",
+        "hedge-save",
+        "hedge-studies",
+        "affected",
         "rpc",
     ]:
         p = sub.add_parser(op)
@@ -144,6 +147,10 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("tags", nargs="*")
         if op in {"relate", "compare"}:
             p.add_argument("other_market")
+        if op == "compare":
+            p.add_argument(
+                "--context", action="store_true", help="Build packet v2 (relationship context)"
+            )
         if op in {"note", "annotate", "relate"}:
             p.add_argument("text")
         if op == "note":
@@ -171,7 +178,11 @@ def build_parser() -> argparse.ArgumentParser:
                 default=[],
                 metavar="MARKET:SIDE:SHARES:PRICE",
             )
-        if op == "hedge":
+        if op in {"hedge-studies", "affected"}:
+            p.add_argument("market")
+        if op == "affected":
+            p.add_argument("--depth", type=int, help="1 to 3 hops (default 2)")
+        if op in {"hedge", "hedge-save"}:
             p.add_argument("market", help="Primary market (hypothetical position)")
             p.add_argument("--side", choices=["YES", "NO"], required=True)
             p.add_argument("--shares", type=float, required=True)
@@ -186,6 +197,8 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--fee-rate", type=float, help="Override the market's taker fee rate")
             p.add_argument("--probability", action="append", default=[], metavar="SCENARIO_KEY=P")
             p.add_argument("--reduce-fraction", type=float, default=0.5)
+            if op == "hedge-save":
+                p.add_argument("--note", dest="text", help="Why this study was saved")
         if op == "spec-propose":
             target = p.add_mutually_exclusive_group(required=True)
             target.add_argument("--market")
@@ -218,6 +231,9 @@ def build_parser() -> argparse.ArgumentParser:
         _db(p)
         if operation == "build":
             _selection(p)
+            p.add_argument(
+                "--context", action="store_true", help="Build packet v2 (relationship context)"
+            )
         else:
             p.add_argument("packet_id")
         p.add_argument("--output-dir", type=Path)
@@ -290,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
                 args["operation"] = "projects" if action == "list" else f"project_{action}"
             if args.get("operation") == "scenarios":
                 args["legs"] = [_leg(spec) for spec in args["legs"]]
-            if args.get("operation") == "hedge":
+            if args.get("operation") in {"hedge", "hedge_save"}:
                 args["primary"] = {
                     "market": args.pop("market"),
                     "side": args.pop("side"),

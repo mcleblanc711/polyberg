@@ -264,6 +264,28 @@ ALTER TABLE relationships ADD COLUMN derivation TEXT;
     )
 )
 
+# Saved hedge studies (M05): a hedge request and its result, stored as computed. Append-only like
+# every other research record; a re-run is a new study. Inputs and results use the neutral leg
+# names of the hedge explorer (primary, candidates), never account-shaped keys.
+MIGRATIONS.append(
+    (
+        6,
+        """
+CREATE TABLE hedge_studies (
+ study_id INTEGER PRIMARY KEY,
+ market_id TEXT NOT NULL REFERENCES markets(market_id),
+ inputs TEXT NOT NULL,
+ result TEXT NOT NULL,
+ result_sha256 TEXT NOT NULL,
+ computed_at TEXT NOT NULL,
+ note TEXT
+);
+CREATE INDEX hedge_studies_market ON hedge_studies(market_id, study_id);
+"""
+        + _immutable(("hedge_studies",)),
+    )
+)
+
 
 def _statements(script: str):
     statement = ""
