@@ -152,6 +152,64 @@
       "title": "ContextObservable",
       "type": "object"
     },
+    "ContextObserved": {
+      "additionalProperties": false,
+      "description": "A selected market's verified spec read against stored observations (M06).",
+      "properties": {
+        "market_id": {
+          "title": "Market Id",
+          "type": "string"
+        },
+        "spec_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Spec Id"
+        },
+        "readout": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedReadout"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "latest": {
+          "items": {
+            "$ref": "#/$defs/ObservedPoint"
+          },
+          "title": "Latest",
+          "type": "array"
+        }
+      },
+      "required": [
+        "market_id",
+        "spec_id",
+        "readout",
+        "reason",
+        "latest"
+      ],
+      "title": "ContextObserved",
+      "type": "object"
+    },
     "ContextRelationshipItem": {
       "additionalProperties": false,
       "properties": {
@@ -1208,6 +1266,282 @@
       "title": "ObservableMember",
       "type": "object"
     },
+    "ObservedPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "title": "Date",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "first_seen_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Seen At"
+        },
+        "vintages": {
+          "title": "Vintages",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "date",
+        "value",
+        "first_seen_at",
+        "vintages"
+      ],
+      "title": "ObservedPoint",
+      "type": "object"
+    },
+    "ObservedReadout": {
+      "additionalProperties": false,
+      "properties": {
+        "spec_id": {
+          "title": "Spec Id",
+          "type": "integer"
+        },
+        "market_id": {
+          "title": "Market Id",
+          "type": "string"
+        },
+        "observable_key": {
+          "title": "Observable Key",
+          "type": "string"
+        },
+        "aggregation": {
+          "title": "Aggregation",
+          "type": "string"
+        },
+        "operator": {
+          "title": "Operator",
+          "type": "string"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Threshold"
+        },
+        "band_low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Band Low"
+        },
+        "band_high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Band High"
+        },
+        "rolling_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rolling Days"
+        },
+        "rounding": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rounding"
+        },
+        "revision_policy": {
+          "title": "Revision Policy",
+          "type": "string"
+        },
+        "categories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Categories",
+          "type": "array"
+        },
+        "window_start": {
+          "title": "Window Start",
+          "type": "string"
+        },
+        "window_end": {
+          "title": "Window End",
+          "type": "string"
+        },
+        "data_through": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Data Through"
+        },
+        "days_total": {
+          "title": "Days Total",
+          "type": "integer"
+        },
+        "days_elapsed": {
+          "title": "Days Elapsed",
+          "type": "integer"
+        },
+        "days_remaining": {
+          "title": "Days Remaining",
+          "type": "integer"
+        },
+        "missing_dates": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Dates",
+          "type": "array"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "compared_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Compared Value"
+        },
+        "latest_status": {
+          "enum": [
+            "met",
+            "not_met",
+            "open"
+          ],
+          "title": "Latest Status",
+          "type": "string"
+        },
+        "met_in_any_vintage": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Met In Any Vintage"
+        },
+        "first_met_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Met At"
+        },
+        "status": {
+          "enum": [
+            "met",
+            "not_met",
+            "open"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "revised_dates": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Revised Dates",
+          "type": "array"
+        },
+        "note": {
+          "default": "Plain arithmetic on stored rows; not a forecast.",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "spec_id",
+        "market_id",
+        "observable_key",
+        "aggregation",
+        "operator",
+        "threshold",
+        "band_low",
+        "band_high",
+        "rolling_days",
+        "rounding",
+        "revision_policy",
+        "categories",
+        "window_start",
+        "window_end",
+        "data_through",
+        "days_total",
+        "days_elapsed",
+        "days_remaining",
+        "missing_dates",
+        "value",
+        "compared_value",
+        "latest_status",
+        "met_in_any_vintage",
+        "first_met_at",
+        "status",
+        "revised_dates"
+      ],
+      "title": "ObservedReadout",
+      "type": "object"
+    },
     "Outcome": {
       "additionalProperties": false,
       "properties": {
@@ -1293,6 +1627,13 @@
             "$ref": "#/$defs/ContextObservable"
           },
           "title": "Observables",
+          "type": "array"
+        },
+        "observed": {
+          "items": {
+            "$ref": "#/$defs/ContextObserved"
+          },
+          "title": "Observed",
           "type": "array"
         },
         "related_markets": {

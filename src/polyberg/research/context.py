@@ -15,6 +15,7 @@ from polyberg.research.models import (
     Catalyst,
     ContextConstraint,
     ContextObservable,
+    ContextObserved,
     ContextRelationshipItem,
     ContextRelationships,
     ContextSpec,
@@ -24,6 +25,7 @@ from polyberg.research.models import (
     RelatedLink,
     RelatedMarket,
 )
+from polyberg.research.observations import readout as observed
 from polyberg.research.venues import links as venue_links
 from polyberg.research.workspace import Workspace
 
@@ -41,6 +43,22 @@ def _reason(detail) -> str:
     if detail.verified_at is None:
         return "unverified"
     return "involves a market that is not a Yes/No market"
+
+
+def _observed(workspace: Workspace, view) -> ContextObserved:
+    """A selected market's spec read against stored observations, or why it is not."""
+    if view.effective != "verified":
+        reason = f"the spec is {view.effective}, not verified"
+        return ContextObserved(market_id=view.market_id, spec_id=view.spec_id, readout=None,
+                               reason=reason, latest=[])  # fmt: skip
+    result, _, reason = observed.readout(workspace, view)
+    if result is None:
+        return ContextObserved(market_id=view.market_id, spec_id=view.spec_id, readout=None,
+                               reason=reason, latest=[])  # fmt: skip
+    start, end = observed.spec_range(view)
+    latest = observed.series(workspace, view.observable_key, result.categories, start, end)
+    return ContextObserved(market_id=view.market_id, spec_id=view.spec_id, readout=result,
+                           reason=None, latest=latest)  # fmt: skip
 
 
 def build_context(workspace: Workspace, market_ids: Sequence[str]) -> PacketContext:
@@ -96,11 +114,13 @@ def build_context(workspace: Workspace, market_ids: Sequence[str]) -> PacketCont
 
     specs: list[ContextSpec] = []
     observables: dict[str, list[ObservableMember]] = {}
+    observed_data: list[ContextObserved] = []
     for market_id in selected:
         spec = measurement.current(workspace, market_id)
         if spec is None:
             continue
         view = measurement.view(workspace, spec)
+        observed_data.append(_observed(workspace, view))
         specs.append(ContextSpec(market_id=market_id, **view.model_dump(include=_SPEC_FIELDS)))
         if view.status == "rejected":
             continue
@@ -168,6 +188,7 @@ def build_context(workspace: Workspace, market_ids: Sequence[str]) -> PacketCont
         constraints=constraints,
         relationships=ContextRelationships(**groups),
         specs=specs,
+        observed=observed_data,
         observables=[
             ContextObservable(
                 observable_key=key, markets=sorted(members, key=lambda m: m.market_id)
