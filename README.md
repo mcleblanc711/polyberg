@@ -74,6 +74,13 @@ site is only needed to place an order:
   then confirm a link as same, near, related or mirror. Each number keeps its kind
   (real-money last trade, play-money probability). A difference in percentage points appears
   only for `same` links. Polymarket stays the only trading venue.
+- **Hedge explorer** (hypothetical positions only): verify deterministic relationships
+  (mutually exclusive, exhaustive, implication) so they constrain scenarios, then enter a
+  primary position and see which related contracts pay where it loses. Each candidate shows
+  the cost at the visible book with Polymarket's taker fee, P&L per scenario, the change in
+  worst case, a class (arbitrage, full or partial hedge, no protection), baselines, and a
+  Limitations block as prominent as the benefits. Expected values appear only from
+  probabilities you enter. Nothing is placed.
 
 ![Research Overview: price history, outcome quotes and activity](design/screenshots/06-research-overview.png)
 
@@ -82,6 +89,8 @@ site is only needed to place an order:
 ![Research Venues tab: Kalshi and Manifold beside Polymarket with kind badges and differences](design/screenshots/08-research-venues.png)
 
 ![Linking a Kalshi candidate after reading both rule sets side by side](design/screenshots/09-research-venues-link.png)
+
+![Research Hedge tab: scenario matrix, baselines and limitations for a hypothetical position](design/screenshots/10-research-hedge.png)
 
 - [Research workflow and CLI reference](docs/RESEARCH_WORKFLOW.md)
 - [Architecture audit and dependency inventory](docs/RESEARCH_ARCHITECTURE.md)

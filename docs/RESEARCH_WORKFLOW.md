@@ -152,6 +152,29 @@ python -m polyberg.cli research compare MARKET_ID OTHER_MARKET_ID
 
 Directed kinds are `implication`, `causal` and `prerequisite`, from the first market to the second. Symmetric kinds are `related`, `same_topic`, `correlated`, `mutually_exclusive`, `exhaustive`, `complementary`, `overlapping`, `alternative_deadline` and `same_measurement`. Symmetric pairs are stored in sorted order, so reversing them does not duplicate a relationship. These are explicit user assertions, not inferred conclusions. Comparison returns a frozen research view of both contracts, with trading dates, established resolution deadlines/measurement periods, all outcome prices, freshness, rules versions, and relationship explanations.
 
+## Constraints, scenarios and the hedge explorer
+
+```bash
+python -m polyberg.cli research relationship-verify RELATIONSHIP_ID
+python -m polyberg.cli research relationship-unverify RELATIONSHIP_ID
+python -m polyberg.cli research scenarios MARKET_ID OTHER_MARKET_ID --leg MARKET_ID:YES:100:0.60
+python -m polyberg.cli research hedge MARKET_ID --side YES --shares 100 --entry-price 0.60 \
+  --sizing max_loss_in_target --size 20 [--candidate OTHER_MARKET_ID ...] [--fee-rate 0.05] \
+  [--probability KEY=0.5 ...] [--reduce-fraction 0.5]
+```
+
+Each relationship has a fixed class: **deterministic** (`mutually_exclusive`, `exhaustive`, `implication`), **probabilistic**, **hypothesis** or **context** (see [the architecture](RESEARCH_ARCHITECTURE.md#relationship-classes)). Only a *verified* deterministic relationship between two Yes/No markets removes scenarios: `mutually_exclusive` → at most one YES, `exhaustive` → at least one YES, `implication` → if the first is YES so is the second. Verified constraints are followed through markets you did not name: with A ⇒ B ⇒ C verified, A and C are constrained whether or not B is in the request, and links are followed out of neg-risk event members too (at most 8 linked markets are added, with a warning past that). Before scenarios are enumerated, markets you did not request that appear in only one exclusivity group are simplified without changing the result: in an "exactly one" group they merge into a single "one of the others" choice, and in an "at most one" group they are dropped (they can always be NO). If the linked markets still exceed the enumeration cap, only constraints among the requested contracts are applied. In that case, or when the 8-linked-market limit leaves a verified link unfollowed, the scenario list is marked incomplete with a warning, and expected P&L, probability of loss and expected shortfall are not computed from it. A neg-risk event whose markets are all in the workspace gives "exactly one YES". If some are missing, if the public event response carried a child contract without an ID, or if the event is augmented, it gives "at most one YES" with a warning. Everything else is shown as context and never constrains. Markets that are not plain Yes/No are listed as excluded, and their relationships still appear as context.
+
+`scenarios` returns the constraints (with provenance), the feasible scenarios and, given `--leg` entries, the payoff matrix. `hedge` takes a **hypothetical** primary position you type in, never an account holding, and analyses every candidate contract and side. By default the candidates are markets related to the primary plus markets in its event, at most 20. For each it reports:
+- the hedge cost at the visible ask VWAP, including Polymarket's taker fee (`shares × rate × p × (1 − p)`, per level), from the market's public fee schedule unless `--fee-rate` overrides it;
+- P&L per scenario, both *lifetime* (from your entry price) and *incremental* (from today's exit value at the bid VWAP);
+- covered and uncovered losing scenarios, the change in worst case, and capital efficiency (loss reduced in covered scenarios per dollar spent);
+- the class: guaranteed arbitrage, full downside hedge, partial hedge or no protection. The class is decided on the exact executable cost: the book walk, VWAP and taker fees are computed in exact decimal arithmetic (a fee power is exact whenever it is rational, such as 0.16 ** 0.5 = 0.4), so an exact break-even is never arbitrage. When a fee power is irrational, arbitrage must survive a slightly higher fee bound before it is reported. A candidate the visible book cannot fill is marked `insufficient_depth` and is never reported as arbitrage.
+
+Candidates are listed by class, then capital efficiency; insufficient depth only breaks ties and is shown on the row.
+
+Sizing modes are `shares N`, `budget B`, `max_loss_in_target L` (the smallest hedge that keeps the target scenario's loss within L) and `min_retained_profit R` (the largest hedge that keeps at least R when the primary wins). Both are solved level by level against the book and fee: a level whose price plus fee exceeds $1 a share makes more shares worse, so when no size reaches L the hedge is sized where the visible book gets closest, with a warning. Expected P&L, probability of loss and expected shortfall appear only when you supply probabilities for the candidate's scenarios (keys as returned, summing to 1); in the desktop, Apply re-runs the same analysis with them. Baselines always show holding unchanged, exiting now, and reducing by `--reduce-fraction`. Selling sells what the visible bids fill and holds the rest to resolution; with no bids, exit and reduce are shown as unavailable. Every result lists its constraints, context relationships, fee assumption and limitations. Only the top 10 book levels are visible. Nothing is stored or placed.
+
 ## Build and reuse packets
 
 ```bash

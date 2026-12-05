@@ -106,3 +106,16 @@
 .venue-link-form { margin-top:8px; }
 .research-app .venue-summary th,.research-app .venue-summary td { padding:8px 6px; }
 @media(max-width:950px) { .research-sidebar { width:220px; } .research-content { padding:20px 16px; } .workspace-switch span:last-child { display:none; } }
+
+/* Hedge explorer (M03): limitations sit beside the benefit figures, at the same weight. */
+.hedge-summary { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.hedge-baselines { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; }
+.hedge-limitations ul { margin:0; padding-left:18px; display:grid; gap:4px; }
+.hedge-matrix tr.uncovered td, .hedge-matrix tr.uncovered th { background:rgba(220, 80, 80, 0.12); }
+tr.selected th, tr.selected td { outline:1px solid currentColor; }
+.hedge-badges { gap:6px; align-items:center; }
+.badge { font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid currentColor; text-transform:uppercase; letter-spacing:0.04em; }
+.badge.deterministic, .badge.constraint { color:#7fd1a1; }
+.badge.probabilistic { color:#e0b86a; }
+.badge.hypothesis { color:#c49bea; }
+.badge.context { color:#9aa4b2; }

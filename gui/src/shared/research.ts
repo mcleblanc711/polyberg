@@ -3,7 +3,7 @@ export const RESEARCH_OPERATIONS = [
   'status', 'tags', 'archive', 'unarchive', 'projects', 'project_create', 'project_add',
   'project_remove', 'note', 'verify', 'rules', 'annotate', 'relate', 'compare', 'history',
   'price_history', 'book', 'packet', 'render', 'venue_search', 'venue_preview', 'venue_link',
-  'venue_unlink', 'venues'
+  'venue_unlink', 'venues', 'relationship_verify', 'relationship_unverify', 'scenarios', 'hedge'
 ] as const
 export const SPANS = ['1d', '1w', '1m', 'max'] as const
 export type ResearchSpan = typeof SPANS[number]
@@ -22,6 +22,17 @@ export type VenueName = typeof VENUES[number]
 export type VenueRelation = typeof VENUE_RELATIONS[number]
 export type VenueOrientation = typeof ORIENTATIONS[number]
 export const ANNOTATIONS = ['conditions', 'oracle', 'resolution_source', 'fallback', 'ambiguity', 'dispute', 'measurement_period', 'resolution_deadline'] as const
+export const SIDES = ['YES', 'NO'] as const
+export type Side = typeof SIDES[number]
+export const SIZING_MODES = ['shares', 'budget', 'max_loss_in_target', 'min_retained_profit'] as const
+export type SizingMode = typeof SIZING_MODES[number]
+// Classes in rank order (scenarios.CLASSES); deterministic kinds can become constraints once verified.
+export const HEDGE_CLASSES = ['guaranteed_arbitrage', 'full_downside_hedge', 'partial_hedge', 'no_protection'] as const
+export const DETERMINISTIC_KINDS = ['mutually_exclusive', 'exhaustive', 'implication'] as const
+// Hypothetical legs the user types in. Never positions, balances or orders.
+export interface ResearchLeg { market: string; side: Side; shares: number; price: number }
+export interface HedgePrimary { market: string; side: Side; shares: number; entry_price: number }
+export interface HedgeSizing { mode: SizingMode; value: number }
 export interface ResearchSource { url: string; title?: string; published_at?: string | null; observed_at?: string | null }
 export interface ResearchRequest {
   operation: typeof RESEARCH_OPERATIONS[number]
@@ -32,6 +43,9 @@ export interface ResearchRequest {
   span?: ResearchSpan; refetch?: boolean
   venue?: VenueName; external_id?: string; external_outcome?: string; outcome_id?: string
   relation?: VenueRelation; orientation?: VenueOrientation; link_id?: number
+  relationship_id?: number; market_ids?: string[]; legs?: ResearchLeg[]; primary?: HedgePrimary
+  candidates?: string[]; sizing?: HedgeSizing; fee_rate?: number
+  scenario_probabilities?: Record<string, number>; reduce_fraction?: number
 }
 export interface ResearchOutcome {
   outcome_id: string; index: number; label: string; token_id: string | null
@@ -66,6 +80,9 @@ export interface ResearchEntry {
 export interface ResearchRelationship {
   relationship_id: number; from_market: string; to_market: string; kind: string
   explanation: string; source_url: string | null; created_at: string
+  // Research responses only; frozen packets carry none of these.
+  verified_at?: string | null; relationship_class?: 'deterministic' | 'probabilistic' | 'hypothesis' | 'context'
+  role?: 'constraint' | 'context'
 }
 export interface ResearchMarket {
   identification: ResearchIdentity; status: string; followed: boolean; tags: string[]; projects: string[]
@@ -159,6 +176,41 @@ export interface ResearchPacketResult {
   contents: Record<'canonical.json' | 'shared.md' | 'gpt.md' | 'claude.md', string>
   export?: { directory: string }
 }
+export interface HedgeFill {
+  requested: number | null; shares: number; average_price: number | null; notional: number
+  fees: number; levels_used: number; insufficient_depth: boolean
+}
+export interface HedgeConstraint { kind: string; members: string[]; provenance: string }
+export interface HedgeContext {
+  relationship_id: number; from_market: string; to_market: string; kind: string; relationship_class: string
+  verified: boolean; explanation: string; source_url: string | null; reason: string
+}
+export interface HedgeScenarioRow {
+  key: string; label: string; primary_lifetime: number; hedge: number; combined_lifetime: number
+  primary_incremental: number | null; combined_incremental: number | null
+  losing: boolean; covered: boolean; probability: number | null
+}
+export interface HedgeCandidate {
+  market: string; side: Side; label: string; kind: typeof HEDGE_CLASSES[number]; insufficient_depth: boolean
+  hedge_shares: number; hedge_cost: number; fill: HedgeFill | null; closed_form_estimate: number | null
+  scenarios: HedgeScenarioRow[]; target_scenario: string | null; target_pnl: number | null
+  primary_win_pnl: number | null; min_pnl: number; max_pnl: number; worst_case_change: number | null
+  incremental_min: number | null; incremental_max: number | null; covered: string[]; uncovered: string[]
+  capital_efficiency: number | null; probabilities: string; expected_pnl: number | null
+  probability_of_loss: number | null; expected_shortfall: number | null
+  constraints: HedgeConstraint[]; warnings: string[]
+}
+export interface HedgeBaseline {
+  name: 'unchanged' | 'exit' | 'reduce'; description: string; available: boolean; pnl_by_scenario: Record<string, number>
+  min_pnl: number | null; max_pnl: number | null; warnings: string[]
+}
+export interface HedgeAnalysis {
+  primary: HedgePrimary; primary_label: string; sizing: HedgeSizing; reduce_fraction: number
+  fees: string; fee_terms: {market_id: string; rate: number; exponent: number; source: string}[]
+  exit: HedgeFill | null; baselines: HedgeBaseline[]; candidates: HedgeCandidate[]
+  excluded: {market_id: string; reason: string}[]; constraints: HedgeConstraint[]; context: HedgeContext[]
+  probabilities: string; warnings: string[]; limitations: string[]
+}
 export interface ResearchBridge {
   request: <T = Record<string, unknown>>(request: ResearchRequest) => Promise<T>
   selectWorkspace: (workspace: 'research' | 'legacy') => Promise<void>
@@ -170,7 +222,7 @@ export function validateResearchRequest(value: unknown): ResearchRequest {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid research request')
   const v = value as Record<string, unknown>
   const strings = ['reference', 'market', 'event', 'project', 'status', 'category', 'text', 'kind', 'source_url', 'other_market', 'packet_id', 'external_id', 'external_outcome', 'outcome_id']
-  const keys = new Set(['operation', ...strings, 'all_markets', 'include_closed', 'refetch', 'span', 'tags', 'sources', 'entry_id', 'version_id', 'venue', 'relation', 'orientation', 'link_id'])
+  const keys = new Set(['operation', ...strings, 'all_markets', 'include_closed', 'refetch', 'span', 'tags', 'sources', 'entry_id', 'version_id', 'venue', 'relation', 'orientation', 'link_id', ...HEDGE_FIELDS])
   if (Object.keys(v).some(k => !keys.has(k)) || !RESEARCH_OPERATIONS.includes(v.operation as never)) throw new Error('Invalid research operation or field')
   for (const key of strings) if (v[key] !== undefined && (typeof v[key] !== 'string' || (v[key] as string).length > 200000)) throw new Error('Invalid research string')
   for (const key of ['all_markets', 'include_closed', 'refetch']) if (v[key] !== undefined && typeof v[key] !== 'boolean') throw new Error('Invalid research flag')
@@ -180,7 +232,8 @@ export function validateResearchRequest(value: unknown): ResearchRequest {
   if (v.orientation !== undefined && !ORIENTATIONS.includes(v.orientation as never)) throw new Error('Invalid venue orientation')
   if (v.external_id !== undefined && !/^[A-Za-z0-9._:-]{1,200}$/.test(v.external_id as string)) throw new Error('Invalid venue market identifier')
   for (const key of ['external_outcome', 'outcome_id']) if (v[key] !== undefined && (v[key] as string).length > 200) throw new Error('Invalid venue outcome')
-  for (const key of ['entry_id', 'version_id', 'link_id']) if (v[key] !== undefined && (!Number.isSafeInteger(v[key]) || (v[key] as number) < 1)) throw new Error('Invalid research ID')
+  for (const key of ['entry_id', 'version_id', 'link_id', 'relationship_id']) if (v[key] !== undefined && (!Number.isSafeInteger(v[key]) || (v[key] as number) < 1)) throw new Error('Invalid research ID')
+  validateHedgeFields(v)
   if (v.tags !== undefined && (!Array.isArray(v.tags) || v.tags.some(t => typeof t !== 'string'))) throw new Error('Invalid research tags')
   if (v.sources !== undefined) {
     if (!Array.isArray(v.sources)) throw new Error('Invalid research sources')
@@ -194,4 +247,42 @@ export function validateResearchRequest(value: unknown): ResearchRequest {
   }
   if (new TextEncoder().encode(JSON.stringify(v)).length > 2000000) throw new Error('Research request too large')
   return v as unknown as ResearchRequest
+}
+
+const HEDGE_FIELDS = ['relationship_id', 'market_ids', 'legs', 'primary', 'candidates', 'sizing', 'fee_rate', 'scenario_probabilities', 'reduce_fraction']
+const isObject = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
+const finite = (x: unknown, low: number, high: number): boolean => typeof x === 'number' && Number.isFinite(x) && x >= low && x <= high
+const marketId = (x: unknown): boolean => typeof x === 'string' && x.length > 0 && x.length <= 200
+function exactKeys(value: unknown, keys: string[], what: string): Record<string, unknown> {
+  if (!isObject(value) || Object.keys(value).some(k => !keys.includes(k)) || keys.some(k => !(k in value))) throw new Error(`Invalid ${what}`)
+  return value
+}
+// Hypothetical legs and hedge parameters: exact allowlists, so account-shaped keys never pass.
+function validateHedgeFields(v: Record<string, unknown>): void {
+  // The same limits as polyberg.research.service.Request.
+  for (const [key, most] of [['market_ids', 50], ['candidates', 100]] as const) {
+    const list = v[key]
+    if (list !== undefined && (!Array.isArray(list) || list.length > most || !list.every(marketId))) throw new Error('Invalid market list')
+  }
+  if (v.legs !== undefined) {
+    if (!Array.isArray(v.legs) || v.legs.length > 50) throw new Error('Invalid legs')
+    for (const leg of v.legs) {
+      const l = exactKeys(leg, ['market', 'side', 'shares', 'price'], 'leg')
+      if (!marketId(l.market) || !SIDES.includes(l.side as never) || !finite(l.shares, 0, 1e9) || !finite(l.price, 0, 1)) throw new Error('Invalid leg')
+    }
+  }
+  if (v.primary !== undefined) {
+    const p = exactKeys(v.primary, ['market', 'side', 'shares', 'entry_price'], 'primary leg')
+    if (!marketId(p.market) || !SIDES.includes(p.side as never) || !finite(p.shares, Number.MIN_VALUE, 1e9) || !finite(p.entry_price, 0, 1)) throw new Error('Invalid primary leg')
+  }
+  if (v.sizing !== undefined) {
+    const z = exactKeys(v.sizing, ['mode', 'value'], 'sizing')
+    if (!SIZING_MODES.includes(z.mode as never) || !finite(z.value, 0, 1e9)) throw new Error('Invalid sizing')
+  }
+  if (v.fee_rate !== undefined && !finite(v.fee_rate, 0, 1)) throw new Error('Invalid fee rate')
+  if (v.reduce_fraction !== undefined && !finite(v.reduce_fraction, 0, 1)) throw new Error('Invalid reduce fraction')
+  if (v.scenario_probabilities !== undefined) {
+    const probabilities = v.scenario_probabilities
+    if (!isObject(probabilities) || Object.keys(probabilities).length > 64 || Object.values(probabilities).some(p => !finite(p, 0, 1))) throw new Error('Invalid scenario probabilities')
+  }
 }

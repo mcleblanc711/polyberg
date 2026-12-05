@@ -32,6 +32,38 @@ describe('research operation boundary', () => {
   ])('rejects unsupported venue fields and values: %j', request => {
     expect(() => validateResearchRequest(request)).toThrow()
   })
+  it('accepts relationship verification, scenarios and hedge requests', () => {
+    expect(validateResearchRequest({operation: 'relationship_verify', relationship_id: 4}).relationship_id).toBe(4)
+    expect(validateResearchRequest({operation: 'relationship_unverify', relationship_id: 4}).operation).toBe('relationship_unverify')
+    expect(validateResearchRequest({operation: 'scenarios', market_ids: ['910003', '910002'], legs: [{market: '910003', side: 'YES', shares: 100, price: 0.6}]}).legs).toHaveLength(1)
+    const hedge = validateResearchRequest({operation: 'hedge', primary: {market: '910003', side: 'YES', shares: 100, entry_price: 0.6},
+      candidates: ['910002'], sizing: {mode: 'max_loss_in_target', value: 20}, fee_rate: 0.05,
+      scenario_probabilities: {'910003': 0.5, '910002': 0.3, none: 0.2}, reduce_fraction: 0.25})
+    expect(hedge.sizing?.mode).toBe('max_loss_in_target')
+  })
+  it.each([
+    {operation: 'hedge', positions: []},
+    {operation: 'hedge', open_orders: []},
+    {operation: 'hedge', primary: {market: '910003', side: 'YES', shares: 1, entry_price: 0.5, wallet: 'SYNTHETIC_SECRET'}},
+    {operation: 'hedge', primary: {market: '910003', side: 'YES', shares: 1}},
+    {operation: 'hedge', primary: {market: '910003', side: 'MAYBE', shares: 1, entry_price: 0.5}},
+    {operation: 'hedge', primary: {market: '910003', side: 'YES', shares: 0, entry_price: 0.5}},
+    {operation: 'hedge', primary: {market: '910003', side: 'YES', shares: 1, entry_price: 1.5}},
+    {operation: 'hedge', sizing: {mode: 'kelly', value: 1}},
+    {operation: 'hedge', sizing: {mode: 'shares', value: -1}},
+    {operation: 'hedge', fee_rate: 2},
+    {operation: 'hedge', reduce_fraction: '0.5'},
+    {operation: 'hedge', scenario_probabilities: {none: 'half'}},
+    {operation: 'hedge', candidates: [7]},
+    {operation: 'scenarios', legs: [{market: '910003', side: 'YES', shares: 1, price: 0.5, balance: 1}]},
+    {operation: 'scenarios', legs: [{market: '910003', side: 'YES', shares: Number.POSITIVE_INFINITY, price: 0.5}]},
+    {operation: 'relationship_verify', relationship_id: '4'},
+    {operation: 'scenarios', market_ids: Array.from({length: 51}, (_, i) => String(900000 + i))},
+    {operation: 'hedge', candidates: Array.from({length: 101}, (_, i) => String(900000 + i))},
+    {operation: 'scenarios', market_ids: ['']}
+  ])('rejects account-shaped or invalid hedge fields: %j', request => {
+    expect(() => validateResearchRequest(request)).toThrow()
+  })
   it.each([
     {operation: 'legacy'}, {operation: 'runStage', name: 'ladder'},
     {operation: 'list', wallet: 'SYNTHETIC_SECRET'}, {operation: 'list', db: '/legacy/account.json'},
