@@ -26,7 +26,9 @@ from polyberg.research.storage import Store
 from polyberg.research.workspace import Workspace
 
 RULES = json.loads(
-    (Path(__file__).parent / "fixtures/research_specs/portwatch_rules.json").read_text()
+    (Path(__file__).parent / "fixtures/research_specs/portwatch_rules.json").read_text(
+        encoding="utf-8"
+    )
 )
 SCOPE = "container, dry bulk, roll-on/roll-off, general cargo, tanker"
 
