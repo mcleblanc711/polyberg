@@ -93,6 +93,11 @@ site is only needed to place an order:
   catalysts, saved hedge studies with their uncovered scenarios, and other venues. The
   instructions ask how the thesis fails and which related contracts pay when it does.
   **Affected** (Relationships tab) lists every market a contract reaches within 1–3 hops.
+- **Observed data** (M06): import the IMF PortWatch Daily Chokepoints CSV you downloaded
+  (Polyberg never fetches PortWatch) and every revision is kept with when it was first seen.
+  For a verified spec, the Overview shows the series against the threshold, the aggregate so
+  far, days remaining, missing and revised dates, and whether the data already settles it.
+  Arithmetic only, never a forecast.
 
 ![Research Overview: price history, outcome quotes and activity](design/screenshots/06-research-overview.png)
 
@@ -109,6 +114,8 @@ site is only needed to place an order:
 ![Research Relationships tab: the contracts this one affects within two hops, with each step's class](design/screenshots/12-research-affected.png)
 
 ![Research Hedge tab: a saved hedge study with its uncovered scenarios](design/screenshots/13-research-hedge-studies.png)
+
+![Research Overview: PortWatch transit calls against a verified weekly spec, with the read-out and a revised date](design/screenshots/14-research-observed.png)
 
 - [Research workflow and CLI reference](docs/RESEARCH_WORKFLOW.md)
 - [Architecture audit and dependency inventory](docs/RESEARCH_ARCHITECTURE.md)

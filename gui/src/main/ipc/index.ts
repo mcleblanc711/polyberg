@@ -1,7 +1,7 @@
 import { clipboard, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import { IPC, type ArtifactName, type Catalyst, type DraftOrder, type PasteKind, type ResponseSlot, type SchemaName } from '../../shared/contract'
 import { RESEARCH_IPC } from '../../shared/research'
-import { runResearch, startResearchWatch, stopResearchWatch } from './research'
+import { importObservations, runResearch, startResearchWatch, stopResearchWatch } from './research'
 import { clearWorkspace, requireLegacy, selectWorkspace } from './workspaceAccess'
 
 let registered = false
@@ -9,6 +9,7 @@ export const registerIpc = (): void => {
   if (registered) return
   registered = true
   ipcMain.handle(RESEARCH_IPC.request, (_evt, request: unknown) => runResearch(request))
+  ipcMain.handle(RESEARCH_IPC.importObservations, (evt) => importObservations(evt.sender))
   ipcMain.handle(RESEARCH_IPC.watchStart, async (evt) => {
     selectWorkspace(evt.sender.id, 'research')
     const { stopWatch } = await import('./watcher')

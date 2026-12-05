@@ -134,3 +134,15 @@ tr.selected th, tr.selected td { outline:1px solid currentColor; }
 .affected-path { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin:4px 0 0; }
 .badge.observable { opacity:0.85; border-style:dashed; }
 .hedge-studies { margin:0; padding-left:18px; display:grid; gap:6px; }
+/* Observed data (M06): PortWatch series against a verified spec. */
+.observed-chart { width:100%; height:auto; display:block; margin:8px 0; }
+.observed-chart text { fill:#a08aa0; font:11px 'JetBrains Mono',monospace; }
+.observed-chart .grid { stroke:#2a0928; stroke-width:1; }
+.observed-window { fill:#00ffd1; fill-opacity:0.06; }
+.observed-threshold { stroke:#ffb420; stroke-width:1.5; stroke-dasharray:6 4; }
+.observed-daily { fill:none; stroke:#a08aa0; stroke-width:1; stroke-opacity:0.6; }
+.observed-line { fill:none; stroke:#00ffd1; stroke-width:2; }
+.observed-dot { fill:#00ffd1; }
+.observed-card dd.observed-met { color:#00ffd1; }
+.observed-card dd.observed-not_met { color:#ff4f7b; }
+.observed-revised { background:#3a2400; color:#ffb420; }
