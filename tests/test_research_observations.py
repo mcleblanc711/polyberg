@@ -571,3 +571,18 @@ def test_the_gui_names_exactly_the_tracked_chokepoints():
     names = line.split("[", 1)[1].rsplit("]", 1)[0]
     keys = [portwatch.chokepoint(n.strip().strip("'")) for n in names.split(",")]
     assert sorted(keys) == sorted(portwatch.CHOKEPOINTS)
+
+
+def test_r1_the_gui_test_pins_the_whole_chart_refusal():
+    # The renderer test asserts the message verbatim; keep it identical to the parser's.
+    test = Path(__file__).parents[1] / "gui/src/renderer/src/research/observed.test.tsx"
+    assert f"const message = '{portwatch.CHART_DOWNLOAD}'" in test.read_text(encoding="utf-8")
+
+
+def test_r1_an_all_untracked_file_is_refused_even_with_an_explicit_window(workspace):
+    gibraltar = GOOD_ROW.replace("Bab el-Mandeb Strait", "Strait of Gibraltar")
+    content = "\n".join([HEADER, gibraltar]) + "\n"
+    for window in ({}, {"end": "2026-12-03"}, {"start": "2026-12-01", "end": "2026-12-03"}):
+        with pytest.raises(ValueError, match="The file has no rows for a tracked chokepoint"):
+            load(workspace, content, **window)
+    assert workspace.store.one("SELECT count(*) AS n FROM observation_imports")["n"] == 0
