@@ -290,7 +290,7 @@ class ResearchPacket(StrictModel):
 class FrozenPacket(StrictModel):
     packet_id: str = Field(pattern=r"^[a-f0-9]{64}$")
     snapshot_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
-    packet: ResearchPacket
+    packet: ResearchPacket | ResearchPacketV2 = Field(discriminator="schema_version")
 
     @model_validator(mode="after")
     def snapshot_identity(self):
@@ -581,3 +581,186 @@ class VenueSummary(StrictModel):
     effective_probability: float | None = Field(default=None, ge=0, le=1)
     gap_pp: float | None = None
     retrieved_at: str | None = None
+
+
+# --- Research packet v2 (M05): the relationship context of the selected markets -----------
+# Everything here is read from stored records at freeze time. Constraints are computed from
+# verified deterministic relationships; every other relationship is context, never a number.
+
+PACKET_V2 = "polyberg_research_packet_v2"
+
+
+class ContextConstraint(StrictModel):
+    kind: str
+    members: list[str]
+    provenance: str
+
+
+class ContextRelationshipItem(StrictModel):
+    relationship_id: int
+    from_market: str
+    to_market: str
+    kind: RelationKind
+    relationship_class: RelationshipClass
+    verified: bool
+    explanation: str
+    source_url: str | None = None
+    reason: str  # why it does not constrain
+
+
+class ContextRelationships(StrictModel):
+    """Relationships that do not constrain, by class. ``deterministic`` holds only those that
+    are unverified or involve a market that is not Yes/No."""
+
+    deterministic: list[ContextRelationshipItem]
+    probabilistic: list[ContextRelationshipItem]
+    hypothesis: list[ContextRelationshipItem]
+    context: list[ContextRelationshipItem]
+
+
+class ContextSpec(StrictModel):
+    market_id: str
+    spec_id: int
+    observable_key: str
+    aggregation: str
+    window_start: str | None = None
+    window_end: str
+    rolling_days: int | None = None
+    operator: str
+    threshold: float | None = None
+    band_low: float | None = None
+    band_high: float | None = None
+    rounding: str | None = None
+    revision_policy: str
+    vessel_scope: str
+    rule_quote: str
+    source: str
+    status: Literal["proposed", "verified", "rejected"]
+    effective: Literal["proposed", "verified", "rejected", "stale"]
+    stale: bool
+    stale_reason: str | None = None
+
+
+class ObservableMember(StrictModel):
+    market_id: str
+    question: str
+    spec_id: int
+    effective: str
+    selected: bool
+
+
+class ContextObservable(StrictModel):
+    observable_key: str
+    markets: list[ObservableMember]
+
+
+class RelatedLink(StrictModel):
+    selected_market: str
+    kind: str  # a relationship kind, or "shared_observable"
+    relationship_class: Literal["deterministic", "probabilistic", "hypothesis", "context",
+                                "observable"]  # fmt: skip
+    relationship_id: int | None = None
+    verified: bool
+
+
+class RelatedMarket(StrictModel):
+    market_id: str
+    question: str
+    links: list[RelatedLink]
+    retrieved_at: str | None = None
+    quotes: list[Quote]
+
+
+class Catalyst(StrictModel):
+    market_id: str
+    entry_id: int
+    text: str
+    created_at: str
+    verified_at: str | None = None
+    sources: list[Source]
+
+
+class StudyCandidate(StrictModel):
+    market: str
+    side: Literal["YES", "NO"]
+    kind: str
+    min_pnl: float
+    max_pnl: float
+    uncovered: list[str]
+
+
+class StudySummary(StrictModel):
+    study_id: int
+    market_id: str
+    computed_at: str
+    note: str | None = None
+    result_sha256: str
+    primary_side: Literal["YES", "NO"]
+    primary_shares: float
+    primary_entry_price: float
+    sizing_mode: str
+    sizing_value: float
+    candidates: list[StudyCandidate]
+
+
+class ContextVenue(StrictModel):
+    """A confirmed link to another venue and its latest cached comparison. Information only:
+    Polymarket remains the sole trading venue."""
+
+    market_id: str
+    link_id: int
+    outcome_id: str
+    venue: VenueName
+    relation: VenueRelation
+    orientation: Orientation
+    title: str | None = None
+    money_kind: MoneyKind | None = None
+    price_kind: PriceKind | None = None
+    effective_probability: float | None = Field(default=None, ge=0, le=1)
+    gap_pp: float | None = None
+    retrieved_at: str | None = None
+    information_only: Literal[True] = True
+
+
+class PacketContext(StrictModel):
+    constraints: list[ContextConstraint]
+    relationships: ContextRelationships
+    specs: list[ContextSpec]
+    observables: list[ContextObservable]
+    related_markets: list[RelatedMarket]
+    catalysts: list[Catalyst]
+    hedge_studies: list[StudySummary]
+    venues: list[ContextVenue]
+    warnings: list[str]
+
+
+class ResearchPacketV2(StrictModel):
+    """Everything in v1, unchanged and in the same order, plus ``context``."""
+
+    schema_version: Literal["polyberg_research_packet_v2"] = PACKET_V2
+    generated_at: str
+    max_age_hours: float = Field(gt=0)
+    selection: str
+    events: list[Event]
+    markets: list[ResearchMarket]
+    warnings: list[str]
+    context: PacketContext
+
+    @field_validator("generated_at")
+    @classmethod
+    def generation_timestamp(cls, value: str) -> str:
+        return ResearchPacket.generation_timestamp(value)
+
+
+AnyPacket = ResearchPacket | ResearchPacketV2
+
+
+def parse_packet(text: str | bytes) -> AnyPacket:
+    """A stored or exported packet of either version, chosen by its ``schema_version``."""
+    data = json.loads(text)
+    if isinstance(data, dict) and data.get("schema_version") == PACKET_V2:
+        return ResearchPacketV2.model_validate_json(text)
+    return ResearchPacket.model_validate_json(text)
+
+
+FrozenPacket.model_rebuild()

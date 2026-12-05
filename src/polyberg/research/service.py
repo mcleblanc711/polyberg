@@ -9,7 +9,8 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from polyberg.config import get_max_context_age_hours
-from polyberg.research import derive, measurement
+from polyberg.research import derive, measurement, studies
+from polyberg.research.affected import MAX_DEPTH, affected
 from polyberg.research.constraints import build_constraints, scenario_key, scenario_space
 from polyberg.research.hedging import PrimaryInput, SizingInput, analyze_hedge
 from polyberg.research.measurement import SpecFields
@@ -83,6 +84,9 @@ class Request(StrictModel):
         "spec_reject",
         "specs",
         "observables",
+        "hedge_save",
+        "hedge_studies",
+        "affected",
     ]
     reference: str | None = Field(default=None, max_length=2000)
     market: str | None = None
@@ -124,6 +128,9 @@ class Request(StrictModel):
     # Measurement specs (M04).
     spec_id: int | None = Field(default=None, ge=1)
     spec: SpecFields | None = None
+    # Packet v2 and affected contracts (M05).
+    context: bool = False
+    depth: int | None = Field(default=None, ge=1, le=MAX_DEPTH)
 
     @model_validator(mode="after")
     def selection(self):
@@ -226,6 +233,21 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
         ).model_dump()
     if op in _SPEC_OPERATIONS:
         return spec_operation(workspace, r)
+    if op == "hedge_save":
+        return studies.save(
+            workspace,
+            required(r.primary),
+            candidates=r.candidates,
+            sizing=required(r.sizing),
+            fee_rate=r.fee_rate,
+            scenario_probabilities=r.scenario_probabilities,
+            reduce_fraction=r.reduce_fraction,
+            note=r.text,
+        )
+    if op == "hedge_studies":
+        return {"studies": studies.studies(workspace, required(mid))}
+    if op == "affected":
+        return affected(workspace, required(mid), r.depth)
     if op == "price_history":
         return workspace.price_history(required(mid), r.span or "1w", r.refetch).model_dump()
     if op == "book":
@@ -327,7 +349,14 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
             frozen = load_frozen(workspace, required(r.packet_id))
         else:
             ids = [required(mid), required(r.other_market)] if op == "compare" else None
-            frozen = freeze(workspace, market=mid, event=r.event, project=r.project, market_ids=ids)
+            frozen = freeze(
+                workspace,
+                market=mid,
+                event=r.event,
+                project=r.project,
+                market_ids=ids,
+                context=r.context,
+            )
         result = frozen.model_dump()
         result["contents"] = render(frozen)
         if op != "compare":
