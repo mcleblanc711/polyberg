@@ -410,6 +410,17 @@ def test_affected_follows_every_class_to_the_depth_and_ends_on_cycles(workspace,
     assert CHAIN[3] not in reached(from_end)
 
 
+def test_affected_skips_withdrawn_derived_implications(workspace, fake):
+    chain(workspace, fake)
+    workspace.db.execute(
+        "INSERT INTO relationships(from_market,to_market,kind,explanation,created_at,derivation)"
+        " VALUES (?,?,'implication','derived and withdrawn',?,'max_to_sum:1,2')",
+        (CHAIN[3], CHAIN[0], AT),
+    )
+    paths = reached(op(workspace, operation="affected", market=CHAIN[3], depth=1))
+    assert paths == {CHAIN[2]: [(CHAIN[3], CHAIN[2], "same_topic")]}
+
+
 def test_affected_depth_is_bounded(workspace, fake):
     chain(workspace, fake)
     for depth in (0, 4):

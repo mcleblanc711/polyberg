@@ -1,6 +1,7 @@
 """Affected contracts (M05): which stored markets a market reaches through relationships.
 
-A breadth-first search over relationships of every class, in both directions, and over shared
+A breadth-first search over relationships of every class (except withdrawn derived
+implications, which are history), in both directions, and over shared
 observables (markets whose current, not rejected, measurement spec reads the same
 ``observable_key``). Plain Python over SQLite. Each market is reported once, at its shortest
 distance, with the first path found in a fixed order, so the result is deterministic and the
@@ -29,9 +30,10 @@ def _observables(workspace: Workspace) -> dict[str, str]:
 def _edges(workspace: Workspace) -> dict[str, list[dict]]:
     """Every market's outgoing steps, sorted so traversal order is fixed."""
     edges: dict[str, list[dict]] = {}
+    # A derived implication whose specs stopped holding is kept as history, not as a link.
     for row in workspace.store.all(
         "SELECT relationship_id, from_market, to_market, kind, verified_at FROM relationships "
-        "ORDER BY relationship_id"
+        "WHERE derivation IS NULL OR verified_at IS NOT NULL ORDER BY relationship_id"
     ):
         step = {
             "kind": row["kind"],
