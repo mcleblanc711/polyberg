@@ -318,6 +318,15 @@ def test_classify_figures_never_contradict_its_class() -> None:
     )
 
 
+@pytest.mark.parametrize("fee", [Decimal("NaN"), Decimal("sNaN"), Decimal("-0.01")])
+def test_a_bad_decimal_fee_raises_scenario_error(fee: Decimal) -> None:
+    states = enumerate_scenarios(["a"])
+    with pytest.raises(ScenarioError, match="fee_rate"):
+        payoff_matrix([Leg("a", "YES", 1, 0.5)], states, fee_rate=fee)
+    with pytest.raises(ScenarioError, match="fee_rate"):
+        classify([Leg("a", "YES", 1, 0.5)], [], states, fee_rate=fee)
+
+
 def test_classify_accepts_float_int_and_decimal_subclasses() -> None:
     class Fee(float, Enum):
         STANDARD = 0.02

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ANNOTATIONS, CATEGORIES, RELATIONSHIPS, STATUSES, type ResearchDiscovery, type ResearchMarket, type ResearchPacketResult, type ResearchRules, type ResearchRulesChange, type ResearchRulesResult } from '../../../shared/research'
+import { ANNOTATIONS, CATEGORIES, DETERMINISTIC_KINDS, RELATIONSHIPS, STATUSES, type ResearchRelationship, type ResearchDiscovery, type ResearchMarket, type ResearchPacketResult, type ResearchRules, type ResearchRulesChange, type ResearchRulesResult } from '../../../shared/research'
 import { SourceLink, attempt, px, signedPx, when } from './common'
+import { HedgePanel } from './HedgePanel'
 import { ActivityCard, BookPanel, EventContextCard, PriceHistoryPanel } from './MarketViewer'
 import { useResearch } from './ResearchProvider'
 import { VenueSummaryCard, VenuesPanel } from './VenuesPanel'
@@ -85,6 +86,11 @@ function RulesPanel({market}: {market: ResearchMarket}): JSX.Element {
     </> : <p className="warning">Market rules unavailable from the public source.</p>}
   </section>
 }
+export function RelationshipBadges({relationship: r}: {relationship: ResearchRelationship}): JSX.Element {
+  return <div className="research-row hedge-badges"><span className={`badge ${r.relationship_class || 'context'}`}>{r.relationship_class || 'unclassified'}</span>
+    <span className={`badge ${r.role === 'constraint' ? 'constraint' : 'context'}`}>{r.role === 'constraint' ? 'constraint' : 'context'}</span>
+    {r.verified_at ? <small className="success">Verified · {when(r.verified_at)}</small> : DETERMINISTIC_KINDS.includes(r.kind as never) && <small className="muted">Unverified: does not constrain scenarios</small>}</div>
+}
 function Relationships({market}: {market: ResearchMarket}): JSX.Element {
   const {request, loading} = useResearch()
   const [other, setOther] = useState('')
@@ -94,7 +100,10 @@ function Relationships({market}: {market: ResearchMarket}): JSX.Element {
   const [comparison, setComparison] = useState<ResearchPacketResult | null>(null)
   const id = market.identification.market_id
   return <section className="research-stack"><h2>Related contracts</h2>
-    {market.relationships.map(r => <article key={r.relationship_id} className="research-card"><strong>{r.from_market} {['implication', 'causal', 'prerequisite'].includes(r.kind) ? '→' : '↔'} {r.to_market} · {r.kind}</strong><p>{r.explanation}</p>{r.source_url && <SourceLink url={r.source_url} />}</article>)}
+    {market.relationships.map(r => <article key={r.relationship_id} className="research-card"><strong>{r.from_market} {['implication', 'causal', 'prerequisite'].includes(r.kind) ? '→' : '↔'} {r.to_market} · {r.kind}</strong>
+      <RelationshipBadges relationship={r} /><p>{r.explanation}</p>{r.source_url && <SourceLink url={r.source_url} />}
+      {DETERMINISTIC_KINDS.includes(r.kind as never) && <button disabled={loading} onClick={() => attempt(() => request({operation: r.verified_at ? 'relationship_unverify' : 'relationship_verify', relationship_id: r.relationship_id}))}>{r.verified_at ? 'Unverify' : 'Verify'}</button>}
+    </article>)}
     <form className="research-form" onSubmit={e => { e.preventDefault(); attempt(() => request({operation: 'relate', market: id, other_market: other, kind, text, ...(sourceUrl ? {source_url: sourceUrl} : {})})) }}>
       <label>Other contract · Gamma market ID<input required value={other} onChange={e => setOther(e.target.value)} /></label>
       <label>Relationship<select value={kind} onChange={e => setKind(e.target.value)}>{RELATIONSHIPS.map(k => <option key={k}>{k}</option>)}</select></label>
@@ -141,7 +150,7 @@ function MarketDetail({market}: {market: ResearchMarket}): JSX.Element {
       <button disabled={loading} onClick={() => attempt(() => request({operation: market.followed ? 'unfollow' : 'refollow', market: id}))}>{market.followed ? 'Unfollow' : 'Follow again'}</button>
       <button disabled={loading} onClick={() => attempt(() => request({operation: market.status === 'archived' ? 'unarchive' : 'archive', market: id}))}>{market.status === 'archived' ? 'Unarchive' : 'Archive'}</button>
     </div><p className="muted">Last public metadata: {when(market.last_success_at)}</p>
-  </header><nav className="research-tabs">{['Overview', 'Book', 'Venues', 'Rules', 'Research', 'Relationships', 'Exports'].map(t => <button className={tab === t ? 'selected' : ''} key={t} onClick={() => setTab(t)}>{t}</button>)}</nav>
+  </header><nav className="research-tabs">{['Overview', 'Book', 'Venues', 'Rules', 'Research', 'Relationships', 'Hedge', 'Exports'].map(t => <button className={tab === t ? 'selected' : ''} key={t} onClick={() => setTab(t)}>{t}</button>)}</nav>
   {tab === 'Overview' && <section className="research-stack"><PriceHistoryPanel market={market} /><Prices market={market} />
     <div className="research-comparison"><ActivityCard activity={data.activity[id]} /><EventContextCard event={market.identification.event_id ? data.events[market.identification.event_id] : undefined} /><VenueSummaryCard summaries={data.venues?.[id]} onOpen={() => setTab('Venues')} /></div>
     <div className="research-card"><h3>Identification & timing</h3><dl><dt>Event ID</dt><dd>{market.identification.event_id || 'Unavailable'}</dd><dt>Condition ID</dt><dd>{market.identification.condition_id || 'Unavailable'}</dd><dt>Question ID</dt><dd>{market.identification.question_id || 'Unavailable'}</dd><dt>Trading start</dt><dd>{market.identification.trading_start || 'Unavailable'}</dd><dt>Trading end</dt><dd>{market.identification.trading_end || 'Unavailable'}</dd></dl><small>Trading dates do not establish a resolution deadline. Establish measurement periods in sourced rules annotations.</small>{market.identification.page_url && <SourceLink url={market.identification.page_url}>Open market page ↗</SourceLink>}</div>
@@ -155,7 +164,7 @@ function MarketDetail({market}: {market: ResearchMarket}): JSX.Element {
   {tab === 'Venues' && <VenuesPanel market={market} />}
   {tab === 'Rules' && <RulesPanel market={market} />}
   {tab === 'Research' && <section className="research-stack"><h2>Research entries</h2><EntryForm market={market} />{market.entries.map(e => <article key={e.entry_id} className="research-card"><div className="research-row"><strong>{e.category}</strong><small>{when(e.created_at)}</small></div><p className="preserve">{e.text}</p>{e.sources.map((s, i) => <div key={`${i}:${s.url}`}><SourceLink url={s.url} /><small>Published {s.published_at || 'unknown'} · Observed {s.observed_at || 'unknown'}</small></div>)}{e.verified_at ? <p className="success">User verified · {when(e.verified_at)}</p> : e.category === 'observation' && <button disabled={!e.sources.length || loading} onClick={() => attempt(() => request({operation: 'verify', entry_id: e.entry_id}))}>Mark observation verified</button>}</article>)}</section>}
-  {tab === 'Relationships' && <Relationships market={market} />}{tab === 'Exports' && <Exports market={market} />}
+  {tab === 'Relationships' && <Relationships market={market} />}{tab === 'Hedge' && <HedgePanel market={market} />}{tab === 'Exports' && <Exports market={market} />}
   </div>
 }
 function RowPrice({market, change}: {market: ResearchMarket; change: number | null | undefined}): JSX.Element | null {

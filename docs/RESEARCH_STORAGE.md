@@ -48,6 +48,18 @@ Migration 3 adds other-venue context. Databases at schema 2 upgrade in place on 
 
 Links are user assertions. Triggers allow only setting `removed_at` once and reject deletes, so a link changes by unlink and relink, and every change is also recorded in `workspace_history`. A partial unique index prevents duplicate active links. Kalshi markets are stored by bare ticker, so links survive a change of data source. `venue` has no CHECK constraint, so another venue can be added without rebuilding the table. No venue table is read by packet building, so `polyberg_research_packet_v1` is unchanged.
 
+## Schema 4
+
+Migration 4 supports relationships as scenario constraints and the hedge explorer. Databases at schema 3 upgrade in place on the next open, and a failed upgrade rolls back to schema 3.
+
+| Table | Column | Records |
+| --- | --- | --- |
+| `relationships` | `verified_at TEXT NULL` | When the user verified the relationship. Set by `relationship-verify`, cleared by `relationship-unverify` and by re-relating the same pair (the assertion changed, so it must be verified again). Only `mutually_exclusive`, `exhaustive` and `implication` can be verified |
+| `events` | `neg_risk INTEGER NULL` | Gamma `negRisk` from the last full event retrieval: 1, 0, or NULL when the payload did not say |
+| `events` | `neg_risk_augmented INTEGER NULL` | Gamma `negRiskAugmented`, likewise |
+
+Each verification change writes a `workspace_history` row (`relationship_verified` / `relationship_unverified`) for both markets. The neg-risk flags are columns, not fields of the stored `Event` JSON, and the relationship verification, class and constraint role are returned only in research responses (`RelationshipDetail`), so `polyberg_research_packet_v1` output is byte-identical. The `scenarios` and `hedge` operations write nothing: books and fee schedules are live reads.
+
 ## Backups and upgrades
 
 For a consistent backup while the application is open, use SQLite's backup API or the `sqlite3 .backup` command. A simple file copy is suitable when all CLI and desktop processes using the database are closed. Keep backups and exported packets private according to the content of your own research notes.

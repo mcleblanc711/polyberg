@@ -1,0 +1,277 @@
+{
+  "baselines": [
+    {
+      "available": true,
+      "description": "Hold the primary as entered",
+      "max_pnl": 40.0,
+      "min_pnl": -60.0,
+      "name": "unchanged",
+      "pnl_by_scenario": {
+        "910003": 40.0,
+        "none": -60.0
+      },
+      "warnings": []
+    },
+    {
+      "available": true,
+      "description": "Sell the whole primary now at the visible bid VWAP, after taker fees",
+      "max_pnl": -2.0,
+      "min_pnl": -2.0,
+      "name": "exit",
+      "pnl_by_scenario": {
+        "910003": -2.0,
+        "none": -2.0
+      },
+      "warnings": []
+    },
+    {
+      "available": true,
+      "description": "Sell 50% now at the visible bid VWAP and hold the rest",
+      "max_pnl": 19.0,
+      "min_pnl": -31.0,
+      "name": "reduce",
+      "pnl_by_scenario": {
+        "910003": 19.0,
+        "none": -31.0
+      },
+      "warnings": []
+    }
+  ],
+  "candidates": [
+    {
+      "capital_efficiency": 19.0,
+      "closed_form_estimate": null,
+      "constraints": [
+        {
+          "kind": "at_most_one",
+          "members": [
+            "910002",
+            "910003"
+          ],
+          "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T20:01:42.706980+00:00)"
+        }
+      ],
+      "covered": [
+        "910002"
+      ],
+      "expected_pnl": null,
+      "expected_shortfall": null,
+      "fill": {
+        "average_price": 0.05,
+        "fees": 0.0,
+        "insufficient_depth": false,
+        "levels_used": 1,
+        "notional": 3.0,
+        "requested": 60.0,
+        "shares": 60.0
+      },
+      "hedge_cost": 3.0,
+      "hedge_shares": 60.0,
+      "incremental_max": 39.0,
+      "incremental_min": -61.0,
+      "insufficient_depth": false,
+      "kind": "partial_hedge",
+      "label": "Party finishes 2nd?",
+      "market": "910002",
+      "max_pnl": 37.0,
+      "min_pnl": -63.0,
+      "primary_win_pnl": 37.0,
+      "probabilities": "not provided",
+      "probability_of_loss": null,
+      "scenarios": [
+        {
+          "combined_incremental": 39.0,
+          "combined_lifetime": 37.0,
+          "covered": false,
+          "hedge": -3.0,
+          "key": "910003",
+          "label": "Party finishes 3rd?",
+          "losing": false,
+          "primary_incremental": 42.0,
+          "primary_lifetime": 40.0,
+          "probability": null
+        },
+        {
+          "combined_incremental": -1.0,
+          "combined_lifetime": -3.0,
+          "covered": true,
+          "hedge": 57.0,
+          "key": "910002",
+          "label": "Party finishes 2nd?",
+          "losing": true,
+          "primary_incremental": -58.0,
+          "primary_lifetime": -60.0,
+          "probability": null
+        },
+        {
+          "combined_incremental": -61.0,
+          "combined_lifetime": -63.0,
+          "covered": false,
+          "hedge": -3.0,
+          "key": "none",
+          "label": "none of these",
+          "losing": true,
+          "primary_incremental": -58.0,
+          "primary_lifetime": -60.0,
+          "probability": null
+        }
+      ],
+      "side": "YES",
+      "target_pnl": -3.0,
+      "target_scenario": "910002",
+      "uncovered": [
+        "none"
+      ],
+      "warnings": [],
+      "worst_case_change": -3.0
+    },
+    {
+      "capital_efficiency": null,
+      "closed_form_estimate": null,
+      "constraints": [
+        {
+          "kind": "at_most_one",
+          "members": [
+            "910002",
+            "910003"
+          ],
+          "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T20:01:42.706980+00:00)"
+        }
+      ],
+      "covered": [],
+      "expected_pnl": null,
+      "expected_shortfall": null,
+      "fill": {
+        "average_price": null,
+        "fees": 0.0,
+        "insufficient_depth": true,
+        "levels_used": 0,
+        "notional": 0.0,
+        "requested": 60.0,
+        "shares": 0.0
+      },
+      "hedge_cost": 0.0,
+      "hedge_shares": 0.0,
+      "incremental_max": 42.0,
+      "incremental_min": -58.0,
+      "insufficient_depth": true,
+      "kind": "no_protection",
+      "label": "Party finishes 2nd?",
+      "market": "910002",
+      "max_pnl": 40.0,
+      "min_pnl": -60.0,
+      "primary_win_pnl": 40.0,
+      "probabilities": "not provided",
+      "probability_of_loss": null,
+      "scenarios": [
+        {
+          "combined_incremental": 42.0,
+          "combined_lifetime": 40.0,
+          "covered": false,
+          "hedge": 0.0,
+          "key": "910003",
+          "label": "Party finishes 3rd?",
+          "losing": false,
+          "primary_incremental": 42.0,
+          "primary_lifetime": 40.0,
+          "probability": null
+        },
+        {
+          "combined_incremental": -58.0,
+          "combined_lifetime": -60.0,
+          "covered": false,
+          "hedge": 0.0,
+          "key": "910002",
+          "label": "Party finishes 2nd?",
+          "losing": true,
+          "primary_incremental": -58.0,
+          "primary_lifetime": -60.0,
+          "probability": null
+        },
+        {
+          "combined_incremental": -58.0,
+          "combined_lifetime": -60.0,
+          "covered": false,
+          "hedge": 0.0,
+          "key": "none",
+          "label": "none of these",
+          "losing": true,
+          "primary_incremental": -58.0,
+          "primary_lifetime": -60.0,
+          "probability": null
+        }
+      ],
+      "side": "NO",
+      "target_pnl": -60.0,
+      "target_scenario": "none",
+      "uncovered": [
+        "910002",
+        "none"
+      ],
+      "warnings": [
+        "No visible asks for this side",
+        "insufficient_depth: evaluated at the 0 shares the visible book fills"
+      ],
+      "worst_case_change": 0.0
+    }
+  ],
+  "constraints": [
+    {
+      "kind": "at_most_one",
+      "members": [
+        "910002",
+        "910003"
+      ],
+      "provenance": "relationship 1 (mutually_exclusive, verified 2026-12-04T20:01:42.706980+00:00)"
+    }
+  ],
+  "context": [],
+  "excluded": [],
+  "exit": {
+    "average_price": 0.58,
+    "fees": 0.0,
+    "insufficient_depth": false,
+    "levels_used": 1,
+    "notional": 58.0,
+    "requested": 100.0,
+    "shares": 100.0
+  },
+  "fee_terms": [
+    {
+      "exponent": 1.0,
+      "market_id": "910003",
+      "rate": 0.0,
+      "source": "assumed 0% (market payload carries no fee schedule)"
+    },
+    {
+      "exponent": 1.0,
+      "market_id": "910002",
+      "rate": 0.0,
+      "source": "assumed 0% (market payload carries no fee schedule)"
+    }
+  ],
+  "fees": "fees: assumed 0% (market payload carries no fee schedule)",
+  "limitations": [
+    "Hypothetical analysis of positions you typed in; nothing is read from an account and nothing is placed.",
+    "Each candidate is a single contract and side; combinations are not optimised.",
+    "Only verified mutually_exclusive, exhaustive and implication relationships between Yes/No markets, and neg-risk events, remove scenarios. Everything else is context.",
+    "Only the top 10 levels of each side of the public book are visible; deeper liquidity is not counted.",
+    "fees: assumed 0% (market payload carries no fee schedule)",
+    "The primary entry price is taken as all-in (any fee already paid).",
+    "probabilities: not provided \u2014 expected values are not computed"
+  ],
+  "primary": {
+    "entry_price": 0.6,
+    "market": "910003",
+    "shares": 100.0,
+    "side": "YES"
+  },
+  "primary_label": "Party finishes 3rd?",
+  "probabilities": "not provided",
+  "reduce_fraction": 0.5,
+  "sizing": {
+    "mode": "shares",
+    "value": 60.0
+  },
+  "warnings": []
+}

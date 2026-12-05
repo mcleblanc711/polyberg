@@ -210,6 +210,21 @@ CREATE TRIGGER venue_links_no_delete BEFORE DELETE ON venue_links
     )
 )
 
+# Relationships and scenarios (M03). A relationship constrains scenarios only once the user has
+# verified it; re-relating a pair clears the verification. Neg-risk flags come from a full Gamma
+# event retrieval and live in columns, not in the stored Event JSON, so research packet v1 output
+# is unchanged. NULL means the public payload did not say.
+MIGRATIONS.append(
+    (
+        4,
+        """
+ALTER TABLE relationships ADD COLUMN verified_at TEXT;
+ALTER TABLE events ADD COLUMN neg_risk INTEGER CHECK(neg_risk IN (0,1));
+ALTER TABLE events ADD COLUMN neg_risk_augmented INTEGER CHECK(neg_risk_augmented IN (0,1));
+""",
+    )
+)
+
 
 def _statements(script: str):
     statement = ""
