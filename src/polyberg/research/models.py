@@ -7,7 +7,14 @@ import json
 from datetime import UTC, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 Status = Literal["discovered", "screening", "researching", "monitoring", "rejected", "archived"]
 Category = Literal[
@@ -766,11 +773,20 @@ class ContextObserved(StrictModel):
 
 
 class PacketContext(StrictModel):
+    @model_serializer(mode="wrap")
+    def _absent_observed(self, handler):
+        data = handler(self)
+        if self.observed is None:
+            data.pop("observed", None)
+        return data
+
     constraints: list[ContextConstraint]
     relationships: ContextRelationships
     specs: list[ContextSpec]
     observables: list[ContextObservable]
-    observed: list[ContextObserved] = Field(default_factory=list)
+    # Added in M06. ``None`` means the field is absent: a v2 packet frozen before M06 parses
+    # and serializes to its original bytes, so its snapshot hash and exports still verify.
+    observed: list[ContextObserved] | None = None
     related_markets: list[RelatedMarket]
     catalysts: list[Catalyst]
     hedge_studies: list[StudySummary]

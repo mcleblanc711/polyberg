@@ -58,7 +58,7 @@ def import_file(
     now = utcnow()
     with workspace.store.transaction():
         # Compare first, so the immutable import row is written once with its totals.
-        fresh: list[tuple[str, str, str, int, str]] = []
+        fresh: list[tuple[str, str, str, int, str, str]] = []
         unchanged = 0
         for row in inside:
             key = portwatch.observable_key(row.chokepoint)
@@ -71,7 +71,14 @@ def import_file(
                 if latest is not None and latest["value"] == value:
                     unchanged += 1
                 else:
-                    fresh.append((key, row.observation_date, category, value, row.source_version))
+                    # A value that returns to a number seen before keeps when it was first seen.
+                    seen = workspace.store.one(
+                        "SELECT MIN(first_seen_at) AS at FROM observations WHERE observable_key=? "
+                        "AND observation_date=? AND metric=? AND vessel_category=? AND value=?",
+                        (key, row.observation_date, portwatch.METRIC, category, value),
+                    )["at"]
+                    fresh.append((key, row.observation_date, category, value,
+                                  row.source_version, seen or now))  # fmt: skip
         cursor = workspace.db.execute(
             "INSERT INTO observation_imports(source,source_url,file_name,file_sha256,window_start,"
             "window_end,imported_at,rows_read,rows_untracked,rows_outside_window,values_new,"
@@ -85,8 +92,9 @@ def import_file(
             "INSERT INTO observations(import_id,observable_key,observation_date,metric,"
             "vessel_category,value,retrieved_at,first_seen_at,source_url,source_version) "
             "VALUES (?,?,?,?,?,?,?,?,?,?)",
-            [(import_id, key, day, portwatch.METRIC, category, value, now, now,
-              portwatch.SOURCE_URL, version) for key, day, category, value, version in fresh],
+            [(import_id, key, day, portwatch.METRIC, category, value, now, first_seen,
+              portwatch.SOURCE_URL, version)
+             for key, day, category, value, version, first_seen in fresh],
         )  # fmt: skip
     record = workspace.store.one(
         "SELECT * FROM observation_imports WHERE import_id=?", (import_id,)

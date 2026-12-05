@@ -151,6 +151,11 @@ class Request(StrictModel):
             and sum(bool(value) for value in [self.market, self.event, self.project]) > 1
         ):
             raise ValueError("Select one market, event, or project")
+        # A file travels only with an import, as the desktop validator also requires.
+        if self.operation != "observations_import" and (
+            self.content is not None or self.file_name is not None
+        ):
+            raise ValueError("A file is accepted only by observations_import")
         return self
 
 

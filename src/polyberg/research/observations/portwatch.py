@@ -56,9 +56,11 @@ CHOKEPOINTS = {
 }
 _NAMES = {name: key for key, names in CHOKEPOINTS.items() for name in names}
 _DATE = re.compile(
-    r"^(\d{4})[-/](\d{2})[-/](\d{2})(?:[ T]00:00(?::00(?:\.0+)?)?(?:Z|[+-]00(?::?00)?)?)?$"
+    r"^([0-9]{4})[-/]([0-9]{2})[-/]([0-9]{2})(?:[ T]00:00(?::00(?:\.0+)?)?(?:Z|[+-]00(?::?00)?)?)?$"
 )
-_COUNT = re.compile(r"^\d{1,9}$")
+_COUNT = re.compile(r"^[0-9]{1,9}$")  # ASCII digits only: int() also reads other scripts
+_PART = re.compile(r"^[0-9]{1,4}$")
+_READ = ("date", "year", "month", "day", "portname", *CATEGORIES)
 
 
 class FileRejected(ValueError):
@@ -114,14 +116,20 @@ def parse(content: str, *, today: str) -> Parsed:
     """Every tracked row of the file, or ``FileRejected`` naming the first bad line."""
     if len(content.encode("utf-8")) > MAX_BYTES:
         raise FileRejected(f"The file is larger than {MAX_BYTES // 1_000_000} MB")
-    reader = csv.reader(io.StringIO(content.removeprefix("﻿")))
+    # strict: an unterminated quote or a stray quote is an error, not a silently mended cell.
+    reader = csv.reader(io.StringIO(content.removeprefix("\ufeff")), strict=True)
     try:
         header = next(reader)
     except StopIteration:
         raise FileRejected("The file is empty") from None
     except csv.Error:
         raise FileRejected("The file is not a CSV file") from None
-    columns = {name.strip().lower(): i for i, name in enumerate(header)}
+    columns: dict[str, int] = {}
+    for i, name in enumerate(header):
+        normal = name.strip().lower()
+        if normal in _READ and normal in columns:
+            raise FileRejected(f"The header names the {normal} column twice")
+        columns.setdefault(normal, i)
     for needed in ("date", "portname", "n_total"):
         if needed not in columns:
             raise FileRejected(
@@ -144,9 +152,10 @@ def parse(content: str, *, today: str) -> Parsed:
             day = _date(record[columns["date"]], line)
             if day > today:
                 raise FileRejected(f"Line {line}: the date is after today")
-            for name, value in zip(parts, (day[:4], day[5:7], day[8:]), strict=True):
+            expected = {"year": day[:4], "month": day[5:7], "day": day[8:]}
+            for name in parts:
                 cell = record[columns[name]].strip()
-                if cell and (not cell.isdigit() or int(cell) != int(value)):
+                if cell and (not _PART.match(cell) or int(cell) != int(expected[name])):
                     raise FileRejected(f"Line {line}: {name} does not match the date")
             values = {}
             for column in counts:

@@ -592,7 +592,8 @@ def context_markdown(context: PacketContext) -> list[str]:
         lines.append("")
     _none(lines, [*context.specs, *context.observables])
 
-    lines.extend(_observed_lines(context.observed))
+    if context.observed is not None:  # absent from v2 packets frozen before M06
+        lines.extend(_observed_lines(context.observed))
 
     lines.extend(["## Related markets", ""])
     for market in context.related_markets:
