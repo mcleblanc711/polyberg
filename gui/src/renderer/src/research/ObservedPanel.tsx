@@ -76,8 +76,8 @@ export const DOWNLOAD_HINT = `Download the "Daily Chokepoints Data" CSV, which l
 export const importSummary = (result: ObservationImportResult): string | undefined => {
   if (result.canceled) return undefined
   const i = result.import
-  const skipped = i.rows_untracked > 0 ? ` ${i.rows_untracked} ${i.rows_untracked === 1 ? 'row' : 'rows'} for untracked chokepoints skipped.` : ''
-  return `Imported ${i.file_name}: ${i.values_new} new and ${i.values_unchanged} unchanged values (${i.window_start} → ${i.window_end}).${skipped}`
+  const skipped = `${i.rows_untracked} ${i.rows_untracked === 1 ? 'row' : 'rows'} for untracked chokepoints skipped.`
+  return `Imported ${i.file_name}: ${i.values_new} new and ${i.values_unchanged} unchanged values (${i.window_start} → ${i.window_end}). ${skipped}`
 }
 
 export function ObservedPanel({marketId}: {marketId: string}): JSX.Element | null {

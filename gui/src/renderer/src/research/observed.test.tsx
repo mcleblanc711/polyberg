@@ -64,9 +64,10 @@ describe('observed data card', () => {
     }
   })
   it('shows the chart-download refusal as Polyberg wrote it', () => {
-    const message = 'This is a PortWatch chart download, which does not say which strait, region or canal it covers.'
+    // The parser's whole message (portwatch.CHART_DOWNLOAD), download instruction included.
+    const message = 'This is a PortWatch chart download, which does not say which strait, region or canal it covers. Download the "Daily Chokepoints Data" CSV from PortWatch instead: it labels every row with its chokepoint in a portname column.'
     expect(importError(new Error(`Error invoking remote method 'research:observations:import': Error: ${message}`))).toBe(message)
-    expect(text(<ObservedCard card={card} failed={message} />)).toContain(`<p class="warning">${message}</p>`)
+    expect(text(<ObservedCard card={card} failed={message} />)).toContain(`<p class="warning">${message.replace(/"/g, '&quot;')}</p>`)
   })
   it('explains a missing read-out and renders nothing without a spec', () => {
     expect(text(<ObservedCard card={{...card, readout: null, compared: [], reason: 'the spec is proposed, not verified'}} />))
@@ -77,7 +78,7 @@ describe('observed data card', () => {
     expect(importSummary({canceled: true})).toBeUndefined()
     expect(importSummary({canceled: false, import: card.imports[0], observable_keys: []})).toBe('Imported b.csv: 9 new and 110 unchanged values (2025-10-30 → 2026-12-03). 2 rows for untracked chokepoints skipped.')
     expect(importSummary({canceled: false, import: {...card.imports[0], rows_untracked: 1}, observable_keys: []})).toContain(' 1 row for untracked chokepoints skipped.')
-    expect(importSummary({canceled: false, import: {...card.imports[0], rows_untracked: 0}, observable_keys: []})).toBe('Imported b.csv: 9 new and 110 unchanged values (2025-10-30 → 2026-12-03).')
+    expect(importSummary({canceled: false, import: {...card.imports[0], rows_untracked: 0}, observable_keys: []})).toBe('Imported b.csv: 9 new and 110 unchanged values (2025-10-30 → 2026-12-03). 0 rows for untracked chokepoints skipped.')
     expect(importError(new Error("Error invoking remote method 'research:observations:import': Error: Line 3: the date is after today"))).toBe('Line 3: the date is after today')
   })
 })
