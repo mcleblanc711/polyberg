@@ -112,12 +112,46 @@ def _count(text: str, line: int, column: str) -> int | None:
     return int(text)
 
 
+def _check_quotes(text: str) -> None:
+    """Quotes as RFC 4180 allows them, or ``FileRejected`` naming the line.
+
+    Python's reader, even when strict, keeps a quote inside an unquoted field as text, so a
+    stray quote would turn a tracked chokepoint's name into an untracked one and its row would
+    be skipped silently. A quote may only open a field, close it before a comma or line end,
+    or be doubled inside a quoted field.
+    """
+    line, quoted, start, i, opened = 1, False, True, 0, 1
+    while i < len(text):
+        char = text[i]
+        if quoted:
+            if char == '"':
+                if text[i + 1 : i + 2] == '"':
+                    i += 1
+                elif text[i + 1 : i + 2] not in ("", ",", "\r", "\n"):
+                    raise FileRejected(f"Line {line}: the row is not valid CSV")
+                else:
+                    quoted = False
+            elif char == "\n":
+                line += 1
+        elif char == '"':
+            if not start:
+                raise FileRejected(f"Line {line}: the row is not valid CSV")
+            quoted, opened = True, line
+        elif char == "\n":
+            line += 1
+        start = not quoted and char in ",\n\r"
+        i += 1
+    if quoted:  # never closed: name the line where the quote opened
+        raise FileRejected(f"Line {opened}: the row is not valid CSV")
+
+
 def parse(content: str, *, today: str) -> Parsed:
     """Every tracked row of the file, or ``FileRejected`` naming the first bad line."""
     if len(content.encode("utf-8")) > MAX_BYTES:
         raise FileRejected(f"The file is larger than {MAX_BYTES // 1_000_000} MB")
-    # strict: an unterminated quote or a stray quote is an error, not a silently mended cell.
-    reader = csv.reader(io.StringIO(content.removeprefix("\ufeff")), strict=True)
+    text = content.removeprefix("\ufeff")
+    _check_quotes(text)  # a stray quote is an error, not a silently mended cell
+    reader = csv.reader(io.StringIO(text), strict=True)
     try:
         header = next(reader)
     except StopIteration:

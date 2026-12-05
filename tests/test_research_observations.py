@@ -487,3 +487,37 @@ def test_r1_python_rpc_accepts_a_file_only_on_imports():
         Request(operation="init", content="x", file_name="a.csv")
     with pytest.raises(ValueError, match="only by observations_import"):
         Request(operation="observations", market="1", file_name="a.csv")
+
+
+# --- round 2 review regression -----------------------------------------------------------
+
+
+def test_r2_a_bare_quote_in_an_unquoted_field_rejects_the_whole_file(workspace):
+    content = (
+        'date,portname,n_total\n2026-01-02,Strait of Hormuz,12\n2026-01-03,Strait of Hormuz",9\n'
+    )
+    with pytest.raises(portwatch.FileRejected, match="^Line 3: the row is not valid CSV$"):
+        op(workspace, operation="observations_import", file_name="daily.csv", content=content)
+    for table in ("observation_imports", "observations"):
+        assert workspace.store.one(f"SELECT count(*) AS n FROM {table}")["n"] == 0
+
+
+@pytest.mark.parametrize(
+    "row",
+    ['2026-01-02,Strait "of" Hormuz,12', '2026-01-02,"Strait of Hormuz"x,12', '2026-01-02,"12'],
+)
+def test_r2_quotes_outside_rfc_4180_are_refused(row):
+    with pytest.raises(portwatch.FileRejected, match="^Line 2: the row is not valid CSV$"):
+        portwatch.parse(f"date,portname,n_total\n{row}\n", today=TODAY)
+
+
+def test_r2_valid_quoting_still_parses():
+    text = (
+        "date,portname,n_total\r\n"
+        '2026-01-02,"Strait of Hormuz",12\r\n'
+        '2026-01-03,"Suez ""Canal""",4\r\n'
+        '"2026-01-04","Suez Canal","5"\r\n'
+    )
+    parsed = portwatch.parse(text, today=TODAY)
+    assert [(r.chokepoint, r.values["total"]) for r in parsed.rows] == [("hormuz", 12), ("suez", 5)]
+    assert parsed.untracked == 1  # 'Suez "Canal"' is a name, not the Suez Canal
