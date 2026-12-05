@@ -84,6 +84,8 @@ def build_parser() -> argparse.ArgumentParser:
         "hedge-save",
         "hedge-studies",
         "affected",
+        "observations-import",
+        "observations",
         "rpc",
     ]:
         p = sub.add_parser(op)
@@ -209,6 +211,15 @@ def build_parser() -> argparse.ArgumentParser:
                 flag = "--" + name.replace("_", "-")
                 required = name in _SPEC_REQUIRED
                 p.add_argument(flag, dest=f"spec_{name}", type=kind, required=required)
+        if op == "observations-import":
+            p.add_argument("file", type=Path, help="A PortWatch daily chokepoints CSV")
+        if op == "observations":
+            target = p.add_mutually_exclusive_group(required=True)
+            target.add_argument("--market")
+            target.add_argument("--observable", dest="observable_key")
+        if op in {"observations-import", "observations"}:
+            p.add_argument("--from", dest="date_from", help="YYYY-MM-DD")
+            p.add_argument("--to", dest="date_to", help="YYYY-MM-DD")
         if op in {"spec-verify", "spec-reject"}:
             p.add_argument("spec_id", type=int)
         if op == "specs":
@@ -239,6 +250,9 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--output-dir", type=Path)
     return parser
 
+
+MAX_FILE_BYTES = 32_000_000
+RPC_LIMIT = MAX_FILE_BYTES + 1_000_000
 
 _SPEC_FLAGS = [
     ("observable_key", str),
@@ -293,7 +307,8 @@ def main(argv: list[str] | None = None) -> int:
     rpc = args.get("operation") == "rpc"
     try:
         if rpc:
-            request = Request.model_validate_json(sys.stdin.read(2_000_001))
+            # A PortWatch file travels in the request, so the limit covers its size.
+            request = Request.model_validate_json(sys.stdin.read(RPC_LIMIT + 1))
         else:
             if command == "packet":
                 args["operation"] = (
@@ -316,6 +331,12 @@ def main(argv: list[str] | None = None) -> int:
                 args["sizing"] = {"mode": args.pop("sizing"), "value": args.pop("size")}
                 given = args.pop("probability")
                 args["scenario_probabilities"] = dict(_probability(p) for p in given) or None
+            if args.get("operation") == "observations_import":
+                path = args.pop("file")
+                if path.stat().st_size > MAX_FILE_BYTES:
+                    raise ValueError(f"The file is larger than {MAX_FILE_BYTES // 1_000_000} MB")
+                args["content"] = path.read_text(encoding="utf-8-sig")
+                args["file_name"] = path.name
             if args.get("operation") == "spec_set":
                 fields = {name: args.pop(f"spec_{name}") for name, _ in _SPEC_FLAGS}
                 args["spec"] = {k: v for k, v in fields.items() if v is not None}

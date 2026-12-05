@@ -1,0 +1,523 @@
+"""M06: PortWatch observations imported from user-downloaded files, read against verified specs.
+
+Fixtures are synthetic files laid out as PortWatch publishes them (see fixtures/portwatch). File A
+is the first download; file B is a later one that revises 2026-12-01 for both tracked
+chokepoints (Bab el-Mandeb 3 → 14, Hormuz 11 → 9).
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+from test_research_hedging import FakePublic
+from test_research_specs import manual, market, weekly_pair
+
+from polyberg.cli import main
+from polyberg.research import storage
+from polyberg.research.observations import portwatch, readout
+from polyberg.research.observations import store as obs
+from polyberg.research.packets import freeze, render
+from polyberg.research.public import PublicClient
+from polyberg.research.service import Request, dispatch
+from polyberg.research.storage import Store
+from polyberg.research.workspace import Workspace
+
+FIXTURES = Path(__file__).parent / "fixtures/portwatch"
+A = (FIXTURES / "daily_chokepoints_a.csv").read_text(encoding="utf-8")
+B = (FIXTURES / "daily_chokepoints_b.csv").read_text(encoding="utf-8")
+BAB = portwatch.observable_key("bab_el_mandeb")
+HORMUZ = portwatch.observable_key("hormuz")
+TODAY = "2026-12-05"
+HEADER = A.removeprefix("﻿").splitlines()[0]
+GOOD_ROW = "2026-12-01,2026,12,1,chokepoint4,Bab el-Mandeb Strait,1,1,0,0,1,2,3,0,0,0,0,0,0,0,1"
+
+
+@pytest.fixture
+def fake():
+    return FakePublic()
+
+
+@pytest.fixture
+def workspace(tmp_path, fake):
+    with Store(tmp_path / "research.sqlite3") as store:
+        fake.store = store
+        yield Workspace(store, PublicClient(fake, fake, fake))
+
+
+def op(w: Workspace, **request) -> dict:
+    return dispatch(w, Request(**request))
+
+
+def load(w: Workspace, content: str = A, name: str = "a.csv", **window) -> dict:
+    return obs.import_file(w, content, name, today=TODAY, **window)
+
+
+def total(w: Workspace, key: str, day: str) -> int:
+    [row] = [r for r in obs.latest(w, key, day, day) if r["vessel_category"] == "total"]
+    return row["value"]
+
+
+# --- parsing ---------------------------------------------------------------------------
+
+
+def test_both_date_forms_parse_to_the_same_rows_and_untracked_chokepoints_are_skipped():
+    a = portwatch.parse(A, today=TODAY)
+    b = portwatch.parse(B, today=TODAY)
+    assert (a.rows_read, a.untracked, len(a.rows), a.latest) == (19, 2, 17, "2026-12-03")
+    assert {(r.chokepoint, r.observation_date) for r in a.rows} == {
+        (r.chokepoint, r.observation_date) for r in b.rows
+    }
+    [row] = [r for r in a.rows if (r.chokepoint, r.observation_date) == ("hormuz", "2026-12-01")]
+    assert row.values == {"container": 4, "dry_bulk": 4, "general_cargo": 0, "roro": 0,
+                          "tanker": 3, "cargo": 8, "total": 11}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "rows, message",
+    [
+        ([GOOD_ROW.replace(",1,2,3,", ",1,2,-3,")], "Line 2: n_total must be a whole number"),
+        ([GOOD_ROW.replace(",1,2,3,", ",1,2,3.5,")], "Line 2: n_total must be a whole number"),
+        ([GOOD_ROW.replace(",1,2,3,", ",1,2,100001,")], "from 0 to 100000"),
+        ([GOOD_ROW.replace("2026-12-01", "2026-02-30")], "Line 2: the date is not a calendar"),
+        ([GOOD_ROW.replace("2026-12-01", "01/12/2026")], "Line 2: the date is not a calendar"),
+        ([GOOD_ROW.replace("2026-12-01", "2027-01-01").replace("2026,12,1", "2027,1,1")],
+         "Line 2: the date is after today"),
+        ([GOOD_ROW.replace("2026,12,1", "2026,12,2")], "Line 2: day does not match the date"),
+        ([GOOD_ROW + ",extra"], "Line 2: the row does not have one value per column"),
+        ([GOOD_ROW, GOOD_ROW.replace(",1,2,3,", ",1,2,4,")],
+         "Line 3: bab_el_mandeb 2026-12-01 appears twice with different values"),
+    ],
+)  # fmt: skip
+def test_malformed_rows_reject_the_whole_file_with_a_fixed_message(workspace, rows, message):
+    content = "\n".join([HEADER, *rows]) + "\n"
+    with pytest.raises(portwatch.FileRejected, match=message):
+        load(workspace, content)
+    assert workspace.store.one("SELECT count(*) AS n FROM observation_imports")["n"] == 0
+    assert workspace.store.one("SELECT count(*) AS n FROM observations")["n"] == 0
+
+
+def test_a_file_without_portwatch_columns_is_refused_and_never_echoed(workspace):
+    with pytest.raises(ValueError, match="it has no n_total column") as caught:
+        load(workspace, "date,portname,secret_token\n2026-12-01,Suez Canal,abc123\n")
+    assert "abc123" not in str(caught.value)
+    with pytest.raises(ValueError, match="The file is empty"):
+        load(workspace, "")
+
+
+def test_an_identical_duplicate_row_is_read_once():
+    parsed = portwatch.parse("\n".join([HEADER, GOOD_ROW, GOOD_ROW]), today=TODAY)
+    assert (parsed.rows_read, len(parsed.rows)) == (2, 1)
+
+
+def test_an_empty_count_is_missing_never_zero():
+    row = GOOD_ROW.replace(",1,1,0,0,1,2,3,", ",1,1,0,0,,2,3,")
+    [parsed] = portwatch.parse("\n".join([HEADER, row]), today=TODAY).rows
+    assert "tanker" not in parsed.values and parsed.values["total"] == 3
+
+
+# --- storage, schema 7 -----------------------------------------------------------------
+
+
+def test_a_revision_keeps_both_vintages_and_the_latest_view_shows_the_new_value(
+    workspace, monkeypatch
+):
+    monkeypatch.setattr(obs, "utcnow", lambda: "2026-12-04T09:00:00+00:00")
+    first = load(workspace)["import"]
+    assert (first["values_new"], first["values_unchanged"], first["rows_untracked"]) == (
+        17 * 7, 0, 2,
+    )  # fmt: skip
+    monkeypatch.setattr(obs, "utcnow", lambda: "2026-12-05T09:00:00+00:00")
+    second = load(workspace, B, "b.csv")["import"]
+    # Bab 3 -> 14 changes container, dry bulk, tanker, cargo and total (5 values); Hormuz
+    # 11 -> 9 keeps its 3 tankers (4 values). The zero categories are unchanged.
+    assert second["values_new"] == 9 and second["values_unchanged"] == 17 * 7 - 9
+    assert total(workspace, BAB, "2026-12-01") == 14
+    assert total(workspace, HORMUZ, "2026-12-01") == 9
+    vintages = [v for v in obs.vintages(workspace, BAB, "2026-12-01", "2026-12-01")
+                if v["vessel_category"] == "total"]  # fmt: skip
+    assert [(v["value"], v["first_seen_at"], v["vintages"]) for v in vintages] == [
+        (3, "2026-12-04T09:00:00+00:00", 2),
+        (14, "2026-12-05T09:00:00+00:00", 2),
+    ]
+    unchanged = [v for v in obs.vintages(workspace, BAB, "2026-11-30", "2026-11-30")
+                 if v["vessel_category"] == "total"]  # fmt: skip
+    assert [(v["value"], v["first_seen_at"]) for v in unchanged] == [
+        (4, "2026-12-04T09:00:00+00:00")
+    ]
+
+
+def test_an_unchanged_import_writes_only_its_record(workspace):
+    load(workspace)
+    rows = workspace.store.one("SELECT count(*) AS n FROM observations")["n"]
+    again = load(workspace, A, "a-again.csv")["import"]
+    assert (again["values_new"], again["values_unchanged"]) == (0, 17 * 7)
+    assert workspace.store.one("SELECT count(*) AS n FROM observations")["n"] == rows
+    assert [i["file_name"] for i in obs.imports(workspace)] == ["a-again.csv", "a.csv"]
+
+
+def test_observations_and_imports_are_immutable(workspace):
+    load(workspace)
+    for statement in (
+        "UPDATE observations SET value=0",
+        "DELETE FROM observations",
+        "UPDATE observation_imports SET file_name='x'",
+        "DELETE FROM observation_imports",
+    ):
+        with pytest.raises(sqlite3.IntegrityError, match="Immutable research record"):
+            workspace.db.execute(statement)
+
+
+def test_the_import_window_defaults_to_400_days_and_is_capped(workspace):
+    record = load(workspace)["import"]
+    assert (record["window_start"], record["window_end"]) == ("2025-10-30", "2026-12-03")
+    narrow = load(workspace, B, "b.csv", start="2026-12-01", end="2026-12-03")["import"]
+    assert narrow["rows_outside_window"] == 17 - 5
+    with pytest.raises(ValueError, match="at most 400 days"):
+        load(workspace, start="2025-01-01", end="2026-12-03")
+    with pytest.raises(ValueError, match="must not be after"):
+        load(workspace, start="2026-12-03", end="2026-12-01")
+
+
+def test_a_real_date_after_today_is_refused(workspace):
+    later = (date.today() + timedelta(days=30)).isoformat()
+    row = GOOD_ROW.replace("2026-12-01", later).replace(
+        "2026,12,1", f"{later[:4]},{int(later[5:7])},{int(later[8:])}"
+    )
+    with pytest.raises(ValueError, match="after today"):
+        obs.import_file(workspace, "\n".join([HEADER, row]), "x.csv")
+
+
+def test_version_six_database_upgrades_to_seven(tmp_path, monkeypatch):
+    path = tmp_path / "v6.sqlite3"
+    with monkeypatch.context() as patch:
+        patch.setattr(storage, "MIGRATIONS", storage.MIGRATIONS[:6])
+        Store(path).close()
+    with Store(path) as store:
+        assert store.db.execute("PRAGMA user_version").fetchone()[0] == 7
+        columns = {r["name"] for r in store.all("PRAGMA table_info(observations)")}
+        assert columns == {"observation_id", "import_id", "observable_key", "observation_date",
+                           "metric", "vessel_category", "value", "retrieved_at",
+                           "first_seen_at", "source_url", "source_version"}  # fmt: skip
+
+
+def test_a_failed_migration_seven_rolls_back_and_reopens(tmp_path, monkeypatch):
+    path = tmp_path / "v6.sqlite3"
+    with monkeypatch.context() as patch:
+        patch.setattr(storage, "MIGRATIONS", storage.MIGRATIONS[:6])
+        Store(path).close()
+    with monkeypatch.context() as patch:
+        broken = (7, storage.MIGRATIONS[6][1] + "\nCREATE TABLE broken (;")
+        patch.setattr(storage, "MIGRATIONS", [*storage.MIGRATIONS[:6], broken])
+        with pytest.raises(sqlite3.Error):
+            Store(path)
+    probe = sqlite3.connect(path)
+    assert probe.execute("PRAGMA user_version").fetchone()[0] == 6
+    assert not probe.execute("SELECT name FROM sqlite_master WHERE name='observations'").fetchall()
+    probe.close()
+    with Store(path) as store:
+        assert store.db.execute("PRAGMA user_version").fetchone()[0] == 7
+
+
+# --- read-outs -------------------------------------------------------------------------
+
+
+def test_weekly_sum_read_out_matches_hand_computed_values_and_settles_on_revision(workspace, fake):
+    total_mid, peak_mid = weekly_pair(workspace, fake)  # SUM >= 22, MAX >= 4, 11-30..12-06
+    load(workspace)
+    card = op(workspace, operation="observations", market=total_mid)
+    r = card["readout"]
+    # 11-30: 4, 12-01: 3, 12-02: missing, 12-03: 5.
+    assert r["categories"] == ["total"] and r["data_through"] == "2026-12-03"
+    assert (r["value"], r["status"], r["missing_dates"]) == (12.0, "open", ["2026-12-02"])
+    assert (r["days_total"], r["days_elapsed"], r["days_remaining"]) == (7, 4, 3)
+    assert r["met_in_any_vintage"] is None and r["revised_dates"] == []
+    assert [c["value"] for c in card["compared"]] == [4, 7, 7, 12]
+    peak = op(workspace, operation="observations", market=peak_mid)["readout"]
+    assert (peak["value"], peak["status"]) == (5.0, "met")  # already met on 12-03
+    load(workspace, B, "b.csv")
+    r = op(workspace, operation="observations", market=total_mid)["readout"]
+    assert (r["value"], r["status"], r["revised_dates"]) == (23.0, "met", ["2026-12-01"])
+
+
+def hormuz(w: Workspace, fake: FakePublic, mid: str, **fields) -> str:
+    market(w, fake, mid, "950113", question="Will ships transit the Strait of Hormuz?")
+    manual(w, mid, vessel_scope=portwatch_unstated(), **fields)
+    return mid
+
+
+def portwatch_unstated() -> str:
+    from polyberg.research.specs.portwatch import UNSTATED_SCOPE
+
+    return UNSTATED_SCOPE
+
+
+def test_max_rolling_mean_read_out_matches_hand_computed_values(workspace, fake):
+    mid = hormuz(workspace, fake, "960101", aggregation="MAX_ROLLING_MEAN", rolling_days=3,
+                 window_start="2026-11-28", window_end="2026-12-03", threshold=10,
+                 rounding="whole_number_half_up")  # fmt: skip
+    load(workspace)
+    card = op(workspace, operation="observations", market=mid)
+    r = card["readout"]
+    # 3-day means ending 11-28..12-03: 7, 8, 9, 10, 26/3, 22/3.
+    means = [c["value"] for c in card["compared"]]
+    assert means == pytest.approx([7, 8, 9, 10, 26 / 3, 22 / 3])
+    assert (r["value"], r["compared_value"], r["status"], r["missing_dates"]) == (
+        10.0, 10.0, "met", [],
+    )  # fmt: skip
+    assert (r["days_elapsed"], r["days_remaining"]) == (6, 0)
+
+
+def test_rolling_mean_on_needs_the_whole_lookback(workspace, fake):
+    mid = hormuz(workspace, fake, "960102", aggregation="ROLLING_MEAN_ON", rolling_days=7,
+                 window_start="2026-12-02", window_end="2026-12-02", threshold=7)  # fmt: skip
+    load(workspace)
+    r = op(workspace, operation="observations", market=mid)["readout"]
+    # The 7 days ending 12-02 start 11-26: 6+7+8+9+10+11+5 = 56, mean 8.
+    assert (r["value"], r["status"], r["missing_dates"]) == (8.0, "met", [])
+
+
+def test_sticky_spec_is_met_when_an_earlier_vintage_qualified(workspace, fake, monkeypatch):
+    mid = hormuz(workspace, fake, "960103", aggregation="MAX", window_start="2026-11-26",
+                 window_end="2026-12-03", threshold=11,
+                 revision_policy="sticky_first_qualifying")  # fmt: skip
+    monkeypatch.setattr(obs, "utcnow", lambda: "2026-12-04T09:00:00+00:00")
+    load(workspace)
+    monkeypatch.setattr(obs, "utcnow", lambda: "2026-12-05T09:00:00+00:00")
+    load(workspace, B, "b.csv")  # 12-01 revised 11 -> 9; the latest maximum is 10
+    r = op(workspace, operation="observations", market=mid)["readout"]
+    assert (r["value"], r["latest_status"]) == (10.0, "not_met")
+    assert (r["met_in_any_vintage"], r["first_met_at"], r["status"]) == (
+        True, "2026-12-04T09:00:00+00:00", "met",
+    )  # fmt: skip
+    assert r["revised_dates"] == ["2026-12-01"]
+
+
+def test_the_same_spec_under_final_published_follows_the_latest_values(workspace, fake):
+    mid = hormuz(workspace, fake, "960104", aggregation="MAX", window_start="2026-11-26",
+                 window_end="2026-12-03", threshold=11)  # fmt: skip
+    load(workspace)
+    load(workspace, B, "b.csv")
+    r = op(workspace, operation="observations", market=mid)["readout"]
+    assert (r["status"], r["met_in_any_vintage"]) == ("not_met", None)
+
+
+@pytest.mark.parametrize(
+    "scope, expected",
+    [
+        ("container, dry bulk, roll-on/roll-off, general cargo, tanker", ["total"]),
+        ("cargo, tanker", ["total"]),
+        ("tanker", ["tanker"]),
+        ("container, tanker", ["container", "tanker"]),
+        ("lng", "the vessel scope (lng) has no PortWatch category"),
+        ("bulk", "the vessel scope (bulk) has no PortWatch category"),
+        ("cargo, container", "the vessel scope counts cargo and a cargo type twice"),
+    ],
+)
+def test_vessel_scopes_map_to_published_categories_or_decline(scope, expected):
+    assert readout.categories(scope) == expected
+
+
+def test_no_read_out_without_a_verified_spec_or_data(workspace, fake):
+    market(workspace, fake, "960105", "950113", question="Will ships transit the Strait of Hormuz?")
+    card = op(workspace, operation="observations", market="960105")
+    assert card["reason"] == "the market has no measurement spec"
+    proposed = op(workspace, operation="spec_propose", market="960105")["proposals"][0]
+    if proposed["spec_id"]:
+        card = op(workspace, operation="observations", market="960105")
+        assert card["reason"] == "the spec is proposed, not verified"
+    mid = hormuz(workspace, fake, "960106", aggregation="MAX", window_start="2026-11-26",
+                 window_end="2026-12-03", threshold=11)  # fmt: skip
+    card = op(workspace, operation="observations", market=mid)
+    assert card["reason"] == "no observations are stored for this observable"
+
+
+# --- packets, CLI, isolation ------------------------------------------------------------
+
+
+def test_packet_v2_carries_observed_data_and_v1_does_not(workspace, fake, monkeypatch):
+    total_mid, _ = weekly_pair(workspace, fake)
+    monkeypatch.setattr(obs, "utcnow", lambda: "2026-12-04T09:00:00+00:00")
+    load(workspace)
+    at = "2026-12-05T12:00:00+00:00"
+    v1 = freeze(workspace, market=total_mid, generated_at=at)
+    before = freeze(workspace, market=total_mid, generated_at=at, context=True)
+    assert "Observed data" not in render(v1)["shared.md"]
+    [item] = before.packet.context.observed
+    assert item.readout.value == 12 and [p.date for p in item.latest][0] == "2026-11-30"
+    body = render(before)["shared.md"].split("## Observed data")[1].split("\n## ")[0]
+    assert "Observed so far: 12 (compared as 12); status open" in body
+    assert "Missing dates: 2026-12-02." in body
+    assert "| 2026-12-01 | 3 | 2026-12-04T09:00:00+00:00 | 1 |" in body
+    assert "not a forecast" in body
+    load(workspace, B, "b.csv")
+    after = freeze(workspace, market=total_mid, generated_at=at, context=True)
+    assert after.packet_id != before.packet_id
+    assert freeze(workspace, market=total_mid, generated_at=at).packet_id == v1.packet_id
+    assert "| 2026-12-01 | 14 |" in render(after)["shared.md"]
+
+
+def test_cli_imports_a_file_and_reads_series_and_vintages(tmp_path, capsys):
+    db = tmp_path / "cli.sqlite3"
+    paths = []
+    for name, text in (("a.csv", A), ("b.csv", B)):
+        path = tmp_path / name
+        path.write_text(text, encoding="utf-8")
+        paths.append(path)
+    for path in paths:
+        assert main(["research", "observations-import", str(path), "--db", str(db),
+                     "--to", "2026-12-03"]) == 0  # fmt: skip
+    capsys.readouterr()
+    assert main(["research", "observations", "--observable", HORMUZ, "--db", str(db),
+                 "--from", "2026-12-01", "--to", "2026-12-01"]) == 0  # fmt: skip
+    import json
+
+    result = json.loads(capsys.readouterr().out)
+    assert {r["value"] for r in result["latest"] if r["vessel_category"] == "total"} == {9}
+    assert [v["value"] for v in result["vintages"] if v["vessel_category"] == "total"] == [11, 9]
+
+
+def test_rpc_import_and_account_isolation(workspace):
+    with pytest.raises(ValueError):
+        Request(operation="observations_import", content=A, file_name="a.csv", wallet="x")
+    load(workspace)
+    for table in ("observations", "observation_imports"):
+        columns = {r["name"] for r in workspace.store.all(f"PRAGMA table_info({table})")}
+        assert not columns & {"positions", "balance", "wallet", "address", "account"}
+
+
+# --- round 1 review regressions ---------------------------------------------------------
+
+MINIMAL = "date,year,month,day,portname,n_total\n"
+
+
+@pytest.mark.parametrize(
+    "content, message",
+    [
+        (MINIMAL + '2026-01-02,2026,1,2,Strait of Hormuz,"12\n',
+         "Line 2: the row is not valid CSV"),
+        (MINIMAL.replace("n_total", "n_total,N_Total")
+         + "2026-01-02,2026,1,2,Strait of Hormuz,-99,13\n",
+         "The header names the n_total column twice"),
+        (MINIMAL + "2026-01-02,2026,1,2²,Strait of Hormuz,12\n",
+         "Line 2: day does not match the date"),
+        (MINIMAL + "2026-01-02,2026,1,2,Strait of Hormuz,١٢\n",
+         "Line 2: n_total must be a whole number"),
+        (MINIMAL + "٢٠٢٦-01-02,2026,1,2,Strait of Hormuz,12\n",
+         "Line 2: the date is not a calendar date"),
+    ],
+)  # fmt: skip
+def test_r1_strict_csv_rejects_truncated_ambiguous_and_non_ascii_input(workspace, content, message):
+    with pytest.raises(portwatch.FileRejected, match=message) as caught:
+        load(workspace, content)
+    assert "²" not in str(caught.value) and "١" not in str(caught.value)
+    assert workspace.store.one("SELECT count(*) AS n FROM observation_imports")["n"] == 0
+
+
+def test_r1_a_file_with_only_the_required_columns_imports(workspace):
+    record = load(workspace, "date,portname,n_total\n2026-01-02,Strait of Hormuz,12\n")["import"]
+    assert record["values_new"] == 1
+    assert total(workspace, HORMUZ, "2026-01-02") == 12
+
+
+def test_r1_a_reverted_count_keeps_when_it_was_first_seen(workspace, monkeypatch):
+    for day, count in (("03", 12), ("04", 9), ("05", 12)):
+        monkeypatch.setattr(obs, "utcnow", lambda day=day: f"2026-01-{day}T09:00:00+00:00")
+        load(workspace, MINIMAL + f"2026-01-02,2026,1,2,Strait of Hormuz,{count}\n")
+    rows = workspace.store.all(
+        "SELECT value, first_seen_at, retrieved_at FROM observations ORDER BY observation_id"
+    )
+    assert [(r["value"], r["first_seen_at"][:10], r["retrieved_at"][:10]) for r in rows] == [
+        (12, "2026-01-03", "2026-01-03"),
+        (9, "2026-01-04", "2026-01-04"),
+        (12, "2026-01-03", "2026-01-05"),
+    ]
+    assert total(workspace, HORMUZ, "2026-01-02") == 12
+
+
+def test_r1_a_mean_spec_with_a_rounding_the_read_out_does_not_apply_declines(workspace, fake):
+    mid = hormuz(workspace, fake, "960107", aggregation="MAX_ROLLING_MEAN", rolling_days=2,
+                 window_start="2026-01-02", window_end="2026-01-03", threshold=12,
+                 rounding="ceil")  # fmt: skip
+    rows = "".join(
+        f"2026-01-0{d},2026,1,{d},Strait of Hormuz,{n}\n" for d, n in ((1, 11), (2, 12), (3, 11))
+    )
+    load(workspace, MINIMAL + rows)
+    card = op(workspace, operation="observations", market=mid)
+    assert card["readout"] is None
+    assert card["reason"] == "the read-out does not apply the spec's rounding (ceil)"
+    half_up = hormuz(workspace, fake, "960108", aggregation="MAX_ROLLING_MEAN", rolling_days=2,
+                     window_start="2026-01-02", window_end="2026-01-03", threshold=12,
+                     rounding="whole_number_half_up")  # fmt: skip
+    r = op(workspace, operation="observations", market=half_up)["readout"]
+    assert (r["value"], r["compared_value"], r["status"]) == (11.5, 12.0, "met")
+
+
+def test_r1_pre_m06_v2_snapshots_keep_their_bytes_render_and_verify(workspace, fake, tmp_path):
+    """A v2 packet frozen by M05 has no context.observed; it must load, render and verify."""
+    import json
+
+    from polyberg.research.models import canonical, digest
+    from polyberg.research.packets import export_packet, load_frozen, verify_export
+
+    total_mid, _ = weekly_pair(workspace, fake)
+    frozen = freeze(workspace, market=total_mid, generated_at="2026-12-05T12:00:00+00:00",
+                    context=True)  # fmt: skip
+    data = json.loads(canonical(frozen.packet))
+    del data["context"]["observed"]
+    old = canonical(data)  # the bytes M05's model wrote: same fields, without observed
+    sha = digest(old)
+    workspace.db.execute(
+        "INSERT INTO packet_snapshots VALUES (?,?,?,?)",
+        (sha, sha, old, "2026-12-05T12:00:00+00:00"),
+    )
+    loaded = load_frozen(workspace, sha)
+    assert canonical(loaded.packet) == old and loaded.packet.context.observed is None
+    files = render(loaded)
+    assert "## Observed data" not in files["shared.md"] and files["canonical.json"] == old
+    exported = export_packet(workspace, loaded, tmp_path)
+    verify_export(Path(exported["directory"]))
+    assert "## Observed data" in render(frozen)["shared.md"]  # new packets carry the section
+
+
+def test_r1_python_rpc_accepts_a_file_only_on_imports():
+    with pytest.raises(ValueError, match="only by observations_import"):
+        Request(operation="init", content="x", file_name="a.csv")
+    with pytest.raises(ValueError, match="only by observations_import"):
+        Request(operation="observations", market="1", file_name="a.csv")
+
+
+# --- round 2 review regression -----------------------------------------------------------
+
+
+def test_r2_a_bare_quote_in_an_unquoted_field_rejects_the_whole_file(workspace):
+    content = (
+        'date,portname,n_total\n2026-01-02,Strait of Hormuz,12\n2026-01-03,Strait of Hormuz",9\n'
+    )
+    with pytest.raises(portwatch.FileRejected, match="^Line 3: the row is not valid CSV$"):
+        op(workspace, operation="observations_import", file_name="daily.csv", content=content)
+    for table in ("observation_imports", "observations"):
+        assert workspace.store.one(f"SELECT count(*) AS n FROM {table}")["n"] == 0
+
+
+@pytest.mark.parametrize(
+    "row",
+    ['2026-01-02,Strait "of" Hormuz,12', '2026-01-02,"Strait of Hormuz"x,12', '2026-01-02,"12'],
+)
+def test_r2_quotes_outside_rfc_4180_are_refused(row):
+    with pytest.raises(portwatch.FileRejected, match="^Line 2: the row is not valid CSV$"):
+        portwatch.parse(f"date,portname,n_total\n{row}\n", today=TODAY)
+
+
+def test_r2_valid_quoting_still_parses():
+    text = (
+        "date,portname,n_total\r\n"
+        '2026-01-02,"Strait of Hormuz",12\r\n'
+        '2026-01-03,"Suez ""Canal""",4\r\n'
+        '"2026-01-04","Suez Canal","5"\r\n'
+    )
+    parsed = portwatch.parse(text, today=TODAY)
+    assert [(r.chokepoint, r.values["total"]) for r in parsed.rows] == [("hormuz", 12), ("suez", 5)]
+    assert parsed.untracked == 1  # 'Suez "Canal"' is a name, not the Suez Canal

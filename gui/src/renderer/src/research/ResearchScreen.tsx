@@ -5,6 +5,7 @@ import { AffectedPanel } from './AffectedPanel'
 import { HedgePanel } from './HedgePanel'
 import { ActivityCard, BookPanel, EventContextCard, PriceHistoryPanel } from './MarketViewer'
 import { useResearch } from './ResearchProvider'
+import { ObservedPanel } from './ObservedPanel'
 import { SharedObservables, SpecPanel, useSpec } from './SpecsPanel'
 import { VenueSummaryCard, VenuesPanel } from './VenuesPanel'
 
@@ -158,7 +159,7 @@ function MarketDetail({market}: {market: ResearchMarket}): JSX.Element {
       <button disabled={loading} onClick={() => attempt(() => request({operation: market.status === 'archived' ? 'unarchive' : 'archive', market: id}))}>{market.status === 'archived' ? 'Unarchive' : 'Archive'}</button>
     </div><p className="muted">Last public metadata: {when(market.last_success_at)}</p>
   </header><nav className="research-tabs">{['Overview', 'Book', 'Venues', 'Rules', 'Research', 'Relationships', 'Hedge', 'Exports'].map(t => <button className={tab === t ? 'selected' : ''} key={t} onClick={() => setTab(t)}>{t}</button>)}</nav>
-  {tab === 'Overview' && <section className="research-stack"><PriceHistoryPanel market={market} /><Prices market={market} />
+  {tab === 'Overview' && <section className="research-stack"><PriceHistoryPanel market={market} /><Prices market={market} /><ObservedPanel marketId={id} />
     <div className="research-comparison"><ActivityCard activity={data.activity[id]} /><EventContextCard event={market.identification.event_id ? data.events[market.identification.event_id] : undefined} /><VenueSummaryCard summaries={data.venues?.[id]} onOpen={() => setTab('Venues')} /></div>
     <div className="research-card"><h3>Identification & timing</h3><dl><dt>Event ID</dt><dd>{market.identification.event_id || 'Unavailable'}</dd><dt>Condition ID</dt><dd>{market.identification.condition_id || 'Unavailable'}</dd><dt>Question ID</dt><dd>{market.identification.question_id || 'Unavailable'}</dd><dt>Trading start</dt><dd>{market.identification.trading_start || 'Unavailable'}</dd><dt>Trading end</dt><dd>{market.identification.trading_end || 'Unavailable'}</dd></dl><small>Trading dates do not establish a resolution deadline. Establish measurement periods in sourced rules annotations.</small>{market.identification.page_url && <SourceLink url={market.identification.page_url}>Open market page ↗</SourceLink>}</div>
     <form className="research-row" onSubmit={e => {e.preventDefault(); attempt(() => request({operation: 'tags', market: id, tags: tags.split(',').map(t => t.trim()).filter(Boolean)}))}}><label>Tags · comma separated<input value={tags} onChange={e => setTags(e.target.value)} /></label><button disabled={loading}>Save tags</button></form>

@@ -23,6 +23,8 @@ from polyberg.research.models import (
     VenueName,
     VenueRelation,
 )
+from polyberg.research.observations import portwatch, readout
+from polyberg.research.observations import store as observation_store
 from polyberg.research.packets import export_packet, freeze, load_frozen, market_warnings, render
 from polyberg.research.venues import links as venue_links
 from polyberg.research.workspace import Workspace
@@ -87,6 +89,8 @@ class Request(StrictModel):
         "hedge_save",
         "hedge_studies",
         "affected",
+        "observations_import",
+        "observations",
     ]
     reference: str | None = Field(default=None, max_length=2000)
     market: str | None = None
@@ -131,6 +135,14 @@ class Request(StrictModel):
     # Packet v2 and affected contracts (M05).
     context: bool = False
     depth: int | None = Field(default=None, ge=1, le=MAX_DEPTH)
+    # Observations (M06): a PortWatch file the user downloaded, read as text.
+    content: str | None = Field(default=None, max_length=portwatch.MAX_BYTES)
+    file_name: str | None = Field(default=None, min_length=1, max_length=200)
+    observable_key: str | None = Field(
+        default=None, max_length=200, pattern=r"^[a-z0-9_]+(:[a-z0-9_]+)+$"
+    )
+    date_from: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date_to: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
     @model_validator(mode="after")
     def selection(self):
@@ -139,6 +151,11 @@ class Request(StrictModel):
             and sum(bool(value) for value in [self.market, self.event, self.project]) > 1
         ):
             raise ValueError("Select one market, event, or project")
+        # A file travels only with an import, as the desktop validator also requires.
+        if self.operation != "observations_import" and (
+            self.content is not None or self.file_name is not None
+        ):
+            raise ValueError("A file is accepted only by observations_import")
         return self
 
 
@@ -248,6 +265,18 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
         return {"studies": studies.studies(workspace, required(mid))}
     if op == "affected":
         return affected(workspace, required(mid), r.depth)
+    if op == "observations_import":
+        return observation_store.import_file(
+            workspace, required(r.content), required(r.file_name), start=r.date_from,
+            end=r.date_to,
+        )  # fmt: skip
+    if op == "observations":
+        if mid is not None:
+            return {**readout.for_market(workspace, mid),
+                    "imports": observation_store.imports(workspace)[:10]}  # fmt: skip
+        return observation_store.observable(
+            workspace, required(r.observable_key), r.date_from, r.date_to
+        )
     if op == "price_history":
         return workspace.price_history(required(mid), r.span or "1w", r.refetch).model_dump()
     if op == "book":

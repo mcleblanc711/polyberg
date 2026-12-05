@@ -287,6 +287,61 @@ CREATE INDEX hedge_studies_market ON hedge_studies(market_id, study_id);
 )
 
 
+# Observations (M06): PortWatch daily transit calls imported from a file the user downloaded.
+# Append-only: a value that differs from the latest stored one for the same observable, date,
+# metric and vessel category is a new row (a new vintage); earlier rows stay. Every import is
+# recorded, including one that changed nothing.
+MIGRATIONS.append(
+    (
+        7,
+        """
+CREATE TABLE observation_imports (
+ import_id INTEGER PRIMARY KEY,
+ source TEXT NOT NULL,
+ source_url TEXT NOT NULL,
+ file_name TEXT NOT NULL,
+ file_sha256 TEXT NOT NULL,
+ window_start TEXT NOT NULL,
+ window_end TEXT NOT NULL,
+ imported_at TEXT NOT NULL,
+ rows_read INTEGER NOT NULL,
+ rows_untracked INTEGER NOT NULL,
+ rows_outside_window INTEGER NOT NULL,
+ values_new INTEGER NOT NULL,
+ values_unchanged INTEGER NOT NULL
+);
+CREATE TABLE observations (
+ observation_id INTEGER PRIMARY KEY,
+ import_id INTEGER NOT NULL REFERENCES observation_imports(import_id),
+ observable_key TEXT NOT NULL,
+ observation_date TEXT NOT NULL,
+ metric TEXT NOT NULL CHECK(metric IN ('transit_calls')),
+ vessel_category TEXT NOT NULL CHECK(vessel_category IN
+  ('container','dry_bulk','general_cargo','roro','tanker','cargo','total')),
+ value INTEGER NOT NULL CHECK(value >= 0),
+ retrieved_at TEXT NOT NULL,
+ first_seen_at TEXT NOT NULL,
+ source_url TEXT NOT NULL,
+ source_version TEXT NOT NULL
+);
+CREATE INDEX observations_series
+ ON observations(observable_key, metric, vessel_category, observation_date, observation_id);
+CREATE VIEW observation_latest AS
+ SELECT o.* FROM observations o WHERE o.observation_id = (
+  SELECT MAX(x.observation_id) FROM observations x
+  WHERE x.observable_key = o.observable_key AND x.observation_date = o.observation_date
+   AND x.metric = o.metric AND x.vessel_category = o.vessel_category);
+CREATE VIEW observation_vintages AS
+ SELECT o.*, (SELECT COUNT(*) FROM observations x
+  WHERE x.observable_key = o.observable_key AND x.observation_date = o.observation_date
+   AND x.metric = o.metric AND x.vessel_category = o.vessel_category) AS vintages
+ FROM observations o;
+"""
+        + _immutable(("observation_imports", "observations")),
+    )
+)
+
+
 def _statements(script: str):
     statement = ""
     for character in script:

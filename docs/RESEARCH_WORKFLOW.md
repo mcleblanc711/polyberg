@@ -221,6 +221,33 @@ python -m polyberg.cli research affected MARKET_ID --depth 2
 2. **Saved hedge studies.** `hedge-save` takes the `hedge` arguments, re-runs the analysis against current books and stores the request with its result. Studies are append-only; save again to record a new one. Context packets for the primary market include each study.
 3. **Affected contracts.** `affected` walks relationships of every class, in both directions, and shared observables, breadth first to `--depth` (default 2, at most 3). Each stored market reached is listed once with its shortest path and the class of each step. A path is how a market is connected, not a claim that it moves with this one.
 
+## Observed data (PortWatch files)
+
+```bash
+python -m polyberg.cli research observations-import ~/Downloads/Daily_Chokepoints_Data.csv
+python -m polyberg.cli research observations --market MARKET_ID
+python -m polyberg.cli research observations --observable portwatch:hormuz:transit_calls \
+  --from 2026-11-01 --to 2026-12-01
+```
+
+1. **Download, then import.** Polyberg does not fetch PortWatch: the IMF terms prohibit automated bulk download without permission. Download the Daily Chokepoints Data CSV from portwatch.imf.org in your browser, then import it.
+   - In the desktop app, use **Import PortWatch file…** on the Observed data card of a market's Overview.
+   - An import keeps the five chokepoints the specs read and the 400 days ending at the file's latest date, unless you pass `--from` and `--to` (at most 400 days).
+   - A malformed row rejects the whole file and nothing is stored.
+2. **Revisions are kept.** Import a newer download whenever you like.
+   - A value that changed is stored beside the old one with the time Polyberg first saw it. Unchanged values are not stored again.
+   - `observations --observable` lists the latest values and every date with more than one vintage.
+3. **Read-outs, not forecasts.** For a market whose current spec is verified and not stale, `observations --market` and the Overview card show:
+   - the aggregate so far over the spec window: a total, a daily maximum or minimum, a mean, or a rolling mean;
+   - the threshold, days elapsed and remaining, and missing dates;
+   - a status: `met` or `not_met` once the stored data settles it, otherwise `open`. A total or maximum that already reached a "≥" threshold is met.
+   - Sticky (`sticky_first_qualifying`) specs are also checked against the series as it stood after each import. If an earlier vintage qualified, the spec is met even if a later revision dropped below.
+   - Dates whose values were revised are listed. Nothing is projected.
+4. **Scopes.** A spec's vessel scope is summed from PortWatch's categories.
+   - All five types, or cargo plus tanker, use `n_total`.
+   - A scope PortWatch does not publish (LNG, LPG, plain "bulk") gives no read-out and says why.
+5. **Packets.** Context packets (`--context`) add `## Observed data`: per selected spec, the read-out and the window's values with when each was first seen.
+
 ## Build and reuse packets
 
 ```bash

@@ -7,7 +7,14 @@ import json
 from datetime import UTC, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 Status = Literal["discovered", "screening", "researching", "monitoring", "rejected", "archived"]
 Category = Literal[
@@ -714,11 +721,72 @@ class ContextVenue(StrictModel):
     information_only: Literal[True] = True
 
 
+ObservedStatus = Literal["met", "not_met", "open"]
+OBSERVED_NOTE = "Plain arithmetic on stored rows; not a forecast."
+
+
+class ObservedPoint(StrictModel):
+    date: str
+    value: int | None  # the spec scope's total for the date; None when a category is missing
+    first_seen_at: str | None  # latest first_seen_at among the categories summed
+    vintages: int  # most stored values for any summed category on this date
+
+
+class ObservedReadout(StrictModel):
+    spec_id: int
+    market_id: str
+    observable_key: str
+    aggregation: str
+    operator: str
+    threshold: float | None
+    band_low: float | None
+    band_high: float | None
+    rolling_days: int | None
+    rounding: str | None
+    revision_policy: str
+    categories: list[str]
+    window_start: str
+    window_end: str
+    data_through: str | None
+    days_total: int
+    days_elapsed: int
+    days_remaining: int
+    missing_dates: list[str]
+    value: float | None  # the aggregate so far, from the latest values
+    compared_value: float | None  # ``value`` after the spec's rounding
+    latest_status: ObservedStatus  # from the latest values only
+    met_in_any_vintage: bool | None  # sticky_first_qualifying specs only
+    first_met_at: str | None
+    status: ObservedStatus  # as the spec's revision policy reads it
+    revised_dates: list[str]
+    note: str = OBSERVED_NOTE
+
+
+class ContextObserved(StrictModel):
+    """A selected market's verified spec read against stored observations (M06)."""
+
+    market_id: str
+    spec_id: int | None
+    readout: ObservedReadout | None
+    reason: str | None  # why there is no read-out
+    latest: list[ObservedPoint]  # the spec range's values, each with when Polyberg first saw it
+
+
 class PacketContext(StrictModel):
+    @model_serializer(mode="wrap")
+    def _absent_observed(self, handler):
+        data = handler(self)
+        if self.observed is None:
+            data.pop("observed", None)
+        return data
+
     constraints: list[ContextConstraint]
     relationships: ContextRelationships
     specs: list[ContextSpec]
     observables: list[ContextObservable]
+    # Added in M06. ``None`` means the field is absent: a v2 packet frozen before M06 parses
+    # and serializes to its original bytes, so its snapshot hash and exports still verify.
+    observed: list[ContextObserved] | None = None
     related_markets: list[RelatedMarket]
     catalysts: list[Catalyst]
     hedge_studies: list[StudySummary]

@@ -467,6 +467,61 @@ def _venue_lines(c) -> list[str]:
     return lines
 
 
+def _observed_lines(observed) -> list[str]:
+    """Each selected spec read against stored observations: arithmetic, never a forecast."""
+    lines = [
+        "## Observed data",
+        "",
+        "IMF PortWatch values imported from files the user downloaded. Plain arithmetic on "
+        "stored rows; not a forecast.",
+        "",
+    ]
+    for item in observed:
+        r = item.readout
+        if r is None:
+            lines.extend([f"- {item.market_id} (spec {item.spec_id}): no read-out: {item.reason}",
+                          ""])  # fmt: skip
+            continue
+        condition = (
+            f"between {r.band_low:g} and {r.band_high:g}"
+            if r.operator == "between"
+            else f"{r.operator} {r.threshold:g}"
+        )
+        rolling = f" ({r.rolling_days}-day mean)" if r.rolling_days else ""
+        sticky = ""
+        if r.met_in_any_vintage is not None:
+            sticky = (
+                f"; an earlier vintage met it (first seen {r.first_met_at})"
+                if r.met_in_any_vintage
+                else "; no vintage has met it"
+            )
+        lines.extend(
+            [
+                f"### {item.market_id}: {r.aggregation}{rolling} of {r.observable_key} "
+                f"[{', '.join(r.categories)}] {condition}",
+                "",
+                f"Window {r.window_start} to {r.window_end}; data through "
+                f"{r.data_through or 'none'}; {r.days_elapsed} of {r.days_total} days elapsed, "
+                f"{r.days_remaining} remaining.",
+                f"Observed so far: {_cell(r.value)} (compared as {_cell(r.compared_value)}); "
+                f"status {r.status} (latest values: {r.latest_status}{sticky}; revision policy "
+                f"{r.revision_policy}).",
+                f"Missing dates: {', '.join(r.missing_dates) or 'none'}. Revised dates: "
+                f"{', '.join(r.revised_dates) or 'none'}.",
+                "",
+                "| Date | Value | First seen | Vintages |",
+                "|---|---|---|---|",
+                *[
+                    f"| {p.date} | {_cell(p.value)} | {p.first_seen_at or '—'} | {p.vintages} |"
+                    for p in item.latest
+                ],
+                "",
+            ]
+        )
+    _none(lines, observed)
+    return lines
+
+
 def context_markdown(context: PacketContext) -> list[str]:
     """The v2 context sections, in a fixed order with fixed headings. Empty ones say "none"."""
     lines = [
@@ -536,6 +591,9 @@ def context_markdown(context: PacketContext) -> list[str]:
     if context.specs or context.observables:
         lines.append("")
     _none(lines, [*context.specs, *context.observables])
+
+    if context.observed is not None:  # absent from v2 packets frozen before M06
+        lines.extend(_observed_lines(context.observed))
 
     lines.extend(["## Related markets", ""])
     for market in context.related_markets:
