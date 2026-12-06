@@ -224,17 +224,24 @@ python -m polyberg.cli research affected MARKET_ID --depth 2
 ## Observed data (PortWatch files)
 
 ```bash
+python -m polyberg.cli research observations-import data/portwatch/hormuz.csv data/portwatch/suez.csv
 python -m polyberg.cli research observations-import ~/Downloads/Daily_Chokepoints_Data.csv
 python -m polyberg.cli research observations --market MARKET_ID
 python -m polyberg.cli research observations --observable portwatch:hormuz:transit_calls \
   --from 2026-11-01 --to 2026-12-01
 ```
 
-1. **Download, then import.** Polyberg does not fetch PortWatch: the IMF terms prohibit automated bulk download without permission. Download the Daily Chokepoints Data CSV from portwatch.imf.org in your browser, then import it.
-   - **Which file.** Use the labelled table: one row per chokepoint per day, with a `portname` column (`date, …, portname, n_container, …, n_total`).
-     - The **chart download** on a chokepoint's page (`arrivals-of-ships.csv`, with columns `DateTime, Container, Dry Bulk, …, 7-day Moving Average`) does not say which strait, region or canal it covers. It is refused with a message naming the file to get instead.
-     - The capacity chart has the same header and is refused the same way.
-   - In the desktop app, use **Import PortWatch file…** on the Observed data card of a market's Overview. The card repeats which file to download. After an import it says how many rows for untracked chokepoints were skipped.
+1. **Download, then import.** Polyberg does not fetch PortWatch: the IMF terms prohibit automated bulk download without permission. Download a file from portwatch.imf.org in your browser, then import it. Two layouts are read:
+   - **The chart download, named after its chokepoint (M08).** This is the one-click CSV export of the transit calls chart on a chokepoint's page. Its columns are `DateTime, Container, Dry Bulk, General Cargo, Roll-on/roll-off, Tanker, 7-day Moving Average`.
+     - The file does not say which chokepoint it covers, so **name it after its chokepoint**: `hormuz.csv`, `bab_el_mandeb.csv`, `suez.csv`, `panama.csv` or `malacca.csv`.
+     - Only the letters of the name are compared, ignoring case, so `babElMandeb.csv`, `Strait_of_Hormuz.csv` and `hormuz (1).csv` also work.
+     - Any other name, such as the browser's `arrivals-of-ships.csv`, is refused with a message saying how to name the file. Polyberg never infers a chokepoint from the numbers.
+     - The chart has no total. Polyberg stores `cargo` (the four non-tanker types) and `total` (all five) as their sums, as PortWatch defines them, on days where all five types have a value.
+     - The file's own 7-day moving average must equal the mean of those totals wherever the file holds the full week. Otherwise the file is refused, naming the line.
+     - The capacity chart has the same header with tonnes in the cells. A cell above 5,000 refuses it.
+     - Keep real downloads in `data/portwatch/`, which is gitignored.
+   - **The Daily Chokepoints Data table:** one row per chokepoint per day, with a `portname` column (`date, …, portname, n_container, …, n_total`). Rows are labelled, so its file name does not matter.
+   - In the desktop app, use **Import PortWatch files…** on the Observed data card of a market's Overview. You can pick several files at once. They import one after another, and the card shows a line per file: what it imported, or why it was refused. One refused file does not stop the others. From the CLI, `observations-import` takes several files the same way and exits non-zero if any was refused.
    - An import keeps the five chokepoints the specs read and the 400 days ending at the file's latest date, unless you pass `--from` and `--to` (at most 400 days).
    - A malformed row rejects the whole file and nothing is stored.
 2. **Revisions are kept.** Import a newer download whenever you like.

@@ -67,12 +67,33 @@ describe('PortWatch file import (M06)', () => {
     writeFileSync(path, '\ufeffdate,portname,n_total\n')
     expect(await readObservationFile(path)).toEqual({content: 'date,portname,n_total\n', file_name: 'daily.csv'})
     mocks.open.mockResolvedValue({canceled: false, filePaths: [path]})
-    const child = fakeChild('{"import":{"file_name":"daily.csv","values_new":0},"observable_keys":[]}')
+    const child = fakeChild('{"import":{"file_name":"daily.csv","values_new":0},"observable_keys":[],"chokepoint":null}')
     mocks.spawn.mockReturnValue(child)
     const result = await importObservations({} as WebContents)
-    expect(result).toEqual({canceled: false, import: {file_name: 'daily.csv', values_new: 0}, observable_keys: []})
+    expect(result).toEqual({canceled: false, files: [{file_name: 'daily.csv', import: {file_name: 'daily.csv', values_new: 0}, observable_keys: [], chokepoint: null}]})
     const sent = JSON.parse((child.stdin.end.mock.calls as unknown as string[][])[0][0])
     expect(sent).toEqual({operation: 'observations_import', content: 'date,portname,n_total\n', file_name: 'daily.csv'})
+    expect((mocks.open.mock.calls[0] as unknown[]).at(-1)).toMatchObject({properties: ['openFile', 'multiSelections']})
+  })
+  it('imports several picked files in order, one request each, and reports a refusal without stopping (M08)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pw-'))
+    const paths = ['arrivals-of-ships.csv', 'hormuz.csv'].map(name => join(dir, name))
+    for (const path of paths) writeFileSync(path, 'DateTime,Container\n')
+    mocks.open.mockResolvedValue({canceled: false, filePaths: paths})
+    const refused = fakeChild('{"error":"This is a PortWatch chart download"}')
+    const imported = fakeChild('{"import":{"file_name":"hormuz.csv","values_new":7},"observable_keys":["portwatch:hormuz:transit_calls"],"chokepoint":"hormuz"}')
+    mocks.spawn.mockReturnValueOnce(refused).mockReturnValueOnce(imported)
+    expect(await importObservations({} as WebContents)).toEqual({canceled: false, files: [
+      {file_name: 'arrivals-of-ships.csv', error: 'This is a PortWatch chart download'},
+      {file_name: 'hormuz.csv', import: {file_name: 'hormuz.csv', values_new: 7}, observable_keys: ['portwatch:hormuz:transit_calls'], chokepoint: 'hormuz'},
+    ]})
+    const names = [refused, imported].map(c => JSON.parse((c.stdin.end.mock.calls as unknown as string[][])[0][0]).file_name)
+    expect(names).toEqual(['arrivals-of-ships.csv', 'hormuz.csv'])
+  })
+  it('refuses more than the file limit before sending anything', async () => {
+    mocks.open.mockResolvedValue({canceled: false, filePaths: Array.from({length: 21}, (_, i) => `/x/${i}.csv`)})
+    await expect(importObservations({} as WebContents)).rejects.toThrow('Choose at most 20 files at once')
+    expect(mocks.spawn).not.toHaveBeenCalled()
   })
   it('does nothing when the picker is cancelled and refuses a directory', async () => {
     mocks.open.mockResolvedValue({canceled: true, filePaths: []})

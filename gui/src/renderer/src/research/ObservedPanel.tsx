@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ObservationImportResult, ObservedCardData, ObservedReadout } from '../../../shared/research'
+import type { ObservationFileResult, ObservationImport, ObservationImportResult, ObservedCardData, ObservedReadout } from '../../../shared/research'
 import { when } from './common'
 import { linePath, plotArea, scale, ticks } from './chart'
 import { countDomain, dayNumber, points } from './observed'
@@ -37,17 +37,18 @@ export function ObservedChart({card}: {card: ObservedCardData}): JSX.Element | n
   </svg>
 }
 
-export function ObservedCard({card, busy, onImport, imported, failed}: {card: ObservedCardData; busy?: boolean; onImport?: () => void; imported?: string; failed?: string}): JSX.Element | null {
+export function ObservedCard({card, busy, onImport, imported = [], failed = []}: {card: ObservedCardData; busy?: boolean; onImport?: () => void; imported?: string[]; failed?: string[]}): JSX.Element | null {
   if (!card.spec) return null
   const r = card.readout
   const last = card.imports[0]
   return <section className="research-card observed-card" aria-label="Observed data">
     <div className="research-row"><h3>Observed data</h3>
       {r && r.revised_dates.length > 0 && <span className="badge observed-revised" title={r.revised_dates.join(', ')}>{r.revised_dates.length} revised {r.revised_dates.length === 1 ? 'date' : 'dates'}</span>}
-      {onImport && <button disabled={busy} onClick={onImport}>Import PortWatch file…</button>}</div>
+      {onImport && <button disabled={busy} onClick={onImport}>Import PortWatch files…</button>}</div>
     <small className="muted">IMF PortWatch daily transit calls from a CSV you downloaded at portwatch.imf.org. Polyberg does not fetch PortWatch.</small>
     <small className="muted observed-download-hint">{DOWNLOAD_HINT}</small>
-    {imported && <p className="success">{imported}</p>}{failed && <p className="warning">{failed}</p>}
+    {imported.map((line, i) => <p key={`ok-${i}`} className="success">{line}</p>)}
+    {failed.map((line, i) => <p key={`no-${i}`} className="warning">{line}</p>)}
     {!r ? <p className="muted">No read-out: {card.reason}.</p> : <>
       <p><strong>{r.aggregation}{r.rolling_days ? ` (${r.rolling_days}-day mean)` : ''} of {r.observable_key} [{r.categories.join(', ')}] {condition(r)}</strong></p>
       <ObservedChart card={card} />
@@ -69,15 +70,24 @@ export function ObservedCard({card, busy, onImport, imported, failed}: {card: Ob
 export const importError = (e: unknown): string =>
   String(e instanceof Error ? e.message : e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
 
-// Polyberg reads the labelled table, never a chokepoint page's chart CSV (it names no chokepoint).
+// A chart download from a chokepoint page names no chokepoint inside it: the file name does (M08).
 export const TRACKED_CHOKEPOINTS = ['Strait of Hormuz', 'Bab el-Mandeb Strait', 'Suez Canal', 'Panama Canal', 'Malacca Strait']
-export const DOWNLOAD_HINT = `Download the "Daily Chokepoints Data" CSV, which labels every row with its chokepoint in a portname column, not the chart download from a chokepoint page. Rows are read for ${TRACKED_CHOKEPOINTS.join(', ')}; other chokepoints are skipped.`
+export const CHART_FILE_NAMES = ['hormuz', 'bab_el_mandeb', 'suez', 'panama', 'malacca']
+export const DOWNLOAD_HINT = `Import the chart CSV from a chokepoint's page, named after its chokepoint (${CHART_FILE_NAMES.map(n => `${n}.csv`).join(', ')}), or the "Daily Chokepoints Data" CSV, which labels every row in a portname column. Several files can be picked at once. Rows are read for ${TRACKED_CHOKEPOINTS.join(', ')}; other chokepoints are skipped.`
 
-export const importSummary = (result: ObservationImportResult): string | undefined => {
-  if (result.canceled) return undefined
-  const i = result.import
+export const importSummary = (i: ObservationImport, chokepoint: string | null = null): string => {
+  const values = `${i.values_new} new and ${i.values_unchanged} unchanged values (${i.window_start} → ${i.window_end}).`
+  if (chokepoint) return `Imported ${i.file_name} as ${chokepoint} (chart file; cargo and total summed from the vessel types): ${values}`
   const skipped = `${i.rows_untracked} ${i.rows_untracked === 1 ? 'row' : 'rows'} for untracked chokepoints skipped.`
-  return `Imported ${i.file_name}: ${i.values_new} new and ${i.values_unchanged} unchanged values (${i.window_start} → ${i.window_end}). ${skipped}`
+  return `Imported ${i.file_name}: ${values} ${skipped}`
+}
+
+// One line per picked file: its summary, or its refusal prefixed with the file name.
+export const importLines = (result: ObservationImportResult): {imported: string[]; failed: string[]} => {
+  if (result.canceled) return {imported: [], failed: []}
+  const ok = result.files.filter((f): f is Extract<ObservationFileResult, {import: ObservationImport}> => 'import' in f)
+  const no = result.files.filter((f): f is Extract<ObservationFileResult, {error: string}> => 'error' in f)
+  return {imported: ok.map(f => importSummary(f.import, f.chokepoint)), failed: no.map(f => `${f.file_name}: ${importError(f.error)}`)}
 }
 
 export function ObservedPanel({marketId}: {marketId: string}): JSX.Element | null {
@@ -85,8 +95,8 @@ export function ObservedPanel({marketId}: {marketId: string}): JSX.Element | nul
   const {data} = useResearch()
   const [card, setCard] = useState<ObservedCardData | null>(null)
   const [busy, setBusy] = useState(false)
-  const [imported, setImported] = useState<string | undefined>()
-  const [failed, setFailed] = useState<string | undefined>()
+  const [imported, setImported] = useState<string[]>([])
+  const [failed, setFailed] = useState<string[]>([])
   useEffect(() => {
     let alive = true
     void window.research.request<ObservedCardData>({operation: 'observations', market: marketId})
@@ -95,9 +105,9 @@ export function ObservedPanel({marketId}: {marketId: string}): JSX.Element | nul
   }, [marketId, data])
   if (!card) return null
   const onImport = async (): Promise<void> => {
-    setBusy(true); setFailed(undefined); setImported(undefined)
-    try { setImported(importSummary(await window.research.importObservations())) }
-    catch (e) { setFailed(importError(e)) }
+    setBusy(true); setFailed([]); setImported([])
+    try { const lines = importLines(await window.research.importObservations()); setImported(lines.imported); setFailed(lines.failed) }
+    catch (e) { setFailed([importError(e)]) }
     finally { setBusy(false) }
   }
   return <ObservedCard card={card} busy={busy} onImport={() => void onImport()} imported={imported} failed={failed} />

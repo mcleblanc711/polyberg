@@ -19,8 +19,9 @@ automated bulk download without permission, and the M06 spike stopped there.
   a chokepoint's PortWatch page (`arrivals-of-ships.csv`). The first is the recent unquoted form,
   and the second is the quoted form with the `Prior Year: 7-day Moving Average` column and no
   final newline. Both have a UTF-8 BOM, and both have invented counts with a 7-day average computed
-  from them. Polyberg refuses these files because they name no chokepoint. The tests check
-  that the refusal says which file to download instead.
+  from them. Since M08 they import when the file is named after a chokepoint (`hormuz.csv`) and
+  are refused under any other name. Further chart content (a missing cell, a wrong average, a
+  capacity-sized cell) is built inline by `chart()` in `test_research_observations.py`.
 
 Replace the daily chokepoints files with trimmed real downloads when a real file is to hand.
 The header must stay as PortWatch publishes it.
