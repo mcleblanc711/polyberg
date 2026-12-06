@@ -23,6 +23,12 @@ from polyberg.research.workspace import Workspace
 MAX_DAYS = portwatch.MAX_DAYS
 
 
+def _back(day: str, days: int) -> str:
+    """``days`` before ``day``, or the first calendar date when that is earlier (M08 r2)."""
+    end = date.fromisoformat(day)
+    return (end - min(timedelta(days=days), end - date.min)).isoformat()
+
+
 def window(start: str | None, end: str | None, latest: str | None) -> tuple[str, str]:
     """The import window: as given, or the ``MAX_DAYS`` days ending at the file's latest date."""
     for value in (start, end):
@@ -36,7 +42,7 @@ def window(start: str | None, end: str | None, latest: str | None) -> tuple[str,
             raise ValueError("The file has no rows for a tracked chokepoint")
         end = latest
     if start is None:
-        start = (date.fromisoformat(end) - timedelta(days=MAX_DAYS - 1)).isoformat()
+        start = _back(end, MAX_DAYS - 1)
     if start > end:
         raise ValueError("The window start must not be after its end")
     span = (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
@@ -165,7 +171,7 @@ def observable(workspace: Workspace, key: str, start: str | None, end: str | Non
         return {"observable_key": key, "data_through": None, "window_start": start,
                 "window_end": None, "latest": [], "vintages": []}  # fmt: skip
     if start is None:
-        start = (date.fromisoformat(end) - timedelta(days=DEFAULT_DAYS - 1)).isoformat()
+        start = _back(end, DEFAULT_DAYS - 1)
     start, end = window(start, end, None)
     return {
         "observable_key": key,

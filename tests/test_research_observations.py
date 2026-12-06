@@ -852,3 +852,34 @@ def test_r1_single_file_table_output_is_unchanged_and_a_chart_names_its_chokepoi
         == 0
     )
     assert json.loads(capsys.readouterr().out)["chokepoint"] == "hormuz"
+
+
+# --- M08 round 2 findings ----------------------------------------------------------------
+
+
+def test_r2_a_year_one_chart_imports_and_the_batch_reports_every_file(tmp_path, capsys):
+    import json
+
+    early = "\n".join([CHART_HEADER, "0001-01-01 00:00:00,1,1,1,1,1,5"]) + "\n"
+    later = "\n".join([CHART_HEADER, "2025-01-01 00:00:00,1,1,1,1,1,"]) + "\n"
+    paths = []
+    for name, text in (("suez.csv", later), ("hormuz.csv", early), ("panama.csv", later)):
+        (path := tmp_path / name).write_text(text, encoding="utf-8")
+        paths.append(str(path))
+    db = str(tmp_path / "c.db")
+    assert main(["research", "observations-import", *paths, "--db", db]) == 0
+    files = json.loads(capsys.readouterr().out)["files"]
+    assert [f["file_name"] for f in files] == ["suez.csv", "hormuz.csv", "panama.csv"]
+    hormuz_import = files[1]["result"]["import"]
+    assert (hormuz_import["window_start"], hormuz_import["window_end"]) == (
+        "0001-01-01",
+        "0001-01-01",
+    )
+
+
+def test_r2_windows_clamp_at_the_start_of_the_calendar(workspace):
+    assert obs.window(None, "0001-01-05", None) == ("0001-01-01", "0001-01-05")
+    load(workspace, "\n".join([CHART_HEADER, "0001-01-01 00:00:00,1,1,1,1,1,"]), "hormuz.csv")
+    view = obs.observable(workspace, HORMUZ, None, None)
+    assert (view["window_start"], view["window_end"]) == ("0001-01-01", "0001-01-01")
+    assert [r["value"] for r in view["latest"] if r["vessel_category"] == "total"] == [5]
