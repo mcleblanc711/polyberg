@@ -3,7 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { validateResearchRequest, type ObservedCardData, type ObservedReadout } from '../../../shared/research'
 import { countDomain, dayNumber, points } from './observed'
-import { DOWNLOAD_HINT, ObservedCard, TRACKED_CHOKEPOINTS, importError, importSummary } from './ObservedPanel'
+import { CHART_FILE_NAMES, DOWNLOAD_HINT, ObservedCard, TRACKED_CHOKEPOINTS, importError, importLines, importSummary } from './ObservedPanel'
 
 const text = (element: React.ReactElement): string => renderToString(element).replace(/<!-- -->/g, '')
 const spec = {spec_id: 7, market_id: '960011', observable_key: 'portwatch:bab_el_mandeb:transit_calls', aggregation: 'SUM',
@@ -35,7 +35,7 @@ describe('observed data card', () => {
     expect(html).toContain('class="observed-threshold"')
     expect(html).toContain('class="observed-window"')
     expect(html).toContain('class="observed-line"')
-    expect(html).toContain('Import PortWatch file…')
+    expect(html).toContain('Import PortWatch files…')
     expect(html).toContain('b.csv')
     expect(html).toContain('not a forecast')
     expect(html).toContain('Polyberg does not fetch PortWatch')
@@ -53,9 +53,10 @@ describe('observed data card', () => {
     const width = Number(/class="observed-window"[^>]*width="([0-9.]+)"/.exec(text(<ObservedCard card={one} />))?.[1])
     expect(width).toBeGreaterThan(0)
   })
-  it('says which PortWatch file to download, with or without a read-out', () => {
+  it('says how to name a chart download and which table to download, with or without a read-out', () => {
     expect(DOWNLOAD_HINT).toContain('"Daily Chokepoints Data" CSV')
-    expect(DOWNLOAD_HINT).toContain('not the chart download')
+    expect(DOWNLOAD_HINT).toContain('hormuz.csv, bab_el_mandeb.csv, suez.csv, panama.csv, malacca.csv')
+    expect(CHART_FILE_NAMES).toHaveLength(TRACKED_CHOKEPOINTS.length)
     for (const name of TRACKED_CHOKEPOINTS) expect(DOWNLOAD_HINT).toContain(name)
     for (const c of [card, {...card, readout: null, compared: [], reason: 'no stored data'}]) {
       const html = text(<ObservedCard card={c} onImport={() => undefined} />)
@@ -63,23 +64,40 @@ describe('observed data card', () => {
       expect(html).toContain('Daily Chokepoints Data')
     }
   })
-  it('shows the chart-download refusal as Polyberg wrote it', () => {
-    // The parser's whole message (portwatch.CHART_DOWNLOAD), download instruction included.
-    const message = 'This is a PortWatch chart download, which does not say which strait, region or canal it covers. Download the "Daily Chokepoints Data" CSV from PortWatch instead: it labels every row with its chokepoint in a portname column.'
+  it('shows the unnamed-chart refusal as Polyberg wrote it', () => {
+    // The parser's whole message (portwatch.CHART_DOWNLOAD), naming instruction included.
+    const message = 'This is a PortWatch chart download, which does not say which strait, region or canal it covers. Name the file after its chokepoint before importing it: hormuz.csv, bab_el_mandeb.csv, suez.csv, panama.csv, malacca.csv. Or download the "Daily Chokepoints Data" CSV, which labels every row with its chokepoint in a portname column.'
     expect(importError(new Error(`Error invoking remote method 'research:observations:import': Error: ${message}`))).toBe(message)
-    expect(text(<ObservedCard card={card} failed={message} />)).toContain(`<p class="warning">${message.replace(/"/g, '&quot;')}</p>`)
+    expect(text(<ObservedCard card={card} failed={[message]} />)).toContain(`<p class="warning">${message.replace(/"/g, '&quot;')}</p>`)
   })
   it('explains a missing read-out and renders nothing without a spec', () => {
     expect(text(<ObservedCard card={{...card, readout: null, compared: [], reason: 'the spec is proposed, not verified'}} />))
       .toContain('No read-out: the spec is proposed, not verified.')
     expect(text(<ObservedCard card={{...card, spec: null}} />)).toBe('')
   })
-  it('summarises an import and strips the Electron error prefix', () => {
-    expect(importSummary({canceled: true})).toBeUndefined()
-    expect(importSummary({canceled: false, import: card.imports[0], observable_keys: []})).toBe('Imported b.csv: 9 new and 110 unchanged values (2025-10-30 → 2026-12-03). 2 rows for untracked chokepoints skipped.')
-    expect(importSummary({canceled: false, import: {...card.imports[0], rows_untracked: 1}, observable_keys: []})).toContain(' 1 row for untracked chokepoints skipped.')
-    expect(importSummary({canceled: false, import: {...card.imports[0], rows_untracked: 0}, observable_keys: []})).toBe('Imported b.csv: 9 new and 110 unchanged values (2025-10-30 → 2026-12-03). 0 rows for untracked chokepoints skipped.')
+  it('summarises a table import and strips the Electron error prefix', () => {
+    const i = card.imports[0]
+    expect(importSummary(i)).toBe('Imported b.csv: 9 new and 110 unchanged values (2025-10-30 → 2026-12-03). 2 rows for untracked chokepoints skipped.')
+    expect(importSummary({...i, rows_untracked: 1})).toContain(' 1 row for untracked chokepoints skipped.')
+    expect(importSummary({...i, rows_untracked: 0})).toBe('Imported b.csv: 9 new and 110 unchanged values (2025-10-30 → 2026-12-03). 0 rows for untracked chokepoints skipped.')
     expect(importError(new Error("Error invoking remote method 'research:observations:import': Error: Line 3: the date is after today"))).toBe('Line 3: the date is after today')
+  })
+  it('gives one line per picked file: chart imports, table imports and refusals', () => {
+    expect(importLines({canceled: true})).toEqual({imported: [], failed: []})
+    const chart = {...card.imports[0], source: 'portwatch_chokepoint_chart', file_name: 'hormuz.csv', rows_untracked: 0}
+    const lines = importLines({canceled: false, files: [
+      {file_name: 'hormuz.csv', import: chart, observable_keys: ['portwatch:hormuz:transit_calls'], chokepoint: 'hormuz'},
+      {file_name: 'arrivals-of-ships.csv', error: 'This is a PortWatch chart download'},
+      {file_name: 'b.csv', import: card.imports[0], observable_keys: [], chokepoint: null},
+    ]})
+    expect(lines.imported).toEqual([
+      'Imported hormuz.csv as hormuz (chart file; cargo and total summed from the vessel types): 9 new and 110 unchanged values (2025-10-30 → 2026-12-03).',
+      'Imported b.csv: 9 new and 110 unchanged values (2025-10-30 → 2026-12-03). 2 rows for untracked chokepoints skipped.',
+    ])
+    expect(lines.failed).toEqual(['arrivals-of-ships.csv: This is a PortWatch chart download'])
+    const html = text(<ObservedCard card={card} imported={lines.imported} failed={lines.failed} />)
+    expect(html.match(/<p class="success">/g)).toHaveLength(2)
+    expect(html).toContain('<p class="warning">arrivals-of-ships.csv: This is a PortWatch chart download</p>')
   })
 })
 

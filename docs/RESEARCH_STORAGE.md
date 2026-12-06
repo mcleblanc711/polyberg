@@ -102,9 +102,9 @@ Migration 7 adds observations (M06): IMF PortWatch daily transit calls imported 
 | Column of `observation_imports` | Records |
 | --- | --- |
 | `import_id`, `imported_at` | One row per import, including an import that changed nothing |
-| `source`, `source_url` | `portwatch_daily_chokepoints` and `https://portwatch.imf.org` |
+| `source`, `source_url` | `portwatch_daily_chokepoints` (the labelled table) or `portwatch_chokepoint_chart` (a chart download named after its chokepoint, M08, whose `cargo` and `total` were summed from the five types), and `https://portwatch.imf.org` |
 | `file_name`, `file_sha256` | The picked file's base name and the SHA-256 of its text |
-| `window_start`, `window_end` | The dates read: as given, or the 400 days ending at the file's latest date (at most 400) |
+| `window_start`, `window_end` | The dates read: as given, or the 400 days ending at the file's latest date (at most 400, and never before 0001-01-01) |
 | `rows_read`, `rows_untracked`, `rows_outside_window` | Rows in the file, rows for chokepoints no spec reads, rows outside the window |
 | `values_new`, `values_unchanged` | Values stored as new rows, and values equal to the latest stored one |
 
@@ -130,13 +130,20 @@ Both tables are append-only (UPDATE and DELETE are refused by trigger). A value 
   - They require written permission for "Copying or downloading IMF Content in any systematic way".
   - Commercial reuse of IMF data needs permission from copyright@imf.org. Reuse otherwise needs attribution ("Sources: UN Global Platform; IMF PortWatch").
   - PortWatch's own terms, about and FAQ pages render only in a browser and were not read. No update cadence or revision practice was confirmed.
-- **The decision.** Because of these terms, Polyberg makes no request to PortWatch or its ArcGIS service. The user downloads the Daily Chokepoints Data CSV in a browser and imports it (`research observations-import`, or **Import PortWatch file…** on the Overview).
+- **The decision.** Because of these terms, Polyberg makes no request to PortWatch or its ArcGIS service. The user downloads a chokepoint's chart CSV (named after its chokepoint) or the Daily Chokepoints Data CSV in a browser and imports it (`research observations-import`, or **Import PortWatch files…** on the Overview).
   - Revisions are found by comparing each import with what is stored. That is why every value records when Polyberg first saw it.
-- **The file.** The parser reads only the columns above.
+- **Both layouts.** The parser reads only the columns it knows. A count must be a whole number from 0 to 100000; an empty cell is missing, never zero. A date after today, a ragged row, or the same chokepoint and date twice with different values each reject the whole file with a fixed message naming the line. Nothing is written.
+- **The Daily Chokepoints Data table** (`source = portwatch_daily_chokepoints`).
   - Dates may be ISO or ArcGIS's `YYYY/MM/DD 00:00:00+00`. `year`, `month` and `day` must agree with `date`.
-  - A count must be a whole number from 0 to 100000. An empty cell is missing, never zero.
-  - A date after today, a ragged row, or the same chokepoint and date twice with different values each reject the whole file with a fixed message naming the line. Nothing is written.
-  - The test fixtures are synthetic files in this layout (`tests/fixtures/portwatch/README.md`).
+  - Each row's `portname` gives its chokepoint. Rows for chokepoints no spec reads are counted in `rows_untracked`. The file name plays no part.
+  - `n_cargo` and `n_total` are stored as published.
+- **A chart download** (M08, `source = portwatch_chokepoint_chart`).
+  - The columns are `DateTime`, the five vessel types and `7-day Moving Average`; `Prior Year: 7-day Moving Average` is ignored. A file without the moving-average column is refused (line 1).
+  - The chokepoint comes from the file name. Only its ASCII letters are compared, and they must equal a tracked key or PortWatch name. A name with a non-ASCII letter or a `/` or `\` (the name is read whole, never cut at a separator), or any other name, is refused with `ChartDownload`. `rows_untracked` is always 0.
+  - `cargo` and `total` are stored as the sums of the four non-tanker types and of all five, on days where all five have a value.
+  - Each published moving average, including one on a duplicate row, must be within 1e-6 of the mean of the summed totals over its day and the six before (compared exactly) wherever the file holds all seven. Otherwise the file is refused at that line.
+  - A digit-only cell above 5,000, of any width or zero padding, refuses the file as the capacity chart (tonnes). This applies to cells within the CSV reader's field-size limit (131,072 characters). A longer field, in either layout, is refused at its line as longer than that limit.
+- The test fixtures are synthetic files in both layouts (`tests/fixtures/portwatch/README.md`).
 
 ## Backups and upgrades
 

@@ -7,6 +7,9 @@ Its ``retrieved_at`` is this import's time, and its ``first_seen_at`` is too, un
 value was stored for that date and category before (a revision that reverts): then it keeps
 the earliest time Polyberg saw that value. Every import writes one ``observation_imports`` row,
 so an import that changed nothing is still on record.
+
+A chart file (M08) is recorded with ``source = portwatch_chokepoint_chart``: its ``cargo`` and
+``total`` values were derived from the five vessel types, not published.
 """
 
 from __future__ import annotations
@@ -18,6 +21,12 @@ from polyberg.research.observations import portwatch
 from polyberg.research.workspace import Workspace
 
 MAX_DAYS = portwatch.MAX_DAYS
+
+
+def _back(day: str, days: int) -> str:
+    """``days`` before ``day``, or the first calendar date when that is earlier (M08 r2)."""
+    end = date.fromisoformat(day)
+    return (end - min(timedelta(days=days), end - date.min)).isoformat()
 
 
 def window(start: str | None, end: str | None, latest: str | None) -> tuple[str, str]:
@@ -33,7 +42,7 @@ def window(start: str | None, end: str | None, latest: str | None) -> tuple[str,
             raise ValueError("The file has no rows for a tracked chokepoint")
         end = latest
     if start is None:
-        start = (date.fromisoformat(end) - timedelta(days=MAX_DAYS - 1)).isoformat()
+        start = _back(end, MAX_DAYS - 1)
     if start > end:
         raise ValueError("The window start must not be after its end")
     span = (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
@@ -54,7 +63,10 @@ def import_file(
     name = file_name.replace("\\", "/").rsplit("/", 1)[-1].strip()
     if not name or len(name) > 200:
         raise ValueError("A file name of 1 to 200 characters is required")
-    parsed = portwatch.parse(content, today=today or date.today().isoformat())
+    # A chart's chokepoint is read from the whole name given, never the cut-down ``name``.
+    parsed = portwatch.parse(
+        content, today=today or date.today().isoformat(), file_name=file_name.strip()
+    )
     if parsed.latest is None:  # refused whatever window is given: nothing to record
         raise ValueError("The file has no rows for a tracked chokepoint")
     start, end = window(start, end, parsed.latest)
@@ -87,7 +99,8 @@ def import_file(
             "INSERT INTO observation_imports(source,source_url,file_name,file_sha256,window_start,"
             "window_end,imported_at,rows_read,rows_untracked,rows_outside_window,values_new,"
             "values_unchanged) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-            (portwatch.SOURCE, portwatch.SOURCE_URL, name, digest(content), start, end, now,
+            (portwatch.CHART_SOURCE if parsed.chart else portwatch.SOURCE, portwatch.SOURCE_URL,
+             name, digest(content), start, end, now,
              parsed.rows_read, parsed.untracked, len(parsed.rows) - len(inside), len(fresh),
              unchanged),
         )  # fmt: skip
@@ -104,7 +117,7 @@ def import_file(
         "SELECT * FROM observation_imports WHERE import_id=?", (import_id,)
     )
     keys = sorted({portwatch.observable_key(r.chokepoint) for r in inside})
-    return {"import": record, "observable_keys": keys}
+    return {"import": record, "observable_keys": keys, "chokepoint": parsed.chart}
 
 
 def imports(workspace: Workspace) -> list[dict]:
@@ -161,7 +174,7 @@ def observable(workspace: Workspace, key: str, start: str | None, end: str | Non
         return {"observable_key": key, "data_through": None, "window_start": start,
                 "window_end": None, "latest": [], "vintages": []}  # fmt: skip
     if start is None:
-        start = (date.fromisoformat(end) - timedelta(days=DEFAULT_DAYS - 1)).isoformat()
+        start = _back(end, DEFAULT_DAYS - 1)
     start, end = window(start, end, None)
     return {
         "observable_key": key,

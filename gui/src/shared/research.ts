@@ -255,7 +255,11 @@ export interface ObservationImport {
   window_start: string; window_end: string; imported_at: string; rows_read: number; rows_untracked: number
   rows_outside_window: number; values_new: number; values_unchanged: number
 }
-export type ObservationImportResult = {canceled: true} | {canceled: false; import: ObservationImport; observable_keys: string[]}
+// One picked file's outcome (M08): its import, or Polyberg's refusal. Files import one after another.
+export type ObservationFileResult =
+  | {file_name: string; import: ObservationImport; observable_keys: string[]; chokepoint: string | null}
+  | {file_name: string; error: string}
+export type ObservationImportResult = {canceled: true} | {canceled: false; files: ObservationFileResult[]}
 export interface ObservedPoint { date: string; value: number | null; first_seen_at: string | null; vintages: number }
 export type ObservedStatus = 'met' | 'not_met' | 'open'
 export interface ObservedReadout {
