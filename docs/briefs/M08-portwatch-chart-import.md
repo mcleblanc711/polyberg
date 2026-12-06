@@ -29,7 +29,8 @@ checked rows) the file's own 7-day moving average equals the mean of the five ty
      - Only the stem's ASCII letters are compared, lower-cased. Case, spaces, `-`, `_`, digits
        and brackets are ignored, so `babElMandeb.csv`, `hormuz (1).csv` and
        `Strait_of_Hormuz.csv` all match.
-       A stem with any non-ASCII letter matches nothing.
+       A stem with any non-ASCII letter matches nothing, and a name holding `/` or `\` is
+       read whole (never cut at a separator) and so matches nothing.
      - The letters must then equal a tracked key (`hormuz`, `bab_el_mandeb`, `suez`, `panama`,
        `malacca`) or a PortWatch name that `CHOKEPOINTS` lists.
      - Any other name, such as `arrivals-of-ships.csv`, is refused with `ChartDownload`. The

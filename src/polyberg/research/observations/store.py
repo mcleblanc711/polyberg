@@ -63,7 +63,10 @@ def import_file(
     name = file_name.replace("\\", "/").rsplit("/", 1)[-1].strip()
     if not name or len(name) > 200:
         raise ValueError("A file name of 1 to 200 characters is required")
-    parsed = portwatch.parse(content, today=today or date.today().isoformat(), file_name=name)
+    # A chart's chokepoint is read from the whole name given, never the cut-down ``name``.
+    parsed = portwatch.parse(
+        content, today=today or date.today().isoformat(), file_name=file_name.strip()
+    )
     if parsed.latest is None:  # refused whatever window is given: nothing to record
         raise ValueError("The file has no rows for a tracked chokepoint")
     start, end = window(start, end, parsed.latest)

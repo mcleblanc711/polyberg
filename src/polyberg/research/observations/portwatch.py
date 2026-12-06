@@ -131,12 +131,13 @@ def chart_chokepoint(file_name: str | None) -> str | None:
     Case, spaces, ``-``, ``_``, digits and brackets are ignored, so "hormuz (1).csv",
     "babElMandeb.csv" and "Strait_of_Hormuz.csv" all name a chokepoint. Whatever letters
     remain must be exactly a tracked key or a PortWatch name: "arrivals-of-ships.csv" and
-    "hormuz-oil.csv" name none. A stem with any non-ASCII letter names none.
+    "hormuz-oil.csv" name none. A stem with any non-ASCII letter names none, and so does a
+    name containing ``/`` or ``\\``: the name is the file's own base name, never cut at a
+    separator.
     """
-    if not file_name:
-        return None
-    stem = file_name.replace("\\", "/").rsplit("/", 1)[-1]
-    stem = stem[: -len(".csv")] if stem.lower().endswith(".csv") else stem
+    if not file_name or "/" in file_name or "\\" in file_name:
+        return None  # read whole: on Linux "Suez\\hormuz.csv" is one name, not Suez's folder
+    stem = file_name[: -len(".csv")] if file_name.lower().endswith(".csv") else file_name
     if not stem.strip() or any(c.isalpha() and not c.isascii() for c in stem):
         return None  # a non-ASCII letter is a word Polyberg cannot read, like "-oil"
     return _FILE_NAMES.get(_letters(stem))
@@ -293,8 +294,8 @@ def parse(content: str, *, today: str, file_name: str | None = None) -> Parsed:
             seen[(key, day)] = row
             parsed.rows.append(row)
             parsed.latest = max(parsed.latest or day, day)
-    except csv.Error:
-        raise FileRejected(f"Line {reader.line_num}: the row is not valid CSV") from None
+    except csv.Error as error:
+        raise _csv_rejected(reader.line_num, error) from None
     return parsed
 
 
@@ -367,8 +368,8 @@ def _parse_chart(reader, header: list[str], today: str, file_name: str | None) -
                 totals[day] = values["total"]
             parsed.rows.append(row)
             parsed.latest = max(parsed.latest or day, day)
-    except csv.Error:
-        raise FileRejected(f"Line {reader.line_num}: the row is not valid CSV") from None
+    except csv.Error as error:
+        raise _csv_rejected(reader.line_num, error) from None
     for line, day, mean in means:
         week = [totals.get(d) for d in _week(day)]
         if (
@@ -406,3 +407,12 @@ def _above(digits: str, cap: int) -> bool:
     digits = digits.lstrip("0")
     width = len(str(cap))
     return len(digits) > width or (len(digits) == width and digits > str(cap))
+
+
+def _csv_rejected(line: int, error: csv.Error) -> FileRejected:
+    """The reader's error as a fixed message naming the line; never the cell's text."""
+    if "field larger than field limit" in str(error):
+        return FileRejected(
+            f"Line {line}: a value is longer than {csv.field_size_limit()} characters"
+        )
+    return FileRejected(f"Line {line}: the row is not valid CSV")

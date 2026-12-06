@@ -139,10 +139,10 @@ Both tables are append-only (UPDATE and DELETE are refused by trigger). A value 
   - `n_cargo` and `n_total` are stored as published.
 - **A chart download** (M08, `source = portwatch_chokepoint_chart`).
   - The columns are `DateTime`, the five vessel types and `7-day Moving Average`; `Prior Year: 7-day Moving Average` is ignored. A file without the moving-average column is refused (line 1).
-  - The chokepoint comes from the file name. Only its ASCII letters are compared, and they must equal a tracked key or PortWatch name. A name with a non-ASCII letter, or any other name, is refused with `ChartDownload`. `rows_untracked` is always 0.
+  - The chokepoint comes from the file name. Only its ASCII letters are compared, and they must equal a tracked key or PortWatch name. A name with a non-ASCII letter or a `/` or `\` (the name is read whole, never cut at a separator), or any other name, is refused with `ChartDownload`. `rows_untracked` is always 0.
   - `cargo` and `total` are stored as the sums of the four non-tanker types and of all five, on days where all five have a value.
   - Each published moving average, including one on a duplicate row, must be within 1e-6 of the mean of the summed totals over its day and the six before (compared exactly) wherever the file holds all seven. Otherwise the file is refused at that line.
-  - A digit-only cell above 5,000, of any width or zero padding, refuses the file as the capacity chart (tonnes). This applies to cells within the CSV reader's field-size limit (131,072 characters); a longer field is refused as invalid CSV.
+  - A digit-only cell above 5,000, of any width or zero padding, refuses the file as the capacity chart (tonnes). This applies to cells within the CSV reader's field-size limit (131,072 characters). A longer field, in either layout, is refused at its line as longer than that limit.
 - The test fixtures are synthetic files in both layouts (`tests/fixtures/portwatch/README.md`).
 
 ## Backups and upgrades

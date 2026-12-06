@@ -883,3 +883,64 @@ def test_r2_windows_clamp_at_the_start_of_the_calendar(workspace):
     view = obs.observable(workspace, HORMUZ, None, None)
     assert (view["window_start"], view["window_end"]) == ("0001-01-01", "0001-01-01")
     assert [r["value"] for r in view["latest"] if r["vessel_category"] == "total"] == [5]
+
+
+# --- M08 round 3 findings ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "name", ["Suez\\hormuz.csv", "Suez/hormuz.csv", "C:\\Users\\x\\hormuz.csv"]
+)
+def test_r3_a_chart_name_is_read_whole_never_cut_at_a_separator(workspace, name):
+    # On Linux "Suez\hormuz.csv" is one file name; a chart must not lose "Suez" and import as
+    # Hormuz. A name with a separator is refused whole.
+    content = (FIXTURES / "chart_download.csv").read_text(encoding="utf-8")
+    assert portwatch.chart_chokepoint(name) is None
+    with pytest.raises(portwatch.ChartDownload):
+        load(workspace, content, name)
+    assert (count(workspace, "observation_imports"), count(workspace, "observations")) == (0, 0)
+
+
+def test_r3_a_backslash_chart_name_through_the_cli_is_refused(tmp_path, capsys):
+    path = tmp_path / "Suez\\hormuz.csv"
+    path.write_text((FIXTURES / "chart_download.csv").read_text(encoding="utf-8"), encoding="utf-8")
+    db = tmp_path / "c.db"
+    assert main(["research", "observations-import", str(path), "--db", str(db)]) == 1
+    assert portwatch.CHART_DOWNLOAD in capsys.readouterr().err
+    with Store(db) as store:
+        assert store.one("SELECT count(*) AS n FROM observations")["n"] == 0
+
+
+def test_r3_a_verified_hormuz_spec_reads_out_from_the_chart_fixture_alone(workspace, fake):
+    # chart_download.csv totals 11-20..11-26: 15, 6, 16, 10, 20, 9, 17 (mean 93/7).
+    # The maximum through 11-30 is 20.
+    rolling = hormuz(workspace, fake, "960301", aggregation="ROLLING_MEAN_ON", rolling_days=7,
+                     window_start="2026-11-26", window_end="2026-11-26", threshold=13)  # fmt: skip
+    peak = hormuz(workspace, fake, "960302", aggregation="MAX", window_start="2026-11-20",
+                  window_end="2026-11-30", threshold=21)  # fmt: skip
+    load(workspace, (FIXTURES / "chart_download.csv").read_text(encoding="utf-8"), "hormuz.csv")
+    r = op(workspace, operation="observations", market=rolling)["readout"]
+    assert r["categories"] == ["total"] and r["missing_dates"] == []
+    assert (r["value"], r["status"]) == (pytest.approx(93 / 7), "met")
+    p = op(workspace, operation="observations", market=peak)["readout"]
+    assert (p["value"], p["status"], p["data_through"]) == (20.0, "not_met", "2026-11-30")
+
+
+@pytest.mark.parametrize("layout", ["chart", "table"])
+def test_r3_an_oversized_field_is_refused_by_line_and_size(workspace, layout):
+    huge = "0" * 131_073 + "1"
+    if layout == "chart":
+        content, name = (
+            "\n".join([CHART_HEADER, WEEK[0], f"2026-11-21 00:00:00,{huge},1,1,1,1,"]),
+            "hormuz.csv",
+        )
+    else:
+        content, name = (
+            "\n".join([HEADER, GOOD_ROW, GOOD_ROW.replace(",1,2,3,", f",1,2,{huge},")]),
+            "t.csv",
+        )
+    with pytest.raises(
+        portwatch.FileRejected, match="^Line 3: a value is longer than 131072 characters"
+    ):
+        load(workspace, content, name)
+    assert (count(workspace, "observation_imports"), count(workspace, "observations")) == (0, 0)
