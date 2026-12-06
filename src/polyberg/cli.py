@@ -322,6 +322,11 @@ def _import_files(paths: list[Path], args: dict, db) -> int:
             except ValidationError:
                 failed = True
                 entries.append({"file_name": path.name, "error": "Invalid research request"})
+            except sqlite3.Error:  # e.g. a lock held by another writer: this file only
+                failed = True
+                entries.append(
+                    {"file_name": path.name, "error": "Research database operation failed"}
+                )
             except (ValueError, OSError) as exc:
                 failed = True
                 error = (
@@ -388,6 +393,9 @@ def main(argv: list[str] | None = None) -> int:
             request = Request.model_validate(args)
         with Store(db) as store:
             result = dispatch(Workspace(store), request, output_dir=output)
+        if not rpc and request.operation == "observations_import" and result["chokepoint"] is None:
+            # A table import prints as it did before M08; the desktop app (rpc) gets every key.
+            result = {k: v for k, v in result.items() if k != "chokepoint"}
         print(canonical(result), end="")
         return 0
     except ValidationError:

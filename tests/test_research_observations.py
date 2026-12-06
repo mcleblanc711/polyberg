@@ -747,3 +747,108 @@ def test_the_gui_lists_the_same_chart_file_names_as_the_parser():
     names = [n.strip().strip("'") for n in line.split("[", 1)[1].rsplit("]", 1)[0].split(",")]
     assert tuple(names) == portwatch.CHART_FILE_NAMES
     assert [portwatch.chart_chokepoint(f"{n}.csv") for n in names] == list(portwatch.CHOKEPOINTS)
+
+
+# --- M08 round 1 findings ----------------------------------------------------------------
+
+WEEK = [f"{date(2026, 11, 20) + timedelta(i)} 00:00:00,1,1,1,1,1," for i in range(7)]
+
+
+def count(w: Workspace, table: str) -> int:
+    return w.store.one(f"SELECT count(*) AS n FROM {table}")["n"]
+
+
+def test_r1_a_duplicate_row_cannot_carry_a_wrong_moving_average_past_the_check(workspace):
+    content = "\n".join([CHART_HEADER, *WEEK[:-1], WEEK[-1] + "5", WEEK[-1] + "5.01"])
+    with pytest.raises(portwatch.FileRejected, match="^Line 9: the 7-day moving average"):
+        load(workspace, content, "hormuz.csv")
+    assert (count(workspace, "observation_imports"), count(workspace, "observations")) == (0, 0)
+
+
+@pytest.mark.parametrize("mean", ["5.000001", "4.999999", "5.0000010000"])
+def test_r1_a_moving_average_exactly_at_the_tolerance_is_accepted(mean):
+    content = "\n".join([CHART_HEADER, *WEEK[:-1], WEEK[-1] + mean])
+    assert len(portwatch.parse(content, today=TODAY, file_name="hormuz.csv").rows) == 7
+    over = "\n".join([CHART_HEADER, *WEEK[:-1], WEEK[-1] + "5.0000011"])
+    with pytest.raises(portwatch.FileRejected, match="^Line 8: the 7-day moving average"):
+        portwatch.parse(over, today=TODAY, file_name="hormuz.csv")
+
+
+@pytest.mark.parametrize(
+    "cell", ["5001", "0000005001", "999999999", "1000000000", "0" * 40 + "9" * 40]
+)
+def test_r1_any_digit_only_cell_above_the_cap_gets_the_capacity_message(cell):
+    content = "\n".join([CHART_HEADER, f"2026-11-20 00:00:00,{cell},1,1,1,1,"])
+    with pytest.raises(portwatch.FileRejected, match="^Line 2: the counts are too large"):
+        portwatch.parse(content, today=TODAY, file_name="hormuz.csv")
+
+
+def test_r1_a_missing_moving_average_column_names_the_header_line():
+    content = "\n".join([CHART_HEADER.rsplit(",", 1)[0], WEEK[0][:-1]])
+    with pytest.raises(portwatch.FileRejected, match="^Line 1: the chart file has no 7-day"):
+        portwatch.parse(content, today=TODAY, file_name="hormuz.csv")
+
+
+@pytest.mark.parametrize(
+    "name", ["Straİt_of_Hormuz.csv", "HORMUZK.csv", "hormuzſ.csv", "ｈｏｒｍｕｚ.csv"]
+)
+def test_r1_only_ascii_letters_of_the_name_count(name):
+    # A non-ASCII letter is a word Polyberg cannot read, even one whose lower or upper case is
+    # ASCII (İ, the Kelvin sign, long s) or a full-width copy of the name.
+    assert portwatch.chart_chokepoint(name) is None
+    assert portwatch.chart_chokepoint("Strait_of_Hormuz.csv") == "hormuz"
+    assert portwatch.chart_chokepoint("hormuz-нефть.csv") is None
+
+
+def test_r1_the_moving_average_check_survives_the_first_calendar_week():
+    rows = [f"0001-01-0{i} 00:00:00,1,1,1,1,1,{'5' if i == 1 else ''}" for i in range(1, 3)]
+    parsed = portwatch.parse("\n".join([CHART_HEADER, *rows]), today=TODAY, file_name="hormuz.csv")
+    assert len(parsed.rows) == 2
+
+
+def test_r1_a_database_error_on_one_file_is_reported_and_the_batch_goes_on(
+    tmp_path, capsys, monkeypatch
+):
+    import json
+
+    from polyberg.research.observations import store as obs_store
+
+    paths = []
+    for name in ("hormuz.csv", "suez.csv", "panama.csv"):
+        (path := tmp_path / name).write_text(chart(WEEKS), encoding="utf-8")
+        paths.append(str(path))
+    real = obs_store.import_file
+
+    def flaky(workspace, content, file_name, **kwargs):
+        if file_name == "suez.csv":
+            raise sqlite3.OperationalError("database is locked")
+        return real(workspace, content, file_name, **kwargs)
+
+    monkeypatch.setattr(obs_store, "import_file", flaky)
+    db = str(tmp_path / "c.db")
+    assert main(["research", "observations-import", *paths, "--db", db]) == 1
+    files = json.loads(capsys.readouterr().out)["files"]
+    assert [f.get("error") for f in files] == [None, "Research database operation failed", None]
+    with Store(db) as store:
+        names = [r["file_name"] for r in store.all("SELECT file_name FROM observation_imports")]
+    assert names == ["hormuz.csv", "panama.csv"]
+
+
+def test_r1_single_file_table_output_is_unchanged_and_a_chart_names_its_chokepoint(
+    tmp_path, capsys
+):
+    import json
+
+    table = tmp_path / "daily.csv"
+    table.write_text(A, encoding="utf-8")
+    assert (
+        main(["research", "observations-import", str(table), "--db", str(tmp_path / "t.db")]) == 0
+    )
+    assert set(json.loads(capsys.readouterr().out)) == {"import", "observable_keys"}
+    hormuz_file = tmp_path / "hormuz.csv"
+    hormuz_file.write_text(chart(WEEKS), encoding="utf-8")
+    assert (
+        main(["research", "observations-import", str(hormuz_file), "--db", str(tmp_path / "h.db")])
+        == 0
+    )
+    assert json.loads(capsys.readouterr().out)["chokepoint"] == "hormuz"
