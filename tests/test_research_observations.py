@@ -8,6 +8,7 @@ chokepoints (Bab el-Mandeb 3 → 14, Hormuz 11 → 9).
 from __future__ import annotations
 
 import sqlite3
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -901,6 +902,9 @@ def test_r3_a_chart_name_is_read_whole_never_cut_at_a_separator(workspace, name)
     assert (count(workspace, "observation_imports"), count(workspace, "observations")) == (0, 0)
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="a backslash is a path separator on Windows, not a name"
+)
 def test_r3_a_backslash_chart_name_through_the_cli_is_refused(tmp_path, capsys):
     path = tmp_path / "Suez\\hormuz.csv"
     path.write_text((FIXTURES / "chart_download.csv").read_text(encoding="utf-8"), encoding="utf-8")
