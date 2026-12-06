@@ -7,6 +7,9 @@ Its ``retrieved_at`` is this import's time, and its ``first_seen_at`` is too, un
 value was stored for that date and category before (a revision that reverts): then it keeps
 the earliest time Polyberg saw that value. Every import writes one ``observation_imports`` row,
 so an import that changed nothing is still on record.
+
+A chart file (M08) is recorded with ``source = portwatch_chokepoint_chart``: its ``cargo`` and
+``total`` values were derived from the five vessel types, not published.
 """
 
 from __future__ import annotations
@@ -54,7 +57,7 @@ def import_file(
     name = file_name.replace("\\", "/").rsplit("/", 1)[-1].strip()
     if not name or len(name) > 200:
         raise ValueError("A file name of 1 to 200 characters is required")
-    parsed = portwatch.parse(content, today=today or date.today().isoformat())
+    parsed = portwatch.parse(content, today=today or date.today().isoformat(), file_name=name)
     if parsed.latest is None:  # refused whatever window is given: nothing to record
         raise ValueError("The file has no rows for a tracked chokepoint")
     start, end = window(start, end, parsed.latest)
@@ -87,7 +90,8 @@ def import_file(
             "INSERT INTO observation_imports(source,source_url,file_name,file_sha256,window_start,"
             "window_end,imported_at,rows_read,rows_untracked,rows_outside_window,values_new,"
             "values_unchanged) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-            (portwatch.SOURCE, portwatch.SOURCE_URL, name, digest(content), start, end, now,
+            (portwatch.CHART_SOURCE if parsed.chart else portwatch.SOURCE, portwatch.SOURCE_URL,
+             name, digest(content), start, end, now,
              parsed.rows_read, parsed.untracked, len(parsed.rows) - len(inside), len(fresh),
              unchanged),
         )  # fmt: skip
@@ -104,7 +108,7 @@ def import_file(
         "SELECT * FROM observation_imports WHERE import_id=?", (import_id,)
     )
     keys = sorted({portwatch.observable_key(r.chokepoint) for r in inside})
-    return {"import": record, "observable_keys": keys}
+    return {"import": record, "observable_keys": keys, "chokepoint": parsed.chart}
 
 
 def imports(workspace: Workspace) -> list[dict]:

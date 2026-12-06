@@ -53,6 +53,8 @@ gui/*.tsbuildinfo
 
 # Independent local research workspace and exports
 data/research/
+# Real PortWatch downloads (IMF rows): never commit them, the repo is public
+data/portwatch/
 reports/research/
 *.sqlite3
 *.sqlite3-*

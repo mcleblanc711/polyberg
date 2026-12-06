@@ -93,7 +93,8 @@ site is only needed to place an order:
   catalysts, saved hedge studies with their uncovered scenarios, and other venues. The
   instructions ask how the thesis fails and which related contracts pay when it does.
   **Affected** (Relationships tab) lists every market a contract reaches within 1–3 hops.
-- **Observed data** (M06): import the IMF PortWatch Daily Chokepoints CSV you downloaded
+- **Observed data** (M06, M08): import IMF PortWatch CSVs you downloaded: a chokepoint's
+  chart export named after it (`hormuz.csv`), or the Daily Chokepoints table
   (Polyberg never fetches PortWatch) and every revision is kept with when it was first seen.
   For a verified spec, the Overview shows the series against the threshold, the aggregate so
   far, days remaining, missing and revised dates, and whether the data already settles it.

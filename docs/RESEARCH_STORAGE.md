@@ -102,7 +102,7 @@ Migration 7 adds observations (M06): IMF PortWatch daily transit calls imported 
 | Column of `observation_imports` | Records |
 | --- | --- |
 | `import_id`, `imported_at` | One row per import, including an import that changed nothing |
-| `source`, `source_url` | `portwatch_daily_chokepoints` and `https://portwatch.imf.org` |
+| `source`, `source_url` | `portwatch_daily_chokepoints` (the labelled table) or `portwatch_chokepoint_chart` (a chart download named after its chokepoint, M08, whose `cargo` and `total` were summed from the five types), and `https://portwatch.imf.org` |
 | `file_name`, `file_sha256` | The picked file's base name and the SHA-256 of its text |
 | `window_start`, `window_end` | The dates read: as given, or the 400 days ending at the file's latest date (at most 400) |
 | `rows_read`, `rows_untracked`, `rows_outside_window` | Rows in the file, rows for chokepoints no spec reads, rows outside the window |
@@ -130,7 +130,7 @@ Both tables are append-only (UPDATE and DELETE are refused by trigger). A value 
   - They require written permission for "Copying or downloading IMF Content in any systematic way".
   - Commercial reuse of IMF data needs permission from copyright@imf.org. Reuse otherwise needs attribution ("Sources: UN Global Platform; IMF PortWatch").
   - PortWatch's own terms, about and FAQ pages render only in a browser and were not read. No update cadence or revision practice was confirmed.
-- **The decision.** Because of these terms, Polyberg makes no request to PortWatch or its ArcGIS service. The user downloads the Daily Chokepoints Data CSV in a browser and imports it (`research observations-import`, or **Import PortWatch file…** on the Overview).
+- **The decision.** Because of these terms, Polyberg makes no request to PortWatch or its ArcGIS service. The user downloads a chokepoint's chart CSV (named after its chokepoint) or the Daily Chokepoints Data CSV in a browser and imports it (`research observations-import`, or **Import PortWatch files…** on the Overview).
   - Revisions are found by comparing each import with what is stored. That is why every value records when Polyberg first saw it.
 - **The file.** The parser reads only the columns above.
   - Dates may be ISO or ArcGIS's `YYYY/MM/DD 00:00:00+00`. `year`, `month` and `day` must agree with `date`.

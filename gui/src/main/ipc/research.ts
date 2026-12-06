@@ -4,7 +4,7 @@ import { readFile, stat } from 'fs/promises'
 import { basename, resolve } from 'path'
 import chokidar, { type FSWatcher } from 'chokidar'
 import { BrowserWindow, dialog, type WebContents } from 'electron'
-import { MAX_OBSERVATION_FILE_BYTES, RESEARCH_IPC, validateResearchRequest, type ObservationImport, type ObservationImportResult } from '../../shared/research'
+import { MAX_OBSERVATION_FILE_BYTES, RESEARCH_IPC, validateResearchRequest, type ObservationFileResult, type ObservationImport, type ObservationImportResult } from '../../shared/research'
 import { REPO_ROOT } from './repo'
 
 export const RESEARCH_DB = resolve(process.env.POLYBERG_RESEARCH_DB || resolve(REPO_ROOT, 'data/research/research.sqlite3'))
@@ -53,15 +53,27 @@ export const readObservationFile = async (path: string): Promise<{content: strin
   return {content: (await readFile(path, 'utf8')).replace(/^\ufeff/, ''), file_name: basename(path)}
 }
 
+// Several files may be picked (M08: one chart download per chokepoint). Each imports in its own
+// request and transaction, in order; a refused file is reported and the rest still import.
+export const MAX_OBSERVATION_FILES = 20
 export const importObservations = async (contents: WebContents): Promise<ObservationImportResult> => {
-  const options = {title: 'Import a PortWatch Daily Chokepoints CSV', properties: ['openFile' as const],
+  const options = {title: 'Import PortWatch CSVs', properties: ['openFile' as const, 'multiSelections' as const],
     filters: [{name: 'CSV', extensions: ['csv']}]}
   const owner = BrowserWindow.fromWebContents(contents)
   const picked = owner ? await dialog.showOpenDialog(owner, options) : await dialog.showOpenDialog(options)
-  if (picked.canceled || picked.filePaths.length !== 1) return {canceled: true}
-  const file = await readObservationFile(picked.filePaths[0])
-  const result = await runResearch({operation: 'observations_import', ...file}) as {import: ObservationImport; observable_keys: string[]}
-  return {canceled: false, import: result.import, observable_keys: result.observable_keys}
+  if (picked.canceled || picked.filePaths.length === 0) return {canceled: true}
+  if (picked.filePaths.length > MAX_OBSERVATION_FILES) throw new Error(`Choose at most ${MAX_OBSERVATION_FILES} files at once`)
+  const files: ObservationFileResult[] = []
+  for (const path of picked.filePaths) {
+    try {
+      const file = await readObservationFile(path)
+      const result = await runResearch({operation: 'observations_import', ...file}) as {import: ObservationImport; observable_keys: string[]; chokepoint: string | null}
+      files.push({file_name: file.file_name, import: result.import, observable_keys: result.observable_keys, chokepoint: result.chokepoint ?? null})
+    } catch (e) {
+      files.push({file_name: basename(path), error: e instanceof Error ? e.message : String(e)})
+    }
+  }
+  return {canceled: false, files}
 }
 
 const watchers = new Map<number, FSWatcher>()

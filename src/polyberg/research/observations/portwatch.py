@@ -14,9 +14,11 @@ Strict and allowlisted:
   value, never zero.
 - Only the five chokepoints the measurement specs read are kept; rows for others are counted
   and skipped.
-- The chart CSV on a chokepoint's page names no chokepoint. It is refused with a message
-  saying which file to download instead (``ChartDownload``); Polyberg never guesses the
-  chokepoint.
+- The chart CSV on a chokepoint's page (M08) names no chokepoint inside it. The user names the
+  file after its chokepoint ("hormuz.csv"), and that file name is the label. Any other name is
+  refused (``ChartDownload``); Polyberg never infers a chokepoint from the numbers. The chart
+  has no total: ``cargo`` and ``total`` are derived from the five types, as PortWatch defines
+  them, and the file's own 7-day moving average must agree with the derived total.
 - Any malformed row rejects the whole file with a fixed message naming its line. Nothing from
   the file is echoed back except that line number and the column name.
 """
@@ -28,9 +30,10 @@ import hashlib
 import io
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 
 SOURCE = "portwatch_daily_chokepoints"
+CHART_SOURCE = "portwatch_chokepoint_chart"  # cargo and total derived from the five types
 SOURCE_URL = "https://portwatch.imf.org"
 MAX_BYTES = 32_000_000
 MAX_ROWS = 500_000
@@ -63,29 +66,72 @@ _DATE = re.compile(
 )
 _COUNT = re.compile(r"^[0-9]{1,9}$")  # ASCII digits only: int() also reads other scripts
 _PART = re.compile(r"^[0-9]{1,4}$")
+_MEAN = re.compile(r"^[0-9]{1,9}(?:\.[0-9]{1,20})?$")  # plain decimal, as the chart writes it
 _READ = ("date", "year", "month", "day", "portname", *CATEGORIES)
+_CHART_READ = ("datetime", "container", "dry bulk", "general cargo", "roll-on/roll-off", "tanker",
+               "7-day moving average")  # fmt: skip
 
 
 class FileRejected(ValueError):
     """The file is not a PortWatch daily chokepoints file Polyberg can read."""
 
 
-# The CSV behind the chart on a chokepoint's PortWatch page ("arrivals-of-ships.csv"). Its rows
-# are one chokepoint's daily counts by vessel type, with a 7-day moving average, but nothing in
-# the file says which chokepoint, and the capacity chart has the same header with tonnes in the
-# cells. Polyberg does not guess: it asks for the labelled daily chokepoints table instead.
+# The CSV behind the chart on a chokepoint's PortWatch page ("arrivals-of-ships.csv"): one
+# chokepoint's daily counts by vessel type with a 7-day moving average, and nothing in the file
+# that says which chokepoint. The user names the file after it; ``chart_chokepoint`` reads that.
 CHART_COLUMNS = frozenset(
     {"datetime", "container", "dry bulk", "general cargo", "roll-on/roll-off", "tanker"}
 )
+CHART_TYPES = {
+    "container": "container",
+    "dry bulk": "dry_bulk",
+    "general cargo": "general_cargo",
+    "roll-on/roll-off": "roro",
+    "tanker": "tanker",
+}
+CHART_MEAN = "7-day moving average"
+CHART_MAX_COUNT = 5_000  # daily calls by one type; the capacity chart's tonnes run far above it
+CHART_TOLERANCE = 1e-6
+CHART_FILE_NAMES = ("hormuz", "bab_el_mandeb", "suez", "panama", "malacca")
 CHART_DOWNLOAD = (
     "This is a PortWatch chart download, which does not say which strait, region or canal it "
-    'covers. Download the "Daily Chokepoints Data" CSV from PortWatch instead: it labels '
-    "every row with its chokepoint in a portname column."
+    "covers. Name the file after its chokepoint before importing it: "
+    + ", ".join(f"{n}.csv" for n in CHART_FILE_NAMES)
+    + '. Or download the "Daily Chokepoints Data" CSV, which labels every row with its '
+    "chokepoint in a portname column."
+)
+CAPACITY_CHART = (
+    "the counts are too large for daily transit calls: this looks like the capacity chart "
+    "(tonnes), not the transit calls chart"
 )
 
 
 class ChartDownload(FileRejected):
-    """The file is a chokepoint page's chart CSV, which names no chokepoint."""
+    """A chokepoint page's chart CSV whose file name does not name a tracked chokepoint."""
+
+
+def _letters(text: str) -> str:
+    """Lower-case ASCII letters only: "babElMandeb", "bab-el-mandeb (1)" -> "babelmandeb"."""
+    return "".join(c for c in text.lower() if "a" <= c <= "z")
+
+
+# Every accepted file-name stem, reduced to its letters: each tracked key and PortWatch name.
+_FILE_NAMES = {_letters(name): key for key, names in CHOKEPOINTS.items() for name in (key, *names)}
+
+
+def chart_chokepoint(file_name: str | None) -> str | None:
+    """The tracked chokepoint a chart file's name gives, or None when it names none.
+
+    Case, spaces, ``-``, ``_``, digits and brackets are ignored, so "hormuz (1).csv",
+    "babElMandeb.csv" and "Strait_of_Hormuz.csv" all name a chokepoint. Whatever letters
+    remain must be exactly a tracked key or a PortWatch name: "arrivals-of-ships.csv" and
+    "hormuz-oil.csv" name none.
+    """
+    if not file_name:
+        return None
+    stem = file_name.replace("\\", "/").rsplit("/", 1)[-1]
+    stem = stem[: -len(".csv")] if stem.lower().endswith(".csv") else stem
+    return _FILE_NAMES.get(_letters(stem)) if stem.strip() else None
 
 
 def observable_key(chokepoint: str) -> str:
@@ -112,6 +158,7 @@ class Parsed:
     rows_read: int = 0
     untracked: int = 0  # rows for chokepoints the specs do not read
     latest: str | None = None  # latest date among tracked rows
+    chart: str | None = None  # a chart file's chokepoint (named by its file name); None: table
 
 
 def _date(text: str, line: int) -> str:
@@ -166,8 +213,11 @@ def _check_quotes(text: str) -> None:
         raise FileRejected(f"Line {opened}: the row is not valid CSV")
 
 
-def parse(content: str, *, today: str) -> Parsed:
-    """Every tracked row of the file, or ``FileRejected`` naming the first bad line."""
+def parse(content: str, *, today: str, file_name: str | None = None) -> Parsed:
+    """Every tracked row of the file, or ``FileRejected`` naming the first bad line.
+
+    ``file_name`` matters only for a chart file, whose chokepoint it names.
+    """
     if len(content.encode("utf-8")) > MAX_BYTES:
         raise FileRejected(f"The file is larger than {MAX_BYTES // 1_000_000} MB")
     text = content.removeprefix("\ufeff")
@@ -186,7 +236,7 @@ def parse(content: str, *, today: str) -> Parsed:
             raise FileRejected(f"The header names the {normal} column twice")
         columns.setdefault(normal, i)
     if "portname" not in columns and CHART_COLUMNS <= columns.keys():
-        raise ChartDownload(CHART_DOWNLOAD)
+        return _parse_chart(reader, header, today, file_name)
     for needed in ("date", "portname", "n_total"):
         if needed not in columns:
             raise FileRejected(
@@ -238,3 +288,92 @@ def parse(content: str, *, today: str) -> Parsed:
     except csv.Error:
         raise FileRejected(f"Line {reader.line_num}: the row is not valid CSV") from None
     return parsed
+
+
+def _parse_chart(reader, header: list[str], today: str, file_name: str | None) -> Parsed:
+    """A chart file's rows for the chokepoint its file name gives (M08).
+
+    ``cargo`` and ``total`` are derived on days where all five types have a value, and the
+    file's own 7-day moving average must equal the mean of the derived totals wherever the
+    file holds the seven days it covers. That check is what makes the derived total
+    PortWatch's total rather than an assumption.
+    """
+    key = chart_chokepoint(file_name)
+    if key is None:
+        raise ChartDownload(CHART_DOWNLOAD)
+    columns: dict[str, int] = {}
+    for i, name in enumerate(header):
+        normal = name.strip().lower()
+        if normal in _CHART_READ and normal in columns:
+            raise FileRejected(f"The header names the {normal} column twice")
+        columns.setdefault(normal, i)
+    if CHART_MEAN not in columns:
+        raise FileRejected(
+            "The chart file has no 7-day moving average column, which Polyberg needs to check "
+            "the vessel counts"
+        )
+    parsed = Parsed(chart=key)
+    seen: dict[str, Row] = {}
+    means: list[tuple[int, str, float]] = []  # (line, date, published 7-day mean)
+    totals: dict[str, int] = {}
+    try:
+        for record in reader:
+            line = reader.line_num
+            if not any(cell.strip() for cell in record):
+                continue
+            parsed.rows_read += 1
+            if parsed.rows_read > MAX_ROWS:
+                raise FileRejected(f"The file has more than {MAX_ROWS} rows")
+            if len(record) != len(header):
+                raise FileRejected(f"Line {line}: the row does not have one value per column")
+            day = _date(record[columns["datetime"]], line)
+            if day > today:
+                raise FileRejected(f"Line {line}: the date is after today")
+            values: dict[str, int] = {}
+            for column, category in CHART_TYPES.items():
+                cell = record[columns[column]].strip()
+                # Checked before the 0..MAX_COUNT rule, so tonnes get the capacity message.
+                if _COUNT.match(cell) and int(cell) > CHART_MAX_COUNT:
+                    raise FileRejected(f"Line {line}: {CAPACITY_CHART}")
+                value = _count(cell, line, column)
+                if value is not None:
+                    values[category] = value
+            if len(values) == len(CHART_TYPES):
+                values["cargo"] = sum(v for c, v in values.items() if c != "tanker")
+                values["total"] = values["cargo"] + values["tanker"]
+            mean = _mean_cell(record[columns[CHART_MEAN]], line)
+            earlier = seen.get(day)
+            if earlier is not None:
+                if earlier.values != values:
+                    raise FileRejected(
+                        f"Line {line}: {key} {day} appears twice with different values"
+                    )
+                continue
+            if mean is not None:
+                means.append((line, day, mean))
+            version = hashlib.sha256(repr((key, day, sorted(values.items()))).encode()).hexdigest()
+            row = Row(key, day, values, version)
+            seen[day] = row
+            if "total" in values:
+                totals[day] = values["total"]
+            parsed.rows.append(row)
+            parsed.latest = max(parsed.latest or day, day)
+    except csv.Error:
+        raise FileRejected(f"Line {reader.line_num}: the row is not valid CSV") from None
+    for line, day, mean in means:
+        week = [totals.get((date.fromisoformat(day) - timedelta(days=i)).isoformat())
+                for i in range(7)]  # fmt: skip
+        if None not in week and abs(sum(week) / 7 - mean) > CHART_TOLERANCE:
+            raise FileRejected(
+                f"Line {line}: the 7-day moving average does not match the vessel counts"
+            )
+    return parsed
+
+
+def _mean_cell(text: str, line: int) -> float | None:
+    text = text.strip()
+    if text == "":
+        return None
+    if not _MEAN.match(text):
+        raise FileRejected(f"Line {line}: the 7-day moving average is not a number")
+    return float(text)
