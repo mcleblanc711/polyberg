@@ -212,7 +212,13 @@ def build_parser() -> argparse.ArgumentParser:
                 required = name in _SPEC_REQUIRED
                 p.add_argument(flag, dest=f"spec_{name}", type=kind, required=required)
         if op == "observations-import":
-            p.add_argument("file", type=Path, help="A PortWatch daily chokepoints CSV")
+            p.add_argument(
+                "files",
+                type=Path,
+                nargs="+",
+                help="PortWatch CSVs: the Daily Chokepoints Data table, or chart downloads named "
+                "after their chokepoint (hormuz.csv)",
+            )
         if op == "observations":
             target = p.add_mutually_exclusive_group(required=True)
             target.add_argument("--market")
@@ -294,6 +300,45 @@ def _probability(spec: str) -> tuple[str, float]:
         raise ValueError(f"Probability {spec!r} must be SCENARIO_KEY=P") from None
 
 
+def _observation_file(path: Path) -> dict:
+    if path.stat().st_size > MAX_FILE_BYTES:
+        raise ValueError(f"The file is larger than {MAX_FILE_BYTES // 1_000_000} MB")
+    return {"content": path.read_text(encoding="utf-8-sig"), "file_name": path.name}
+
+
+def _import_files(paths: list[Path], args: dict, db) -> int:
+    """Import several PortWatch files in turn, each in its own transaction (M08).
+
+    One refused file does not stop the others. Prints one entry per file, with its result or
+    its refusal, and exits non-zero when any file was refused.
+    """
+    entries, failed = [], False
+    with Store(db) as store:
+        workspace = Workspace(store)
+        for path in paths:
+            try:
+                request = Request.model_validate({**args, **_observation_file(path)})
+                entries.append({"file_name": path.name, "result": dispatch(workspace, request)})
+            except ValidationError:
+                failed = True
+                entries.append({"file_name": path.name, "error": "Invalid research request"})
+            except sqlite3.Error:  # e.g. a lock held by another writer: this file only
+                failed = True
+                entries.append(
+                    {"file_name": path.name, "error": "Research database operation failed"}
+                )
+            except (ValueError, OSError) as exc:
+                failed = True
+                error = (
+                    str(exc) if isinstance(exc, ValueError) else "Research file operation failed"
+                )
+                entries.append({"file_name": path.name, "error": error})
+    print(canonical({"files": entries}), end="")
+    if failed:
+        print("One or more files were refused; see their errors", file=sys.stderr)
+    return 1 if failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments and arguments[0] == "legacy":
@@ -332,11 +377,10 @@ def main(argv: list[str] | None = None) -> int:
                 given = args.pop("probability")
                 args["scenario_probabilities"] = dict(_probability(p) for p in given) or None
             if args.get("operation") == "observations_import":
-                path = args.pop("file")
-                if path.stat().st_size > MAX_FILE_BYTES:
-                    raise ValueError(f"The file is larger than {MAX_FILE_BYTES // 1_000_000} MB")
-                args["content"] = path.read_text(encoding="utf-8-sig")
-                args["file_name"] = path.name
+                paths = args.pop("files")
+                if len(paths) > 1:
+                    return _import_files(paths, args, db)
+                args.update(_observation_file(paths[0]))
             if args.get("operation") == "spec_set":
                 fields = {name: args.pop(f"spec_{name}") for name, _ in _SPEC_FLAGS}
                 args["spec"] = {k: v for k, v in fields.items() if v is not None}
@@ -349,6 +393,9 @@ def main(argv: list[str] | None = None) -> int:
             request = Request.model_validate(args)
         with Store(db) as store:
             result = dispatch(Workspace(store), request, output_dir=output)
+        if not rpc and request.operation == "observations_import" and result["chokepoint"] is None:
+            # A table import prints as it did before M08; the desktop app (rpc) gets every key.
+            result = {k: v for k, v in result.items() if k != "chokepoint"}
         print(canonical(result), end="")
         return 0
     except ValidationError:

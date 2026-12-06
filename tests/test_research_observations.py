@@ -8,6 +8,7 @@ chokepoints (Bab el-Mandeb 3 → 14, Hormuz 11 → 9).
 from __future__ import annotations
 
 import sqlite3
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -107,30 +108,36 @@ def test_a_file_without_portwatch_columns_is_refused_and_never_echoed(workspace)
         load(workspace, "")
 
 
-@pytest.mark.parametrize("name", ["chart_download.csv", "chart_download_quoted.csv"])
-def test_a_chart_download_is_refused_with_what_to_download_instead(workspace, name):
-    # The chart CSV on a chokepoint page has no portname: the importer must not guess which
-    # chokepoint it is, and must say which file to download instead of "it has no date column".
-    content = (FIXTURES / name).read_text(encoding="utf-8")
+@pytest.mark.parametrize("fixture", ["chart_download.csv", "chart_download_quoted.csv"])
+@pytest.mark.parametrize("name", ["arrivals-of-ships.csv", "oil.csv", "hormuz-oil.csv", None])
+def test_a_chart_file_not_named_after_a_chokepoint_is_refused(workspace, fixture, name):
+    # The chart CSV names no chokepoint inside it; only the file name may (M08). Polyberg never
+    # infers one from the numbers, and says how to name the file.
+    content = (FIXTURES / fixture).read_text(encoding="utf-8")
     with pytest.raises(portwatch.ChartDownload) as caught:
-        load(workspace, content, name)
+        if name is None:
+            portwatch.parse(content, today=TODAY)
+        else:
+            load(workspace, content, name)
     message = str(caught.value)
     assert message == portwatch.CHART_DOWNLOAD
-    assert "Daily Chokepoints Data" in message and "portname" in message
+    assert "hormuz.csv" in message and "Daily Chokepoints Data" in message
     assert workspace.store.one("SELECT count(*) AS n FROM observation_imports")["n"] == 0
 
 
-def test_the_capacity_chart_gets_the_same_refusal():
-    # Same header as the transit-calls chart, tonnes in the cells: refused before any cell is read.
+def test_the_capacity_chart_is_refused_whatever_its_name():
+    # Same header as the transit-calls chart, tonnes in the cells.
     header = (
         "DateTime,Container,Dry Bulk,General Cargo,Roll-on/roll-off,Tanker,7-day Moving Average"
     )
-    content = f"\ufeff{header}\n2026-11-20 00:00:00,148256,150913,12958,2898,2919371,\n"
+    content = f"\ufeff{header}\n2026-11-20 00:00:00,148256,150913,12958,2898,29193,\n"
     with pytest.raises(portwatch.ChartDownload):
-        portwatch.parse(content, today=TODAY)
+        portwatch.parse(content, today=TODAY, file_name="arrivals-of-ships.csv")
+    with pytest.raises(portwatch.FileRejected, match="looks like the capacity chart"):
+        portwatch.parse(content, today=TODAY, file_name="hormuz.csv")
 
 
-def test_a_chart_download_through_the_cli_prints_the_guidance(tmp_path, capsys):
+def test_an_unnamed_chart_file_through_the_cli_prints_the_guidance(tmp_path, capsys):
     path = tmp_path / "arrivals-of-ships.csv"
     path.write_text((FIXTURES / "chart_download.csv").read_text(encoding="utf-8"), encoding="utf-8")
     assert main(["research", "observations-import", str(path), "--db", str(tmp_path / "c.db")]) != 0
@@ -586,3 +593,358 @@ def test_r1_an_all_untracked_file_is_refused_even_with_an_explicit_window(worksp
         with pytest.raises(ValueError, match="The file has no rows for a tracked chokepoint"):
             load(workspace, content, **window)
     assert workspace.store.one("SELECT count(*) AS n FROM observation_imports")["n"] == 0
+
+
+# --- M08: chart downloads named after their chokepoint ----------------------------------
+
+CHART_HEADER = (
+    "DateTime,Container,Dry Bulk,General Cargo,Roll-on/roll-off,Tanker,7-day Moving Average"
+)
+
+
+def chart(counts: dict[str, tuple], *, off: dict[str, float] | None = None) -> str:
+    """A synthetic chart file: date -> five type counts ("" for a missing cell), with the 7-day
+    mean of the summed types written as PortWatch writes it (blank until a full week)."""
+    totals = {d: sum(c) for d, c in counts.items() if "" not in c}
+    lines = ["﻿" + CHART_HEADER]
+    for day, cells in sorted(counts.items()):
+        week = [
+            totals.get((date.fromisoformat(day) - timedelta(days=i)).isoformat()) for i in range(7)
+        ]
+        mean = "" if None in week else repr(sum(week) / 7 + (off or {}).get(day, 0))
+        lines.append(",".join([f"{day} 00:00:00", *(str(c) for c in cells), mean]))
+    return "\n".join(lines) + "\n"
+
+
+def days(first: str, n: int) -> list[str]:
+    return [(date.fromisoformat(first) + timedelta(days=i)).isoformat() for i in range(n)]
+
+
+WEEKS = {d: (i % 3, 1, i % 2, 0, 2 + i % 4) for i, d in enumerate(days("2026-11-20", 14))}
+
+
+@pytest.mark.parametrize(
+    "name, key",
+    [("hormuz.csv", "hormuz"), ("bab-el-mandeb.csv", "bab_el_mandeb"),
+     ("babElMandeb.csv", "bab_el_mandeb"), ("Strait_of_Hormuz.csv", "hormuz"),
+     ("hormuz (1).csv", "hormuz"), ("SUEZ.CSV", "suez"), ("Malacca Strait.csv", "malacca"),
+     ("panama_canal.csv", "panama")],
+)  # fmt: skip
+@pytest.mark.parametrize("fixture", ["chart_download.csv", "chart_download_quoted.csv"])
+def test_a_chart_file_named_after_its_chokepoint_imports_as_that_chokepoint(
+    workspace, name, key, fixture
+):
+    content = (FIXTURES / fixture).read_text(encoding="utf-8")
+    result = load(workspace, content, name)
+    record = result["import"]
+    assert result["chokepoint"] == key
+    assert result["observable_keys"] == [portwatch.observable_key(key)]
+    assert record["source"] == portwatch.CHART_SOURCE and record["rows_untracked"] == 0
+    # 2026-11-20 in chart_download.csv: 4,6,0,1,4 -> cargo 11, total 15.
+    rows = obs.latest(workspace, portwatch.observable_key(key), "2026-11-20", "2026-11-20")
+    first = {r["vessel_category"]: r["value"] for r in rows}
+    if fixture == "chart_download.csv":
+        assert first == {"container": 4, "dry_bulk": 6, "general_cargo": 0, "roro": 1,
+                         "tanker": 4, "cargo": 11, "total": 15}  # fmt: skip
+
+
+def test_a_table_import_records_its_published_source_and_no_chokepoint(workspace):
+    result = load(workspace)
+    assert result["chokepoint"] is None
+    assert result["import"]["source"] == portwatch.SOURCE
+
+
+def test_derived_values_are_sums_and_a_missing_cell_derives_nothing():
+    counts = dict(WEEKS)
+    counts["2026-11-25"] = (1, "", 0, 0, 2)
+    parsed = portwatch.parse(chart(counts), today=TODAY, file_name="hormuz.csv")
+    by_day = {r.observation_date: r.values for r in parsed.rows}
+    assert by_day["2026-11-25"] == {"container": 1, "general_cargo": 0, "roro": 0, "tanker": 2}
+    for day, (c, d, g, r, t) in WEEKS.items():
+        if day != "2026-11-25":
+            assert (
+                by_day[day]["cargo"] == c + d + g + r and by_day[day]["total"] == c + d + g + r + t
+            )
+    assert (parsed.rows_read, parsed.untracked, parsed.latest) == (14, 0, "2026-12-03")
+
+
+def test_a_moving_average_that_disagrees_with_the_counts_refuses_the_file_by_line(workspace):
+    content = chart(WEEKS, off={"2026-11-28": 0.01})  # the 9th data row: line 10
+    with pytest.raises(portwatch.FileRejected, match="^Line 10: the 7-day moving average does not"):
+        load(workspace, content, "hormuz.csv")
+    assert workspace.store.one("SELECT count(*) AS n FROM observation_imports")["n"] == 0
+    # A difference inside the float noise of PortWatch's own output is the same number.
+    load(workspace, chart(WEEKS, off={"2026-11-28": 1e-9}), "hormuz.csv")
+
+
+def test_a_chart_without_its_moving_average_or_with_a_bad_one_is_refused():
+    no_mean = "\n".join(line.rsplit(",", 1)[0] for line in chart(WEEKS).splitlines())
+    with pytest.raises(portwatch.FileRejected, match="no 7-day moving average column"):
+        portwatch.parse(no_mean, today=TODAY, file_name="hormuz.csv")
+    bad = chart(WEEKS).replace(
+        "\n2026-11-20 00:00:00,0,1,0,0,2,\n", "\n2026-11-20 00:00:00,0,1,0,0,2,1e3\n"
+    )
+    with pytest.raises(
+        portwatch.FileRejected, match="Line 2: the 7-day moving average is not a number"
+    ):
+        portwatch.parse(bad, today=TODAY, file_name="hormuz.csv")
+
+
+def test_a_chart_after_a_table_writes_vintages_only_where_counts_differ(workspace):
+    load(workspace)  # file A: Hormuz 12-01 container 4, dry bulk 4, tanker 3 (total 11)
+    table = {r.observation_date: r.values for r in portwatch.parse(A, today=TODAY).rows
+             if r.chokepoint == "hormuz"}  # fmt: skip
+    types = ("container", "dry_bulk", "general_cargo", "roro", "tanker")
+    same = {d: tuple(v[t] for t in types) for d, v in table.items()}
+    again = load(workspace, chart(same), "hormuz.csv")["import"]
+    assert again["values_new"] == 0 and again["values_unchanged"] == 7 * len(same)
+    changed = {**same, "2026-12-01": (4, 4, 0, 0, 5)}  # tanker 3 -> 5, so cargo stays 8
+    revised = load(workspace, chart(changed), "hormuz.csv")["import"]
+    assert revised["values_new"] == 2  # tanker and total
+    assert total(workspace, HORMUZ, "2026-12-01") == 13
+    history = [v["value"] for v in obs.vintages(workspace, HORMUZ, "2026-12-01", "2026-12-01")
+               if v["vessel_category"] == "total"]  # fmt: skip
+    assert history == [11, 13]
+
+
+def test_a_verified_spec_reads_out_from_a_chart_only_import(workspace, fake):
+    total_mid, peak_mid = weekly_pair(workspace, fake)  # Bab el-Mandeb SUM >= 22, MAX >= 4
+    counts = {d: (1, 1, 0, 0, 1) for d in days("2026-11-24", 10)}  # total 3 a day to 12-03
+    load(workspace, chart(counts), "babElMandeb.csv")
+    r = op(workspace, operation="observations", market=total_mid)["readout"]
+    assert r["categories"] == ["total"] and r["data_through"] == "2026-12-03"
+    assert (r["value"], r["status"], r["missing_dates"]) == (12.0, "open", [])
+    peak = op(workspace, operation="observations", market=peak_mid)["readout"]
+    assert (peak["value"], peak["status"]) == (3.0, "open")
+
+
+def test_the_cli_imports_several_files_and_fails_if_any_was_refused(tmp_path, capsys):
+    import json
+
+    good = tmp_path / "hormuz.csv"
+    good.write_text(chart(WEEKS), encoding="utf-8")
+    second = tmp_path / "babElMandeb.csv"
+    second.write_text(chart(WEEKS), encoding="utf-8")
+    unnamed = tmp_path / "arrivals-of-ships.csv"
+    unnamed.write_text(chart(WEEKS), encoding="utf-8")
+    db = str(tmp_path / "c.db")
+    assert main(["research", "observations-import", str(good), str(second), "--db", db]) == 0
+    files = json.loads(capsys.readouterr().out)["files"]
+    assert [(f["file_name"], f["result"]["chokepoint"]) for f in files] == [
+        ("hormuz.csv", "hormuz"), ("babElMandeb.csv", "bab_el_mandeb")]  # fmt: skip
+    assert main(["research", "observations-import", str(unnamed), str(good), "--db", db]) == 1
+    captured = capsys.readouterr()
+    files = json.loads(captured.out)["files"]
+    assert files[0] == {"file_name": "arrivals-of-ships.csv", "error": portwatch.CHART_DOWNLOAD}
+    assert files[1]["result"]["import"]["values_new"] == 0  # the good file still imported
+    assert "refused" in captured.err
+
+
+def test_the_gui_lists_the_same_chart_file_names_as_the_parser():
+    panel = Path(__file__).parents[1] / "gui/src/renderer/src/research/ObservedPanel.tsx"
+    line = next(
+        x for x in panel.read_text(encoding="utf-8").splitlines() if "CHART_FILE_NAMES =" in x
+    )
+    names = [n.strip().strip("'") for n in line.split("[", 1)[1].rsplit("]", 1)[0].split(",")]
+    assert tuple(names) == portwatch.CHART_FILE_NAMES
+    assert [portwatch.chart_chokepoint(f"{n}.csv") for n in names] == list(portwatch.CHOKEPOINTS)
+
+
+# --- M08 round 1 findings ----------------------------------------------------------------
+
+WEEK = [f"{date(2026, 11, 20) + timedelta(i)} 00:00:00,1,1,1,1,1," for i in range(7)]
+
+
+def count(w: Workspace, table: str) -> int:
+    return w.store.one(f"SELECT count(*) AS n FROM {table}")["n"]
+
+
+def test_r1_a_duplicate_row_cannot_carry_a_wrong_moving_average_past_the_check(workspace):
+    content = "\n".join([CHART_HEADER, *WEEK[:-1], WEEK[-1] + "5", WEEK[-1] + "5.01"])
+    with pytest.raises(portwatch.FileRejected, match="^Line 9: the 7-day moving average"):
+        load(workspace, content, "hormuz.csv")
+    assert (count(workspace, "observation_imports"), count(workspace, "observations")) == (0, 0)
+
+
+@pytest.mark.parametrize("mean", ["5.000001", "4.999999", "5.0000010000"])
+def test_r1_a_moving_average_exactly_at_the_tolerance_is_accepted(mean):
+    content = "\n".join([CHART_HEADER, *WEEK[:-1], WEEK[-1] + mean])
+    assert len(portwatch.parse(content, today=TODAY, file_name="hormuz.csv").rows) == 7
+    over = "\n".join([CHART_HEADER, *WEEK[:-1], WEEK[-1] + "5.0000011"])
+    with pytest.raises(portwatch.FileRejected, match="^Line 8: the 7-day moving average"):
+        portwatch.parse(over, today=TODAY, file_name="hormuz.csv")
+
+
+@pytest.mark.parametrize(
+    "cell", ["5001", "0000005001", "999999999", "1000000000", "0" * 40 + "9" * 40]
+)
+def test_r1_any_digit_only_cell_above_the_cap_gets_the_capacity_message(cell):
+    content = "\n".join([CHART_HEADER, f"2026-11-20 00:00:00,{cell},1,1,1,1,"])
+    with pytest.raises(portwatch.FileRejected, match="^Line 2: the counts are too large"):
+        portwatch.parse(content, today=TODAY, file_name="hormuz.csv")
+
+
+def test_r1_a_missing_moving_average_column_names_the_header_line():
+    content = "\n".join([CHART_HEADER.rsplit(",", 1)[0], WEEK[0][:-1]])
+    with pytest.raises(portwatch.FileRejected, match="^Line 1: the chart file has no 7-day"):
+        portwatch.parse(content, today=TODAY, file_name="hormuz.csv")
+
+
+@pytest.mark.parametrize(
+    "name", ["Straİt_of_Hormuz.csv", "HORMUZK.csv", "hormuzſ.csv", "ｈｏｒｍｕｚ.csv"]
+)
+def test_r1_only_ascii_letters_of_the_name_count(name):
+    # A non-ASCII letter is a word Polyberg cannot read, even one whose lower or upper case is
+    # ASCII (İ, the Kelvin sign, long s) or a full-width copy of the name.
+    assert portwatch.chart_chokepoint(name) is None
+    assert portwatch.chart_chokepoint("Strait_of_Hormuz.csv") == "hormuz"
+    assert portwatch.chart_chokepoint("hormuz-нефть.csv") is None
+
+
+def test_r1_the_moving_average_check_survives_the_first_calendar_week():
+    rows = [f"0001-01-0{i} 00:00:00,1,1,1,1,1,{'5' if i == 1 else ''}" for i in range(1, 3)]
+    parsed = portwatch.parse("\n".join([CHART_HEADER, *rows]), today=TODAY, file_name="hormuz.csv")
+    assert len(parsed.rows) == 2
+
+
+def test_r1_a_database_error_on_one_file_is_reported_and_the_batch_goes_on(
+    tmp_path, capsys, monkeypatch
+):
+    import json
+
+    from polyberg.research.observations import store as obs_store
+
+    paths = []
+    for name in ("hormuz.csv", "suez.csv", "panama.csv"):
+        (path := tmp_path / name).write_text(chart(WEEKS), encoding="utf-8")
+        paths.append(str(path))
+    real = obs_store.import_file
+
+    def flaky(workspace, content, file_name, **kwargs):
+        if file_name == "suez.csv":
+            raise sqlite3.OperationalError("database is locked")
+        return real(workspace, content, file_name, **kwargs)
+
+    monkeypatch.setattr(obs_store, "import_file", flaky)
+    db = str(tmp_path / "c.db")
+    assert main(["research", "observations-import", *paths, "--db", db]) == 1
+    files = json.loads(capsys.readouterr().out)["files"]
+    assert [f.get("error") for f in files] == [None, "Research database operation failed", None]
+    with Store(db) as store:
+        names = [r["file_name"] for r in store.all("SELECT file_name FROM observation_imports")]
+    assert names == ["hormuz.csv", "panama.csv"]
+
+
+def test_r1_single_file_table_output_is_unchanged_and_a_chart_names_its_chokepoint(
+    tmp_path, capsys
+):
+    import json
+
+    table = tmp_path / "daily.csv"
+    table.write_text(A, encoding="utf-8")
+    assert (
+        main(["research", "observations-import", str(table), "--db", str(tmp_path / "t.db")]) == 0
+    )
+    assert set(json.loads(capsys.readouterr().out)) == {"import", "observable_keys"}
+    hormuz_file = tmp_path / "hormuz.csv"
+    hormuz_file.write_text(chart(WEEKS), encoding="utf-8")
+    assert (
+        main(["research", "observations-import", str(hormuz_file), "--db", str(tmp_path / "h.db")])
+        == 0
+    )
+    assert json.loads(capsys.readouterr().out)["chokepoint"] == "hormuz"
+
+
+# --- M08 round 2 findings ----------------------------------------------------------------
+
+
+def test_r2_a_year_one_chart_imports_and_the_batch_reports_every_file(tmp_path, capsys):
+    import json
+
+    early = "\n".join([CHART_HEADER, "0001-01-01 00:00:00,1,1,1,1,1,5"]) + "\n"
+    later = "\n".join([CHART_HEADER, "2025-01-01 00:00:00,1,1,1,1,1,"]) + "\n"
+    paths = []
+    for name, text in (("suez.csv", later), ("hormuz.csv", early), ("panama.csv", later)):
+        (path := tmp_path / name).write_text(text, encoding="utf-8")
+        paths.append(str(path))
+    db = str(tmp_path / "c.db")
+    assert main(["research", "observations-import", *paths, "--db", db]) == 0
+    files = json.loads(capsys.readouterr().out)["files"]
+    assert [f["file_name"] for f in files] == ["suez.csv", "hormuz.csv", "panama.csv"]
+    hormuz_import = files[1]["result"]["import"]
+    assert (hormuz_import["window_start"], hormuz_import["window_end"]) == (
+        "0001-01-01",
+        "0001-01-01",
+    )
+
+
+def test_r2_windows_clamp_at_the_start_of_the_calendar(workspace):
+    assert obs.window(None, "0001-01-05", None) == ("0001-01-01", "0001-01-05")
+    load(workspace, "\n".join([CHART_HEADER, "0001-01-01 00:00:00,1,1,1,1,1,"]), "hormuz.csv")
+    view = obs.observable(workspace, HORMUZ, None, None)
+    assert (view["window_start"], view["window_end"]) == ("0001-01-01", "0001-01-01")
+    assert [r["value"] for r in view["latest"] if r["vessel_category"] == "total"] == [5]
+
+
+# --- M08 round 3 findings ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "name", ["Suez\\hormuz.csv", "Suez/hormuz.csv", "C:\\Users\\x\\hormuz.csv"]
+)
+def test_r3_a_chart_name_is_read_whole_never_cut_at_a_separator(workspace, name):
+    # On Linux "Suez\hormuz.csv" is one file name; a chart must not lose "Suez" and import as
+    # Hormuz. A name with a separator is refused whole.
+    content = (FIXTURES / "chart_download.csv").read_text(encoding="utf-8")
+    assert portwatch.chart_chokepoint(name) is None
+    with pytest.raises(portwatch.ChartDownload):
+        load(workspace, content, name)
+    assert (count(workspace, "observation_imports"), count(workspace, "observations")) == (0, 0)
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="a backslash is a path separator on Windows, not a name"
+)
+def test_r3_a_backslash_chart_name_through_the_cli_is_refused(tmp_path, capsys):
+    path = tmp_path / "Suez\\hormuz.csv"
+    path.write_text((FIXTURES / "chart_download.csv").read_text(encoding="utf-8"), encoding="utf-8")
+    db = tmp_path / "c.db"
+    assert main(["research", "observations-import", str(path), "--db", str(db)]) == 1
+    assert portwatch.CHART_DOWNLOAD in capsys.readouterr().err
+    with Store(db) as store:
+        assert store.one("SELECT count(*) AS n FROM observations")["n"] == 0
+
+
+def test_r3_a_verified_hormuz_spec_reads_out_from_the_chart_fixture_alone(workspace, fake):
+    # chart_download.csv totals 11-20..11-26: 15, 6, 16, 10, 20, 9, 17 (mean 93/7).
+    # The maximum through 11-30 is 20.
+    rolling = hormuz(workspace, fake, "960301", aggregation="ROLLING_MEAN_ON", rolling_days=7,
+                     window_start="2026-11-26", window_end="2026-11-26", threshold=13)  # fmt: skip
+    peak = hormuz(workspace, fake, "960302", aggregation="MAX", window_start="2026-11-20",
+                  window_end="2026-11-30", threshold=21)  # fmt: skip
+    load(workspace, (FIXTURES / "chart_download.csv").read_text(encoding="utf-8"), "hormuz.csv")
+    r = op(workspace, operation="observations", market=rolling)["readout"]
+    assert r["categories"] == ["total"] and r["missing_dates"] == []
+    assert (r["value"], r["status"]) == (pytest.approx(93 / 7), "met")
+    p = op(workspace, operation="observations", market=peak)["readout"]
+    assert (p["value"], p["status"], p["data_through"]) == (20.0, "not_met", "2026-11-30")
+
+
+@pytest.mark.parametrize("layout", ["chart", "table"])
+def test_r3_an_oversized_field_is_refused_by_line_and_size(workspace, layout):
+    huge = "0" * 131_073 + "1"
+    if layout == "chart":
+        content, name = (
+            "\n".join([CHART_HEADER, WEEK[0], f"2026-11-21 00:00:00,{huge},1,1,1,1,"]),
+            "hormuz.csv",
+        )
+    else:
+        content, name = (
+            "\n".join([HEADER, GOOD_ROW, GOOD_ROW.replace(",1,2,3,", f",1,2,{huge},")]),
+            "t.csv",
+        )
+    with pytest.raises(
+        portwatch.FileRejected, match="^Line 3: a value is longer than 131072 characters"
+    ):
+        load(workspace, content, name)
+    assert (count(workspace, "observation_imports"), count(workspace, "observations")) == (0, 0)
