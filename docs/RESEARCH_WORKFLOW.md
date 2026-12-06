@@ -234,7 +234,7 @@ python -m polyberg.cli research observations --observable portwatch:hormuz:trans
 1. **Download, then import.** Polyberg does not fetch PortWatch: the IMF terms prohibit automated bulk download without permission. Download a file from portwatch.imf.org in your browser, then import it. Two layouts are read:
    - **The chart download, named after its chokepoint (M08).** This is the one-click CSV export of the transit calls chart on a chokepoint's page. Its columns are `DateTime, Container, Dry Bulk, General Cargo, Roll-on/roll-off, Tanker, 7-day Moving Average`.
      - The file does not say which chokepoint it covers, so **name it after its chokepoint**: `hormuz.csv`, `bab_el_mandeb.csv`, `suez.csv`, `panama.csv` or `malacca.csv`.
-     - Only the letters of the name are compared, ignoring case, so `babElMandeb.csv`, `Strait_of_Hormuz.csv` and `hormuz (1).csv` also work. A name with a non-ASCII letter is refused.
+     - Only the letters of the name are compared, ignoring case, so `babElMandeb.csv`, `Strait_of_Hormuz.csv` and `hormuz (1).csv` also work. A name with a non-ASCII letter, or with `/` or `\` in it, is refused.
      - Any other name, such as the browser's `arrivals-of-ships.csv`, is refused with a message saying how to name the file. Polyberg never infers a chokepoint from the numbers.
      - The chart has no total. Polyberg stores `cargo` (the four non-tanker types) and `total` (all five) as their sums, as PortWatch defines them, on days where all five types have a value.
      - The file's own 7-day moving average must equal the mean of those totals wherever the file holds the full week. Otherwise the file is refused, naming the line.
