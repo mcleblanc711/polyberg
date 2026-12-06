@@ -31,6 +31,7 @@ import io
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from fractions import Fraction
 
 SOURCE = "portwatch_daily_chokepoints"
 CHART_SOURCE = "portwatch_chokepoint_chart"  # cargo and total derived from the five types
@@ -66,6 +67,7 @@ _DATE = re.compile(
 )
 _COUNT = re.compile(r"^[0-9]{1,9}$")  # ASCII digits only: int() also reads other scripts
 _PART = re.compile(r"^[0-9]{1,4}$")
+_DIGITS = re.compile(r"^[0-9]+$")
 _MEAN = re.compile(r"^[0-9]{1,9}(?:\.[0-9]{1,20})?$")  # plain decimal, as the chart writes it
 _READ = ("date", "year", "month", "day", "portname", *CATEGORIES)
 _CHART_READ = ("datetime", "container", "dry bulk", "general cargo", "roll-on/roll-off", "tanker",
@@ -91,7 +93,7 @@ CHART_TYPES = {
 }
 CHART_MEAN = "7-day moving average"
 CHART_MAX_COUNT = 5_000  # daily calls by one type; the capacity chart's tonnes run far above it
-CHART_TOLERANCE = 1e-6
+CHART_TOLERANCE = Fraction(1, 1_000_000)  # compared exactly: |published - mean| <= 1e-6
 CHART_FILE_NAMES = ("hormuz", "bab_el_mandeb", "suez", "panama", "malacca")
 CHART_DOWNLOAD = (
     "This is a PortWatch chart download, which does not say which strait, region or canal it "
@@ -111,8 +113,12 @@ class ChartDownload(FileRejected):
 
 
 def _letters(text: str) -> str:
-    """Lower-case ASCII letters only: "babElMandeb", "bab-el-mandeb (1)" -> "babelmandeb"."""
-    return "".join(c for c in text.lower() if "a" <= c <= "z")
+    """Lower-case ASCII letters only: "babElMandeb", "bab-el-mandeb (1)" -> "babelmandeb".
+
+    Characters are filtered before lower-casing, so a non-ASCII letter whose lower case is
+    ASCII ("İ", the Kelvin sign) never counts as a letter.
+    """
+    return "".join(c for c in text if c.isascii() and c.isalpha()).lower()
 
 
 # Every accepted file-name stem, reduced to its letters: each tracked key and PortWatch name.
@@ -125,13 +131,15 @@ def chart_chokepoint(file_name: str | None) -> str | None:
     Case, spaces, ``-``, ``_``, digits and brackets are ignored, so "hormuz (1).csv",
     "babElMandeb.csv" and "Strait_of_Hormuz.csv" all name a chokepoint. Whatever letters
     remain must be exactly a tracked key or a PortWatch name: "arrivals-of-ships.csv" and
-    "hormuz-oil.csv" name none.
+    "hormuz-oil.csv" name none. A stem with any non-ASCII letter names none.
     """
     if not file_name:
         return None
     stem = file_name.replace("\\", "/").rsplit("/", 1)[-1]
     stem = stem[: -len(".csv")] if stem.lower().endswith(".csv") else stem
-    return _FILE_NAMES.get(_letters(stem)) if stem.strip() else None
+    if not stem.strip() or any(c.isalpha() and not c.isascii() for c in stem):
+        return None  # a non-ASCII letter is a word Polyberg cannot read, like "-oil"
+    return _FILE_NAMES.get(_letters(stem))
 
 
 def observable_key(chokepoint: str) -> str:
@@ -309,12 +317,12 @@ def _parse_chart(reader, header: list[str], today: str, file_name: str | None) -
         columns.setdefault(normal, i)
     if CHART_MEAN not in columns:
         raise FileRejected(
-            "The chart file has no 7-day moving average column, which Polyberg needs to check "
-            "the vessel counts"
+            "Line 1: the chart file has no 7-day moving average column, which Polyberg needs to "
+            "check the vessel counts"
         )
     parsed = Parsed(chart=key)
     seen: dict[str, Row] = {}
-    means: list[tuple[int, str, float]] = []  # (line, date, published 7-day mean)
+    means: list[tuple[int, str, Fraction]] = []  # (line, date, published 7-day mean), every row
     totals: dict[str, int] = {}
     try:
         for record in reader:
@@ -332,8 +340,9 @@ def _parse_chart(reader, header: list[str], today: str, file_name: str | None) -
             values: dict[str, int] = {}
             for column, category in CHART_TYPES.items():
                 cell = record[columns[column]].strip()
-                # Checked before the 0..MAX_COUNT rule, so tonnes get the capacity message.
-                if _COUNT.match(cell) and int(cell) > CHART_MAX_COUNT:
+                # Checked before the 0..MAX_COUNT rule, so tonnes get the capacity message
+                # whatever their width or zero padding.
+                if _DIGITS.match(cell) and _above(cell, CHART_MAX_COUNT):
                     raise FileRejected(f"Line {line}: {CAPACITY_CHART}")
                 value = _count(cell, line, column)
                 if value is not None:
@@ -342,6 +351,8 @@ def _parse_chart(reader, header: list[str], today: str, file_name: str | None) -
                 values["cargo"] = sum(v for c, v in values.items() if c != "tanker")
                 values["total"] = values["cargo"] + values["tanker"]
             mean = _mean_cell(record[columns[CHART_MEAN]], line)
+            if mean is not None:  # a duplicate row's mean is checked too
+                means.append((line, day, mean))
             earlier = seen.get(day)
             if earlier is not None:
                 if earlier.values != values:
@@ -349,8 +360,6 @@ def _parse_chart(reader, header: list[str], today: str, file_name: str | None) -
                         f"Line {line}: {key} {day} appears twice with different values"
                     )
                 continue
-            if mean is not None:
-                means.append((line, day, mean))
             version = hashlib.sha256(repr((key, day, sorted(values.items()))).encode()).hexdigest()
             row = Row(key, day, values, version)
             seen[day] = row
@@ -361,19 +370,39 @@ def _parse_chart(reader, header: list[str], today: str, file_name: str | None) -
     except csv.Error:
         raise FileRejected(f"Line {reader.line_num}: the row is not valid CSV") from None
     for line, day, mean in means:
-        week = [totals.get((date.fromisoformat(day) - timedelta(days=i)).isoformat())
-                for i in range(7)]  # fmt: skip
-        if None not in week and abs(sum(week) / 7 - mean) > CHART_TOLERANCE:
+        week = [totals.get(d) for d in _week(day)]
+        if (
+            len(week) == 7
+            and None not in week
+            and abs(Fraction(sum(week), 7) - mean) > CHART_TOLERANCE
+        ):
             raise FileRejected(
                 f"Line {line}: the 7-day moving average does not match the vessel counts"
             )
     return parsed
 
 
-def _mean_cell(text: str, line: int) -> float | None:
+def _mean_cell(text: str, line: int) -> Fraction | None:
+    """The published mean as an exact decimal, so the tolerance is applied exactly."""
     text = text.strip()
     if text == "":
         return None
     if not _MEAN.match(text):
         raise FileRejected(f"Line {line}: the 7-day moving average is not a number")
-    return float(text)
+    return Fraction(text)
+
+
+def _week(day: str) -> list[str]:
+    """The day and the six before it; fewer near the start of the calendar, so never checked."""
+    first = date.fromisoformat(day)
+    try:
+        return [(first - timedelta(days=i)).isoformat() for i in range(7)]
+    except OverflowError:
+        return []
+
+
+def _above(digits: str, cap: int) -> bool:
+    """Whether an ASCII digit string of any width or padding is above ``cap``."""
+    digits = digits.lstrip("0")
+    width = len(str(cap))
+    return len(digits) > width or (len(digits) == width and digits > str(cap))
