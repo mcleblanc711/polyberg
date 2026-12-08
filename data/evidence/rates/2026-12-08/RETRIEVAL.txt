@@ -1,0 +1,14 @@
+retrieved_at=2026-12-08T12:30:13Z
+4244c3999f0378445c2bb1a7577f01d0f3ef4a24a8ec0058341215c2a32272cc  valet_B114039.json
+188bf35c7c586994039f25f4eac3a06ac54733375b71af7e9b80f333ae2a89b1  valet_V39079.json
+7c063e5a99f3b2723d73f073a10cbf4526defc04b691a1ad115e206ce040828f  mps_2026q3.html
+
+MPS Q3 2026: survey conducted 2026-09-23 to 2026-10-01 (page text). Survey predates the
+2026-10-29 hike to 2.50% (B114039), so its "October 2.25 median" is a pre-decision forecast.
+Table 2.1 = level path, quartiles ACROSS respondents (dispersion, not probability).
+Table 2.2 = average respondent probability of deviation from own forecast (probabilistic).
+Valet B114039 = change-only series (35 changes since 2009-04-21); V39079 = business-daily level.
+Source attribution: Bank of Canada (https://www.bankofcanada.ca/terms/).
+b9d8635d8b07b65c1fab9ed1b8a8aabcc06061cc524ba1a2438ff1d66d06b0e4  forecast_vintages.csv
+729b67852555cc48778ffcf1362db79690b7a6716c0872bfa1d5fe36b3f9c2fc  mps_2026q3_table_2_1.csv
+a1e580d6df5a79f3242765b532503ec7597ac7a5b8f05a6460543009bb2cadd4  mps_2026q3_table_2_2.csv
