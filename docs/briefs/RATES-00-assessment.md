@@ -48,15 +48,19 @@ and positions stay hypothetical.
 3. **Forecast capture is assisted and manual.**
    - Bank documents are read and transcribed: numbers, URL, publication date, content hash and
      the exact quote.
-   - Raw documents are never committed (the repository is public, and the banks' terms forbid
-     redistribution). Data lives under gitignored `data/research/`.
+   - The transcribed rows are committed as evidence under `data/evidence/rates/`, with each
+     publisher cited on every row. The bank documents themselves are not stored. The working
+     research database stays local under the gitignored `data/research/`.
 4. **Elections family scope:** Canadian federal, Canadian provincial, US and other
    international.
 
 ## Phase 0: what was captured before the decision
 
-The capture was taken on 2026-12-08 around 12:30 UTC and is stored in the local, gitignored
-workspace. No code changed.
+The capture was taken on 2026-12-08 around 12:30 UTC, with refreshes at about 18:55 UTC. The
+working copy is in the local research workspace; the evidence is committed in
+[`data/evidence/rates/2026-12-08/`](../../data/evidence/rates/2026-12-08/README.md) (forecast
+rows, survey tables, the official change series, every Polymarket quote and price history of
+the day, and the frozen packet, with SHA-256 sums). No code changed.
 
 **Research project `rate-decisions`** (30 markets):
 - four BoC events: Dec 991303, Jan 1280517, Mar 1280528, Apr 1495537;
@@ -266,7 +270,8 @@ decision_specs(
 
 The stale and verify semantics are identical to `measurement_specs`: a rules change or an
 identity change makes a spec stale. The parser covers the five-bucket wording of each bank.
-Fixtures use invented text in the real sentence shapes, as for PortWatch.
+Parser fixtures use invented text in the real sentence shapes, as for PortWatch; the committed
+evidence capture is for checking the research, not test input.
 
 ### Forecast vintages
 
@@ -334,13 +339,13 @@ public identifiers and quotes.
 | BoC Valet API (V39079, B114039, CORRA) | Public GET, JSON | Series | V39079 from 2009-04-21; B114039 changes from 2009; older history via other series | Free reuse with attribution; respect rate limits | **Automated adapter**, GET only, through `polyberg.http` | Official |
 | BoC meeting schedule (FAD dates, 09:45 ET) | Bank web pages | HTML | Dec 2000 onward | As above | **Curated** YAML/CSV, user-verified | Official |
 | BoC Market Participants Survey | Bank web page per quarter | HTML tables, no CSV | Quarterly | As above | Parser for tables 2.1 and 2.2, run on a user-supplied URL | Official survey. 2.1 = dispersion across respondents; 2.2 = average probabilities |
-| RBC Economics (Financial Markets Monthly / Monthly Forecast Update) | Public | HTML + PDF, quarter-end table | Monthly | No redistribution | Assisted manual | Institution, live |
-| Scotiabank (Global Week Ahead, Insights & Views, Capital Markets Special Reports) | Public | PDF | Weekly / ad hoc | No redistribution | Assisted manual | Institution, live |
-| TD Economics / TD Securities | Public (Economics); Securities mostly through news write-ups | HTML; secondary | Per decision | No redistribution | Assisted manual | Live / **secondary** |
-| BMO Economics | Public site, not retrieved this time | HTML / PDF | — | No redistribution | Manual | Missing on 2026-12-08 |
-| CIBC Economics | Primary note not retrieved; secondary write-up | HTML | — | No redistribution | Manual | Secondary |
-| National Bank (Monthly Fixed Income Monitor, Market View) | Public PDF at stable URLs | PDF | Monthly / ad hoc | No redistribution | Assisted manual. **Watch stale files at stable URLs** | Institution, live |
-| Desjardins (Weekly Commentary / BoC previews) | Public | HTML + PDF | Weekly | No redistribution | Assisted manual | Institution, live |
+| RBC Economics (Financial Markets Monthly / Monthly Forecast Update) | Public | HTML + PDF, quarter-end table | Monthly | Publisher copyright; cite on every row | Assisted manual | Institution, live |
+| Scotiabank (Global Week Ahead, Insights & Views, Capital Markets Special Reports) | Public | PDF | Weekly / ad hoc | Publisher copyright; cite on every row | Assisted manual | Institution, live |
+| TD Economics / TD Securities | Public (Economics); Securities mostly through news write-ups | HTML; secondary | Per decision | Publisher copyright; cite on every row | Assisted manual | Live / **secondary** |
+| BMO Economics | Public site, not retrieved this time | HTML / PDF | — | Publisher copyright; cite on every row | Manual | Missing on 2026-12-08 |
+| CIBC Economics | Primary note not retrieved; secondary write-up | HTML | — | Publisher copyright; cite on every row | Manual | Secondary |
+| National Bank (Monthly Fixed Income Monitor, Market View) | Public PDF at stable URLs | PDF | Monthly / ad hoc | Publisher copyright; cite on every row | Assisted manual. **Watch stale files at stable URLs** | Institution, live |
+| Desjardins (Weekly Commentary / BoC previews) | Public | HTML + PDF | Weekly | Publisher copyright; cite on every row | Assisted manual | Institution, live |
 | Consensus polls (Reuters; consensus columns in bank tables) | News / bank tables | Text | Per decision | Copyright | Manual citation only | Consensus, secondary |
 | OIS / CORRA futures (Montréal Exchange CRA) | Licensed or exchange data | — | — | Not free for redistribution | **Gap**: manual entry with a quote, or a licensed feed later | Market |
 | Wayback Machine snapshots of bank pages | Public | Archive | Varies | Archive terms | Manual backfill | **Archive**: lower trust, reported separately |
@@ -565,9 +570,10 @@ Each milestone has its own brief, branch and PR, built through the milestone-rev
 - **Structural breaks.** Fixed announcement dates began in Dec 2000. Policy frameworks change,
   including the renewed 2027–2031 framework. The conditional model shows its window and
   supports sub-period checks.
-- **Terms and privacy.** The bank documents may not be redistributed, and the repository is
-  public. Only numbers, quotes, URLs and hashes are stored, all gitignored, and fixtures are
-  invented.
+- **Terms and privacy.** The repository is public. Forecast numbers and one-sentence quotes are
+  committed with their source on every row; the bank documents themselves are not. Bank of
+  Canada data carries its required attribution. Nothing personal (wallet, portfolio,
+  positions) goes into the evidence folder, and a test checks for wallet addresses.
 - **Cross-repo dependency.** Capability 1 scoring waits for prophet's amendment. Capture and
   export (M11) do not.
 - **Independence trap.** Multiplying per-meeting market marginals (as fedarbscanner does)

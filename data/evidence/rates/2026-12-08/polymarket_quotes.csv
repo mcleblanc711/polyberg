@@ -1,0 +1,181 @@
+retrieved_at,event_id,market_id,outcome_id,question,outcome,displayed_price,best_bid,best_ask,midpoint,last_trade
+2026-12-08T12:28:39.169861+00:00,991303,4393415,4393415:0,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the December interest rate announcement?,Yes,0.0005,,0.001,0.0005,0.001
+2026-12-08T12:28:39.169861+00:00,991303,4393415,4393415:1,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the December interest rate announcement?,No,0.9995,0.999,,0.9995,0.999
+2026-12-08T12:28:39.169861+00:00,991303,4393418,4393418:0,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the December interest rate announcement?,Yes,0.9675,0.962,0.973,0.9675,0.97
+2026-12-08T12:28:39.169861+00:00,991303,4393418,4393418:1,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the December interest rate announcement?,No,0.0325,0.027,0.038,0.0325,0.03
+2026-12-08T12:28:39.169861+00:00,991303,4393420,4393420:0,Will the Bank of Canada make no change to the target for the overnight rate at the December interest rate announcement?,Yes,0.0315,0.024,0.039,0.0315,0.05
+2026-12-08T12:28:39.169861+00:00,991303,4393420,4393420:1,Will the Bank of Canada make no change to the target for the overnight rate at the December interest rate announcement?,No,0.9685,0.961,0.976,0.9685,0.973
+2026-12-08T12:28:39.169861+00:00,991303,4393422,4393422:0,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the December interest rate announcement?,Yes,0.0005,,0.001,0.0005,0.001
+2026-12-08T12:28:39.169861+00:00,991303,4393422,4393422:1,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the December interest rate announcement?,No,0.9995,0.999,,0.9995,0.999
+2026-12-08T12:28:39.169861+00:00,991303,4393425,4393425:0,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the December interest rate announcement?,Yes,0.0005,,0.001,0.0005,0.001
+2026-12-08T12:28:39.169861+00:00,991303,4393425,4393425:1,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the December interest rate announcement?,No,0.9995,0.999,,0.9995,0.999
+2026-12-08T12:28:48.232590+00:00,1280517,6404206,6404206:0,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the January interest rate announcement?,Yes,0.0195,0.009,0.032,0.0205,0.049
+2026-12-08T12:28:48.232590+00:00,1280517,6404206,6404206:1,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the January interest rate announcement?,No,0.9805,0.968,0.991,0.9795,0.994
+2026-12-08T12:28:48.232590+00:00,1280517,6404207,6404207:0,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the January interest rate announcement?,Yes,0.0205,0.01,0.031,0.0205,0.013
+2026-12-08T12:28:48.232590+00:00,1280517,6404207,6404207:1,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the January interest rate announcement?,No,0.9795,0.969,0.99,0.9795,0.99
+2026-12-08T12:28:48.232590+00:00,1280517,6404208,6404208:0,Will the Bank of Canada make no change to the target for the overnight rate at the January interest rate announcement?,Yes,0.57,0.56,0.58,0.57,0.59
+2026-12-08T12:28:48.232590+00:00,1280517,6404208,6404208:1,Will the Bank of Canada make no change to the target for the overnight rate at the January interest rate announcement?,No,0.43,0.42,0.44,0.43,0.4
+2026-12-08T12:28:48.232590+00:00,1280517,6404209,6404209:0,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the January interest rate announcement?,Yes,0.38,0.37,0.39,0.38,0.38
+2026-12-08T12:28:48.232590+00:00,1280517,6404209,6404209:1,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the January interest rate announcement?,No,0.62,0.61,0.63,0.62,0.61
+2026-12-08T12:28:48.232590+00:00,1280517,6404210,6404210:0,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the January interest rate announcement?,Yes,0.0085,0.005,0.012,0.0085,0.024
+2026-12-08T12:28:48.232590+00:00,1280517,6404210,6404210:1,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the January interest rate announcement?,No,0.9915,0.988,0.995,0.9915,0.996
+2026-12-08T12:28:56.849649+00:00,1280528,6404257,6404257:0,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the March interest rate announcement?,Yes,0.0065,0.003,0.01,0.0065,0.009
+2026-12-08T12:28:56.849649+00:00,1280528,6404257,6404257:1,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the March interest rate announcement?,No,0.9935,0.99,0.997,0.9935,0.997
+2026-12-08T12:28:56.849649+00:00,1280528,6404258,6404258:0,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the March interest rate announcement?,Yes,0.038,0.01,0.064,0.037,0.014
+2026-12-08T12:28:56.849649+00:00,1280528,6404258,6404258:1,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the March interest rate announcement?,No,0.962,0.936,0.99,0.963,0.995
+2026-12-08T12:28:56.849649+00:00,1280528,6404259,6404259:0,Will the Bank of Canada make no change to the target for the overnight rate at the March interest rate announcement?,Yes,0.665,0.64,0.69,0.665,0.61
+2026-12-08T12:28:56.849649+00:00,1280528,6404259,6404259:1,Will the Bank of Canada make no change to the target for the overnight rate at the March interest rate announcement?,No,0.335,0.31,0.36,0.335,0.45
+2026-12-08T12:28:56.849649+00:00,1280528,6404260,6404260:0,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the March interest rate announcement?,Yes,0.305,0.29,0.32,0.305,0.31
+2026-12-08T12:28:56.849649+00:00,1280528,6404260,6404260:1,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the March interest rate announcement?,No,0.695,0.68,0.71,0.695,0.69
+2026-12-08T12:28:56.849649+00:00,1280528,6404261,6404261:0,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the March interest rate announcement?,Yes,0.0395,0.007,0.071,0.039,0.014
+2026-12-08T12:28:56.849649+00:00,1280528,6404261,6404261:1,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the March interest rate announcement?,No,0.9605,0.929,0.993,0.961,0.94
+2026-12-08T12:29:05.421572+00:00,1495537,7535828,7535828:0,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the April interest rate announcement?,Yes,0.0425,0.024,0.061,0.0425,0.024
+2026-12-08T12:29:05.421572+00:00,1495537,7535828,7535828:1,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the April interest rate announcement?,No,0.9575,0.939,0.976,0.9575,0.88
+2026-12-08T12:29:05.421572+00:00,1495537,7535829,7535829:0,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the April interest rate announcement?,Yes,0.07,0.05,0.09,0.07,0.09
+2026-12-08T12:29:05.421572+00:00,1495537,7535829,7535829:1,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the April interest rate announcement?,No,0.93,0.91,0.95,0.93,0.96
+2026-12-08T12:29:05.421572+00:00,1495537,7535830,7535830:0,Will the Bank of Canada make no change to the target for the overnight rate at the April interest rate announcement?,Yes,0.655,0.65,0.66,0.655,0.6
+2026-12-08T12:29:05.421572+00:00,1495537,7535830,7535830:1,Will the Bank of Canada make no change to the target for the overnight rate at the April interest rate announcement?,No,0.345,0.34,0.35,0.345,0.34
+2026-12-08T12:29:05.421572+00:00,1495537,7535831,7535831:0,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the April interest rate announcement?,Yes,0.205,0.2,0.21,0.205,0.23
+2026-12-08T12:29:05.421572+00:00,1495537,7535831,7535831:1,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the April interest rate announcement?,No,0.795,0.79,0.8,0.795,0.79
+2026-12-08T12:29:05.421572+00:00,1495537,7535832,7535832:0,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the April interest rate announcement?,Yes,0.0605,0.043,0.078,0.0605,0.013
+2026-12-08T12:29:05.421572+00:00,1495537,7535832,7535832:1,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the April interest rate announcement?,No,0.9395,0.922,0.957,0.9395,0.96
+2026-12-08T12:29:19.720033+00:00,770450,3215005,3215005:0,Will the Fed decrease interest rates by 50+ bps after the December 2026 meeting?,Yes,0.0015,0.001,0.002,0.0015,0.001
+2026-12-08T12:29:19.720033+00:00,770450,3215005,3215005:1,Will the Fed decrease interest rates by 50+ bps after the December 2026 meeting?,No,0.9985,0.998,0.999,0.9985,0.999
+2026-12-08T12:29:19.720033+00:00,770450,3215006,3215006:0,Will the Fed decrease interest rates by 25 bps after the December 2026 meeting?,Yes,0.003,0.002,0.004,0.003,0.004
+2026-12-08T12:29:19.720033+00:00,770450,3215006,3215006:1,Will the Fed decrease interest rates by 25 bps after the December 2026 meeting?,No,0.997,0.996,0.998,0.997,0.998
+2026-12-08T12:29:19.720033+00:00,770450,3215007,3215007:0,Will there be no change in Fed interest rates after the December 2026 meeting?,Yes,0.0125,0.012,0.013,0.0125,0.013
+2026-12-08T12:29:19.720033+00:00,770450,3215007,3215007:1,Will there be no change in Fed interest rates after the December 2026 meeting?,No,0.9875,0.987,0.988,0.9875,0.989
+2026-12-08T12:29:19.720033+00:00,770450,3215008,3215008:0,Will the Fed increase interest rates by 25 bps after the December 2026 meeting?,Yes,0.9775,0.978,0.979,0.9785,0.978
+2026-12-08T12:29:19.720033+00:00,770450,3215008,3215008:1,Will the Fed increase interest rates by 25 bps after the December 2026 meeting?,No,0.0225,0.021,0.022,0.0215,0.023
+2026-12-08T12:29:19.720033+00:00,770450,3215009,3215009:0,Will the Fed increase interest rates by 50+ bps after the December 2026 meeting?,Yes,0.0075,0.007,0.008,0.0075,0.007
+2026-12-08T12:29:19.720033+00:00,770450,3215009,3215009:1,Will the Fed increase interest rates by 50+ bps after the December 2026 meeting?,No,0.9925,0.992,0.993,0.9925,0.993
+2026-12-08T12:29:28.004155+00:00,770451,3215010,3215010:0,Will the Fed decrease interest rates by 50+ bps after the January 2027 meeting?,Yes,0.0085,0.008,0.009,0.0085,0.008
+2026-12-08T12:29:28.004155+00:00,770451,3215010,3215010:1,Will the Fed decrease interest rates by 50+ bps after the January 2027 meeting?,No,0.9915,0.991,0.992,0.9915,0.992
+2026-12-08T12:29:28.004155+00:00,770451,3215011,3215011:0,Will the Fed decrease interest rates by 25 bps after the January 2027 meeting?,Yes,0.0155,0.014,0.017,0.0155,0.016
+2026-12-08T12:29:28.004155+00:00,770451,3215011,3215011:1,Will the Fed decrease interest rates by 25 bps after the January 2027 meeting?,No,0.9845,0.983,0.986,0.9845,0.986
+2026-12-08T12:29:28.004155+00:00,770451,3215012,3215012:0,Will there be no change in Fed interest rates after the January 2027 meeting?,Yes,0.425,0.42,0.43,0.425,0.42
+2026-12-08T12:29:28.004155+00:00,770451,3215012,3215012:1,Will there be no change in Fed interest rates after the January 2027 meeting?,No,0.575,0.57,0.58,0.575,0.58
+2026-12-08T12:29:28.004155+00:00,770451,3215013,3215013:0,Will the Fed increase interest rates by 25 bps after the January 2027 meeting?,Yes,0.545,0.54,0.55,0.545,0.54
+2026-12-08T12:29:28.004155+00:00,770451,3215013,3215013:1,Will the Fed increase interest rates by 25 bps after the January 2027 meeting?,No,0.455,0.45,0.46,0.455,0.46
+2026-12-08T12:29:28.004155+00:00,770451,3215014,3215014:0,Will the Fed increase interest rates by 50+ bps after the January 2027 meeting?,Yes,0.0125,0.012,0.013,0.0125,0.013
+2026-12-08T12:29:28.004155+00:00,770451,3215014,3215014:1,Will the Fed increase interest rates by 50+ bps after the January 2027 meeting?,No,0.9875,0.987,0.988,0.9875,0.988
+2026-12-08T18:55:11.342494+00:00,770450,3215005,3215005:0,Will the Fed decrease interest rates by 50+ bps after the December 2026 meeting?,Yes,0.0005,,0.001,0.0005,0.001
+2026-12-08T18:55:11.342494+00:00,770450,3215005,3215005:1,Will the Fed decrease interest rates by 50+ bps after the December 2026 meeting?,No,0.9995,0.999,,0.9995,0.999
+2026-12-08T18:55:12.960197+00:00,770450,3215006,3215006:0,Will the Fed decrease interest rates by 25 bps after the December 2026 meeting?,Yes,0.0015,0.001,0.002,0.0015,0.002
+2026-12-08T18:55:12.960197+00:00,770450,3215006,3215006:1,Will the Fed decrease interest rates by 25 bps after the December 2026 meeting?,No,0.9985,0.998,0.999,0.9985,0.999
+2026-12-08T18:55:14.553934+00:00,770450,3215007,3215007:0,Will there be no change in Fed interest rates after the December 2026 meeting?,Yes,0.0105,0.01,0.011,0.0105,0.011
+2026-12-08T18:55:14.553934+00:00,770450,3215007,3215007:1,Will there be no change in Fed interest rates after the December 2026 meeting?,No,0.9895,0.989,0.99,0.9895,0.989
+2026-12-08T18:55:16.136472+00:00,770450,3215008,3215008:0,Will the Fed increase interest rates by 25 bps after the December 2026 meeting?,Yes,0.981,0.98,0.982,0.981,0.982
+2026-12-08T18:55:16.136472+00:00,770450,3215008,3215008:1,Will the Fed increase interest rates by 25 bps after the December 2026 meeting?,No,0.019,0.018,0.02,0.019,0.02
+2026-12-08T18:55:17.787391+00:00,770450,3215009,3215009:0,Will the Fed increase interest rates by 50+ bps after the December 2026 meeting?,Yes,0.0075,0.007,0.008,0.0075,0.007
+2026-12-08T18:55:17.787391+00:00,770450,3215009,3215009:1,Will the Fed increase interest rates by 50+ bps after the December 2026 meeting?,No,0.9925,0.992,0.993,0.9925,0.992
+2026-12-08T18:55:19.524694+00:00,770451,3215010,3215010:0,Will the Fed decrease interest rates by 50+ bps after the January 2027 meeting?,Yes,0.0105,0.01,0.011,0.0105,0.01
+2026-12-08T18:55:19.524694+00:00,770451,3215010,3215010:1,Will the Fed decrease interest rates by 50+ bps after the January 2027 meeting?,No,0.9895,0.989,0.99,0.9895,0.99
+2026-12-08T18:55:21.266126+00:00,770451,3215011,3215011:0,Will the Fed decrease interest rates by 25 bps after the January 2027 meeting?,Yes,0.0145,0.014,0.015,0.0145,0.016
+2026-12-08T18:55:21.266126+00:00,770451,3215011,3215011:1,Will the Fed decrease interest rates by 25 bps after the January 2027 meeting?,No,0.9855,0.985,0.986,0.9855,0.987
+2026-12-08T18:55:23.018589+00:00,770451,3215012,3215012:0,Will there be no change in Fed interest rates after the January 2027 meeting?,Yes,0.435,0.43,0.44,0.435,0.44
+2026-12-08T18:55:23.018589+00:00,770451,3215012,3215012:1,Will there be no change in Fed interest rates after the January 2027 meeting?,No,0.565,0.56,0.57,0.565,0.57
+2026-12-08T18:55:24.639562+00:00,770451,3215013,3215013:0,Will the Fed increase interest rates by 25 bps after the January 2027 meeting?,Yes,0.535,0.53,0.54,0.535,0.53
+2026-12-08T18:55:24.639562+00:00,770451,3215013,3215013:1,Will the Fed increase interest rates by 25 bps after the January 2027 meeting?,No,0.465,0.46,0.47,0.465,0.48
+2026-12-08T18:55:26.319612+00:00,770451,3215014,3215014:0,Will the Fed increase interest rates by 50+ bps after the January 2027 meeting?,Yes,0.013,0.012,0.014,0.013,0.013
+2026-12-08T18:55:26.319612+00:00,770451,3215014,3215014:1,Will the Fed increase interest rates by 50+ bps after the January 2027 meeting?,No,0.987,0.986,0.988,0.987,0.989
+2026-12-08T18:55:27.967468+00:00,991303,4393415,4393415:0,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the December interest rate announcement?,Yes,0.0005,,0.001,0.0005,0.001
+2026-12-08T18:55:27.967468+00:00,991303,4393415,4393415:1,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the December interest rate announcement?,No,0.9995,0.999,,0.9995,0.999
+2026-12-08T18:55:29.659074+00:00,991303,4393418,4393418:0,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the December interest rate announcement?,Yes,0.9645,0.962,0.97,0.966,0.964
+2026-12-08T18:55:29.659074+00:00,991303,4393418,4393418:1,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the December interest rate announcement?,No,0.0355,0.03,0.038,0.034,0.042
+2026-12-08T18:55:31.327463+00:00,991303,4393420,4393420:0,Will the Bank of Canada make no change to the target for the overnight rate at the December interest rate announcement?,Yes,0.0355,0.031,0.038,0.0345,0.041
+2026-12-08T18:55:31.327463+00:00,991303,4393420,4393420:1,Will the Bank of Canada make no change to the target for the overnight rate at the December interest rate announcement?,No,0.9645,0.962,0.969,0.9655,0.962
+2026-12-08T18:55:32.987492+00:00,991303,4393422,4393422:0,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the December interest rate announcement?,Yes,0.0005,,0.001,0.0005,0.001
+2026-12-08T18:55:32.987492+00:00,991303,4393422,4393422:1,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the December interest rate announcement?,No,0.9995,0.999,,0.9995,0.999
+2026-12-08T18:55:34.736377+00:00,991303,4393425,4393425:0,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the December interest rate announcement?,Yes,0.0005,,0.001,0.0005,0.001
+2026-12-08T18:55:34.736377+00:00,991303,4393425,4393425:1,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the December interest rate announcement?,No,0.9995,0.999,,0.9995,0.999
+2026-12-08T18:55:36.462930+00:00,1280517,6404206,6404206:0,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the January interest rate announcement?,Yes,0.02,0.008,0.031,0.0195,0.049
+2026-12-08T18:55:36.462930+00:00,1280517,6404206,6404206:1,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the January interest rate announcement?,No,0.98,0.969,0.992,0.9805,0.994
+2026-12-08T18:55:38.188520+00:00,1280517,6404207,6404207:0,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the January interest rate announcement?,Yes,0.0205,0.01,0.031,0.0205,0.013
+2026-12-08T18:55:38.188520+00:00,1280517,6404207,6404207:1,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the January interest rate announcement?,No,0.9795,0.969,0.99,0.9795,0.99
+2026-12-08T18:55:39.926847+00:00,1280517,6404208,6404208:0,Will the Bank of Canada make no change to the target for the overnight rate at the January interest rate announcement?,Yes,0.57,0.56,0.58,0.57,0.59
+2026-12-08T18:55:39.926847+00:00,1280517,6404208,6404208:1,Will the Bank of Canada make no change to the target for the overnight rate at the January interest rate announcement?,No,0.43,0.42,0.44,0.43,0.4
+2026-12-08T18:55:41.632663+00:00,1280517,6404209,6404209:0,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the January interest rate announcement?,Yes,0.365,0.36,0.37,0.365,0.38
+2026-12-08T18:55:41.632663+00:00,1280517,6404209,6404209:1,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the January interest rate announcement?,No,0.635,0.63,0.64,0.635,0.63
+2026-12-08T18:55:43.286025+00:00,1280517,6404210,6404210:0,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the January interest rate announcement?,Yes,0.0085,0.005,0.012,0.0085,0.024
+2026-12-08T18:55:43.286025+00:00,1280517,6404210,6404210:1,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the January interest rate announcement?,No,0.9915,0.988,0.995,0.9915,0.996
+2026-12-08T18:55:44.980602+00:00,1280528,6404257,6404257:0,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the March interest rate announcement?,Yes,0.03,0.008,0.05,0.029,0.023
+2026-12-08T18:55:44.980602+00:00,1280528,6404257,6404257:1,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the March interest rate announcement?,No,0.97,0.95,0.992,0.971,0.997
+2026-12-08T18:55:46.703477+00:00,1280528,6404258,6404258:0,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the March interest rate announcement?,Yes,0.017,0.009,0.025,0.017,0.037
+2026-12-08T18:55:46.703477+00:00,1280528,6404258,6404258:1,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the March interest rate announcement?,No,0.983,0.975,0.991,0.983,0.995
+2026-12-08T18:55:48.424205+00:00,1280528,6404259,6404259:0,Will the Bank of Canada make no change to the target for the overnight rate at the March interest rate announcement?,Yes,0.65,0.64,0.66,0.65,0.61
+2026-12-08T18:55:48.424205+00:00,1280528,6404259,6404259:1,Will the Bank of Canada make no change to the target for the overnight rate at the March interest rate announcement?,No,0.35,0.34,0.36,0.35,0.45
+2026-12-08T18:55:50.193253+00:00,1280528,6404260,6404260:0,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the March interest rate announcement?,Yes,0.295,0.27,0.32,0.295,0.31
+2026-12-08T18:55:50.193253+00:00,1280528,6404260,6404260:1,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the March interest rate announcement?,No,0.705,0.68,0.73,0.705,0.69
+2026-12-08T18:55:51.919767+00:00,1280528,6404261,6404261:0,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the March interest rate announcement?,Yes,0.0795,0.007,0.152,0.0795,0.014
+2026-12-08T18:55:51.919767+00:00,1280528,6404261,6404261:1,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the March interest rate announcement?,No,0.9205,0.846,0.993,0.9195,0.94
+2026-12-08T18:55:53.599724+00:00,1495537,7535828,7535828:0,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the April interest rate announcement?,Yes,0.057,0.026,0.088,0.057,0.024
+2026-12-08T18:55:53.599724+00:00,1495537,7535828,7535828:1,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the April interest rate announcement?,No,0.943,0.912,0.974,0.943,0.88
+2026-12-08T18:55:55.285333+00:00,1495537,7535829,7535829:0,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the April interest rate announcement?,Yes,0.07,0.05,0.09,0.07,0.09
+2026-12-08T18:55:55.285333+00:00,1495537,7535829,7535829:1,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the April interest rate announcement?,No,0.93,0.91,0.95,0.93,0.96
+2026-12-08T18:55:57.014469+00:00,1495537,7535830,7535830:0,Will the Bank of Canada make no change to the target for the overnight rate at the April interest rate announcement?,Yes,0.655,0.65,0.66,0.655,0.6
+2026-12-08T18:55:57.014469+00:00,1495537,7535830,7535830:1,Will the Bank of Canada make no change to the target for the overnight rate at the April interest rate announcement?,No,0.345,0.34,0.35,0.345,0.34
+2026-12-08T18:55:58.752237+00:00,1495537,7535831,7535831:0,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the April interest rate announcement?,Yes,0.215,0.2,0.23,0.215,0.23
+2026-12-08T18:55:58.752237+00:00,1495537,7535831,7535831:1,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the April interest rate announcement?,No,0.785,0.77,0.8,0.785,0.79
+2026-12-08T18:56:00.483028+00:00,1495537,7535832,7535832:0,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the April interest rate announcement?,Yes,0.0505,0.015,0.086,0.0505,0.013
+2026-12-08T18:56:00.483028+00:00,1495537,7535832,7535832:1,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the April interest rate announcement?,No,0.9495,0.914,0.985,0.9495,0.96
+2026-12-08T18:56:30.119573+00:00,770450,3215005,3215005:0,Will the Fed decrease interest rates by 50+ bps after the December 2026 meeting?,Yes,0.0005,,0.001,0.0005,0.001
+2026-12-08T18:56:30.119573+00:00,770450,3215005,3215005:1,Will the Fed decrease interest rates by 50+ bps after the December 2026 meeting?,No,0.9995,0.999,,0.9995,0.999
+2026-12-08T18:56:31.885072+00:00,770450,3215006,3215006:0,Will the Fed decrease interest rates by 25 bps after the December 2026 meeting?,Yes,0.0015,0.001,0.002,0.0015,0.002
+2026-12-08T18:56:31.885072+00:00,770450,3215006,3215006:1,Will the Fed decrease interest rates by 25 bps after the December 2026 meeting?,No,0.9985,0.998,0.999,0.9985,0.999
+2026-12-08T18:56:33.446088+00:00,770450,3215007,3215007:0,Will there be no change in Fed interest rates after the December 2026 meeting?,Yes,0.0105,0.01,0.011,0.0105,0.011
+2026-12-08T18:56:33.446088+00:00,770450,3215007,3215007:1,Will there be no change in Fed interest rates after the December 2026 meeting?,No,0.9895,0.989,0.99,0.9895,0.989
+2026-12-08T18:56:35.048057+00:00,770450,3215008,3215008:0,Will the Fed increase interest rates by 25 bps after the December 2026 meeting?,Yes,0.981,0.98,0.982,0.981,0.982
+2026-12-08T18:56:35.048057+00:00,770450,3215008,3215008:1,Will the Fed increase interest rates by 25 bps after the December 2026 meeting?,No,0.019,0.018,0.02,0.019,0.02
+2026-12-08T18:56:36.640804+00:00,770450,3215009,3215009:0,Will the Fed increase interest rates by 50+ bps after the December 2026 meeting?,Yes,0.0075,0.007,0.008,0.0075,0.007
+2026-12-08T18:56:36.640804+00:00,770450,3215009,3215009:1,Will the Fed increase interest rates by 50+ bps after the December 2026 meeting?,No,0.9925,0.992,0.993,0.9925,0.992
+2026-12-08T18:56:38.277048+00:00,770451,3215010,3215010:0,Will the Fed decrease interest rates by 50+ bps after the January 2027 meeting?,Yes,0.0105,0.01,0.011,0.0105,0.01
+2026-12-08T18:56:38.277048+00:00,770451,3215010,3215010:1,Will the Fed decrease interest rates by 50+ bps after the January 2027 meeting?,No,0.9895,0.989,0.99,0.9895,0.99
+2026-12-08T18:56:39.876574+00:00,770451,3215011,3215011:0,Will the Fed decrease interest rates by 25 bps after the January 2027 meeting?,Yes,0.0145,0.014,0.015,0.0145,0.016
+2026-12-08T18:56:39.876574+00:00,770451,3215011,3215011:1,Will the Fed decrease interest rates by 25 bps after the January 2027 meeting?,No,0.9855,0.985,0.986,0.9855,0.987
+2026-12-08T18:56:41.513439+00:00,770451,3215012,3215012:0,Will there be no change in Fed interest rates after the January 2027 meeting?,Yes,0.435,0.43,0.44,0.435,0.44
+2026-12-08T18:56:41.513439+00:00,770451,3215012,3215012:1,Will there be no change in Fed interest rates after the January 2027 meeting?,No,0.565,0.56,0.57,0.565,0.57
+2026-12-08T18:56:43.133440+00:00,770451,3215013,3215013:0,Will the Fed increase interest rates by 25 bps after the January 2027 meeting?,Yes,0.535,0.53,0.54,0.535,0.53
+2026-12-08T18:56:43.133440+00:00,770451,3215013,3215013:1,Will the Fed increase interest rates by 25 bps after the January 2027 meeting?,No,0.465,0.46,0.47,0.465,0.48
+2026-12-08T18:56:44.716605+00:00,770451,3215014,3215014:0,Will the Fed increase interest rates by 50+ bps after the January 2027 meeting?,Yes,0.013,0.012,0.014,0.013,0.013
+2026-12-08T18:56:44.716605+00:00,770451,3215014,3215014:1,Will the Fed increase interest rates by 50+ bps after the January 2027 meeting?,No,0.987,0.986,0.988,0.987,0.989
+2026-12-08T18:56:46.454253+00:00,991303,4393415,4393415:0,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the December interest rate announcement?,Yes,0.0005,,0.001,0.0005,0.001
+2026-12-08T18:56:46.454253+00:00,991303,4393415,4393415:1,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the December interest rate announcement?,No,0.9995,0.999,,0.9995,0.999
+2026-12-08T18:56:48.097330+00:00,991303,4393418,4393418:0,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the December interest rate announcement?,Yes,0.965,0.962,0.97,0.966,0.964
+2026-12-08T18:56:48.097330+00:00,991303,4393418,4393418:1,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the December interest rate announcement?,No,0.035,0.03,0.038,0.034,0.042
+2026-12-08T18:56:49.736263+00:00,991303,4393420,4393420:0,Will the Bank of Canada make no change to the target for the overnight rate at the December interest rate announcement?,Yes,0.0345,0.031,0.038,0.0345,0.041
+2026-12-08T18:56:49.736263+00:00,991303,4393420,4393420:1,Will the Bank of Canada make no change to the target for the overnight rate at the December interest rate announcement?,No,0.9655,0.962,0.969,0.9655,0.962
+2026-12-08T18:56:51.510583+00:00,991303,4393422,4393422:0,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the December interest rate announcement?,Yes,0.0005,,0.001,0.0005,0.001
+2026-12-08T18:56:51.510583+00:00,991303,4393422,4393422:1,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the December interest rate announcement?,No,0.9995,0.999,,0.9995,0.999
+2026-12-08T18:56:53.099426+00:00,991303,4393425,4393425:0,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the December interest rate announcement?,Yes,0.0005,,0.001,0.0005,0.001
+2026-12-08T18:56:53.099426+00:00,991303,4393425,4393425:1,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the December interest rate announcement?,No,0.9995,0.999,,0.9995,0.999
+2026-12-08T18:56:54.739523+00:00,1280517,6404206,6404206:0,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the January interest rate announcement?,Yes,0.02,0.009,0.031,0.02,0.049
+2026-12-08T18:56:54.739523+00:00,1280517,6404206,6404206:1,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the January interest rate announcement?,No,0.98,0.969,0.991,0.98,0.994
+2026-12-08T18:56:56.413537+00:00,1280517,6404207,6404207:0,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the January interest rate announcement?,Yes,0.0205,0.01,0.031,0.0205,0.013
+2026-12-08T18:56:56.413537+00:00,1280517,6404207,6404207:1,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the January interest rate announcement?,No,0.9795,0.969,0.99,0.9795,0.99
+2026-12-08T18:56:58.030654+00:00,1280517,6404208,6404208:0,Will the Bank of Canada make no change to the target for the overnight rate at the January interest rate announcement?,Yes,0.57,0.56,0.58,0.57,0.59
+2026-12-08T18:56:58.030654+00:00,1280517,6404208,6404208:1,Will the Bank of Canada make no change to the target for the overnight rate at the January interest rate announcement?,No,0.43,0.42,0.44,0.43,0.4
+2026-12-08T18:56:59.752263+00:00,1280517,6404209,6404209:0,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the January interest rate announcement?,Yes,0.365,0.36,0.37,0.365,0.38
+2026-12-08T18:56:59.752263+00:00,1280517,6404209,6404209:1,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the January interest rate announcement?,No,0.635,0.63,0.64,0.635,0.63
+2026-12-08T18:57:01.878396+00:00,1280517,6404210,6404210:0,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the January interest rate announcement?,Yes,0.0085,0.005,0.012,0.0085,0.024
+2026-12-08T18:57:01.878396+00:00,1280517,6404210,6404210:1,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the January interest rate announcement?,No,0.9915,0.988,0.995,0.9915,0.996
+2026-12-08T18:57:03.911915+00:00,1280528,6404257,6404257:0,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the March interest rate announcement?,Yes,0.03,0.008,0.05,0.029,0.023
+2026-12-08T18:57:03.911915+00:00,1280528,6404257,6404257:1,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the March interest rate announcement?,No,0.97,0.95,0.992,0.971,0.997
+2026-12-08T18:57:05.970721+00:00,1280528,6404258,6404258:0,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the March interest rate announcement?,Yes,0.017,0.009,0.023,0.016,0.037
+2026-12-08T18:57:05.970721+00:00,1280528,6404258,6404258:1,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the March interest rate announcement?,No,0.983,0.977,0.991,0.984,0.995
+2026-12-08T18:57:08.040104+00:00,1280528,6404259,6404259:0,Will the Bank of Canada make no change to the target for the overnight rate at the March interest rate announcement?,Yes,0.65,0.64,0.65,0.645,0.61
+2026-12-08T18:57:08.040104+00:00,1280528,6404259,6404259:1,Will the Bank of Canada make no change to the target for the overnight rate at the March interest rate announcement?,No,0.35,0.35,0.36,0.355,0.45
+2026-12-08T18:57:09.673575+00:00,1280528,6404260,6404260:0,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the March interest rate announcement?,Yes,0.295,0.27,0.32,0.295,0.31
+2026-12-08T18:57:09.673575+00:00,1280528,6404260,6404260:1,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the March interest rate announcement?,No,0.705,0.68,0.73,0.705,0.69
+2026-12-08T18:57:11.318289+00:00,1280528,6404261,6404261:0,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the March interest rate announcement?,Yes,0.0795,0.007,0.153,0.08,0.014
+2026-12-08T18:57:11.318289+00:00,1280528,6404261,6404261:1,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the March interest rate announcement?,No,0.9205,0.848,0.993,0.9205,0.94
+2026-12-08T18:57:12.973718+00:00,1495537,7535828,7535828:0,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the April interest rate announcement?,Yes,0.057,0.026,0.088,0.057,0.024
+2026-12-08T18:57:12.973718+00:00,1495537,7535828,7535828:1,Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the April interest rate announcement?,No,0.943,0.912,0.974,0.943,0.88
+2026-12-08T18:57:14.599748+00:00,1495537,7535829,7535829:0,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the April interest rate announcement?,Yes,0.07,0.05,0.09,0.07,0.09
+2026-12-08T18:57:14.599748+00:00,1495537,7535829,7535829:1,Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the April interest rate announcement?,No,0.93,0.91,0.95,0.93,0.96
+2026-12-08T18:57:16.311184+00:00,1495537,7535830,7535830:0,Will the Bank of Canada make no change to the target for the overnight rate at the April interest rate announcement?,Yes,0.655,0.65,0.66,0.655,0.6
+2026-12-08T18:57:16.311184+00:00,1495537,7535830,7535830:1,Will the Bank of Canada make no change to the target for the overnight rate at the April interest rate announcement?,No,0.345,0.34,0.35,0.345,0.34
+2026-12-08T18:57:17.976150+00:00,1495537,7535831,7535831:0,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the April interest rate announcement?,Yes,0.215,0.2,0.23,0.215,0.23
+2026-12-08T18:57:17.976150+00:00,1495537,7535831,7535831:1,Will the Bank of Canada increase the target for the overnight rate by 25 bps at the April interest rate announcement?,No,0.785,0.77,0.8,0.785,0.79
+2026-12-08T18:57:19.585681+00:00,1495537,7535832,7535832:0,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the April interest rate announcement?,Yes,0.0505,0.015,0.086,0.0505,0.013
+2026-12-08T18:57:19.585681+00:00,1495537,7535832,7535832:1,Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the April interest rate announcement?,No,0.9495,0.914,0.985,0.9495,0.96
