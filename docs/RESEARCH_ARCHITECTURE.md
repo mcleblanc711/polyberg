@@ -141,10 +141,26 @@ These are out of scope until the work above proves useful:
 - a graph database, NetworkX, numpy/scipy or an LP solver (the relationships table already is
   an edge list, and scenario sets are small);
 - LLM extraction of specs (the repository has no model integration);
-- probabilistic inference or correlation estimation;
 - forecasting of maritime traffic;
 - a daily-path constraint solver;
 - catalyst-triggered watchlists;
-- election or central-bank adapters (until such markets are followed);
 - BigQuery;
 - reading account holdings into research.
+
+### Changed by the rates assessment (2026-12-08)
+
+`docs/briefs/RATES-00-assessment.md` moves two items out of the list above:
+
+- **Probabilistic inference and correlation estimation are allowed, with guardrails.** They
+  are limited to the conditional rate-decision model:
+  - standard library only;
+  - transition counts with a stated smoothing, and n shown on every number;
+  - pre-registered metrics.
+
+  Their output reaches the scenario engine only when the user adopts it as hedge-study
+  scenario probabilities, labelled as statistical. It never becomes a constraint, and it is
+  never applied to an incomplete scenario space. Relationship classes are unchanged: a
+  statistical dependency stays `correlated` context.
+- **Central-bank and election adapters are planned**, now that such markets are followed. The
+  first is the Bank of Canada Valet adapter, which is GET-only and attributed. The others follow
+  the phased backlog in the assessment.
