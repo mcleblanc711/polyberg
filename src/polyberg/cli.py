@@ -86,6 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
         "affected",
         "observations-import",
         "observations",
+        "rate-board",
         "rpc",
     ]:
         p = sub.add_parser(op)
@@ -187,6 +188,11 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("market")
         if op == "affected":
             p.add_argument("--depth", type=int, help="1 to 3 hops (default 2)")
+        if op == "rate-board":
+            p.add_argument("--project", help="Project to read (default: followed markets)")
+            p.add_argument(
+                "--since", help="Compare with the latest snapshot at or before this ISO time"
+            )
         if op in {"hedge", "hedge-save"}:
             p.add_argument("market", help="Primary market (hypothetical position)")
             p.add_argument("--side", choices=["YES", "NO"], required=True)

@@ -5,7 +5,7 @@ export const RESEARCH_OPERATIONS = [
   'price_history', 'book', 'packet', 'render', 'venue_search', 'venue_preview', 'venue_link',
   'venue_unlink', 'venues', 'relationship_verify', 'relationship_unverify', 'scenarios', 'hedge',
   'spec_propose', 'spec_set', 'spec_verify', 'spec_reject', 'specs', 'observables',
-  'hedge_save', 'hedge_studies', 'affected', 'observations_import', 'observations'
+  'hedge_save', 'hedge_studies', 'affected', 'observations_import', 'observations', 'rate_board'
 ] as const
 export const SPANS = ['1d', '1w', '1m', 'max'] as const
 // polyberg.research.affected.MAX_DEPTH
@@ -72,7 +72,7 @@ export interface ResearchRequest {
   all_markets?: boolean; include_closed?: boolean; status?: string; tags?: string[]
   category?: string; text?: string; sources?: ResearchSource[]; entry_id?: number
   version_id?: number; kind?: string; source_url?: string; other_market?: string; packet_id?: string
-  span?: ResearchSpan; refetch?: boolean
+  span?: ResearchSpan; refetch?: boolean; since?: string
   venue?: VenueName; external_id?: string; external_outcome?: string; outcome_id?: string
   relation?: VenueRelation; orientation?: VenueOrientation; link_id?: number
   relationship_id?: number; market_ids?: string[]; legs?: ResearchLeg[]; primary?: HedgePrimary
@@ -296,11 +296,12 @@ export function validateResearchRequest(value: unknown): ResearchRequest {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid research request')
   const v = value as Record<string, unknown>
   const strings = ['reference', 'market', 'event', 'project', 'status', 'category', 'text', 'kind', 'source_url', 'other_market', 'packet_id', 'external_id', 'external_outcome', 'outcome_id']
-  const keys = new Set(['operation', ...strings, ...OBSERVATION_FIELDS, 'all_markets', 'include_closed', 'refetch', 'context', 'depth', 'span', 'tags', 'sources', 'entry_id', 'version_id', 'venue', 'relation', 'orientation', 'link_id', ...HEDGE_FIELDS])
+  const keys = new Set(['operation', ...strings, ...OBSERVATION_FIELDS, 'all_markets', 'include_closed', 'refetch', 'context', 'depth', 'span', 'since', 'tags', 'sources', 'entry_id', 'version_id', 'venue', 'relation', 'orientation', 'link_id', ...HEDGE_FIELDS])
   if (Object.keys(v).some(k => !keys.has(k)) || !RESEARCH_OPERATIONS.includes(v.operation as never)) throw new Error('Invalid research operation or field')
   for (const key of strings) if (v[key] !== undefined && (typeof v[key] !== 'string' || (v[key] as string).length > 200000)) throw new Error('Invalid research string')
   for (const key of ['all_markets', 'include_closed', 'refetch', 'context']) if (v[key] !== undefined && typeof v[key] !== 'boolean') throw new Error('Invalid research flag')
   if (v.span !== undefined && !SPANS.includes(v.span as never)) throw new Error('Invalid price history span')
+  if (v.since !== undefined && (typeof v.since !== 'string' || !isIsoTime(v.since))) throw new Error('Invalid since time')
   if (v.venue !== undefined && !VENUES.includes(v.venue as never)) throw new Error('Invalid venue')
   if (v.relation !== undefined && !VENUE_RELATIONS.includes(v.relation as never)) throw new Error('Invalid venue relation')
   if (v.orientation !== undefined && !ORIENTATIONS.includes(v.orientation as never)) throw new Error('Invalid venue orientation')
@@ -413,3 +414,44 @@ export interface HedgeStudySummary {
   candidates: {market: string; side: Side; kind: string; min_pnl: number; max_pnl: number; uncovered: string[]; uncovered_labels: string[]}[]
 }
 export interface HedgeStudySaved { study_id: number; result_sha256: string; result: HedgeAnalysis }
+
+// Rate-meetings board (polyberg.research.rates): a read-only view, never a constraint.
+export interface RateBucketCell {
+  key: string; label: string; market_id: string; question: string; ended: boolean
+  price: number | null; price_source: 'midpoint' | 'displayed' | null; retrieved_at: string | null
+  baseline: number | null; baseline_retrieved_at: string | null; delta: number | null
+}
+export interface RateMeeting {
+  event_id: string; title: string; trading_end: string | null; ended: boolean
+  buckets: (RateBucketCell | null)[]; sum: number
+  expected_change_bps: number | null; baseline_expected_change_bps: number | null
+  cumulative_expected_bps: number | null; baseline_cumulative_expected_bps: number | null
+  warnings: string[]
+}
+export interface RateOtherMarket {
+  market_id: string; question: string; ended: boolean; price: number | null; price_source: string | null
+  retrieved_at: string | null; baseline: number | null; baseline_retrieved_at: string | null; delta: number | null
+}
+export interface RateBank {
+  bank: string; name: string; meetings: RateMeeting[]
+  last_decision: {event_id: string; title: string; trading_end: string | null; settled_bucket: string | null; settled_market_id: string | null; warnings: string[]} | null
+  earlier_decisions: number
+  other_markets: {event_id: string; title: string; trading_end: string | null; ended: boolean; warnings: string[]; markets: RateOtherMarket[]}[]
+}
+export interface RateBoardResult {
+  project: string | null; since: string | null; computed_at: string
+  assumption: string; cumulative_note: string; banks: RateBank[]
+}
+export const RATE_BUCKET_LABELS = ['−50+', '−25', 'Hold', '+25', '+50+'] as const
+
+// polyberg.research.rates.parse_since: an ISO 8601 date or date-time ('T' separator; 'Z',
+// ±HH:MM or no zone) of at most 40 characters, with real calendar values.
+const ISO_TIME = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,6})?)?(Z|[+-](\d{2}):(\d{2}))?)?$/
+export function isIsoTime(value: string): boolean {
+  const m = value.length <= 40 ? ISO_TIME.exec(value) : null
+  if (!m) return false
+  const [y, mo, d, h, mi, s] = [1, 2, 3, 4, 5, 6].map(i => Number(m[i] ?? 0))
+  const [oh, om] = [8, 9].map(i => Number(m[i] ?? 0))
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate()
+  return y >= 1 && mo >= 1 && mo <= 12 && d >= 1 && d <= days && h <= 23 && mi <= 59 && s <= 59 && oh <= 23 && om <= 59
+}

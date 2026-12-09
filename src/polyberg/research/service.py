@@ -27,6 +27,7 @@ from polyberg.research.models import (
 from polyberg.research.observations import portwatch, readout
 from polyberg.research.observations import store as observation_store
 from polyberg.research.packets import export_packet, freeze, load_frozen, market_warnings, render
+from polyberg.research.rates import rate_board
 from polyberg.research.venues import links as venue_links
 from polyberg.research.workspace import Workspace
 from polyberg.scenarios import Leg, ScenarioError, payoff_matrix, summarize
@@ -92,6 +93,7 @@ class Request(StrictModel):
         "affected",
         "observations_import",
         "observations",
+        "rate_board",
     ]
     reference: str | None = Field(default=None, max_length=2000)
     market: str | None = None
@@ -136,6 +138,8 @@ class Request(StrictModel):
     # Packet v2 and affected contracts (M05).
     context: bool = False
     depth: int | None = Field(default=None, ge=1, le=MAX_DEPTH)
+    # Rate-meetings board (RATES-01): compare prices with the latest snapshot at or before this.
+    since: str | None = Field(default=None, max_length=40)
     # Observations (M06): a PortWatch file the user downloaded, read as text.
     content: str | None = Field(default=None, max_length=portwatch.MAX_BYTES)
     file_name: str | None = Field(default=None, min_length=1, max_length=200)
@@ -273,6 +277,8 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
         )
     if op == "hedge_studies":
         return {"studies": studies.studies(workspace, required(mid))}
+    if op == "rate_board":
+        return rate_board(workspace, r.project, r.since)
     if op == "affected":
         return affected(workspace, required(mid), r.depth)
     if op == "observations_import":
