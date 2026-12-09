@@ -28,7 +28,8 @@ export function contractCount(event: ResearchDiscovery['events'][number]): strin
 type Run = <T>(request: ResearchRequest) => Promise<T>
 
 // Public search results that follow the Show closed toggle: while results are shown, a toggle
-// re-runs the last submitted query in the new mode. Only the newest answer is kept, so a reply
+// clears them and re-runs the last submitted query in the new mode, so results of the old mode
+// never stay on screen, even when the re-run fails. Only the newest answer is kept, so a reply
 // to a superseded request (an earlier mode or query) never replaces it.
 export function useLiveSearch(run: Run, showClosed: boolean): {
   discovery: ResearchDiscovery | null; submit: (reference: string) => Promise<void>; close: () => void
@@ -45,7 +46,9 @@ export function useLiveSearch(run: Run, showClosed: boolean): {
     if (current === generation.current) setDiscovery(result)
   }, [])
   useEffect(() => {
-    if (submitted !== null) void search(submitted, showClosed).catch(() => undefined)
+    if (submitted === null) return
+    setDiscovery(null)
+    void search(submitted, showClosed).catch(() => undefined)
     // Only a toggle re-runs the query; a new submission runs it itself.
   }, [showClosed])
   const close = useCallback(() => { generation.current++; setDiscovery(null); setSubmitted(null) }, [])

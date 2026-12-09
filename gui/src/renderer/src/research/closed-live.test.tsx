@@ -85,6 +85,30 @@ describe('search follows the Show closed toggle', () => {
     calls[0].resolve(result('stale')); await settle()
     expect(draw().discovery).toMatchObject({tag: 'current'})
   })
+  it('clears the shown results when a toggle starts, so a failed re-run leaves none in the old mode', async () => {
+    const run = (r: unknown): Promise<unknown> => window.research.request(r as never)
+    let show = true
+    const draw = () => render(() => useLiveSearch(run as never, show))
+    void draw().submit('mixed')
+    calls[0].resolve(result('with closed')); await settle()
+    expect(draw().discovery).toMatchObject({tag: 'with closed'})
+    show = false; draw()  // the toggle's effect runs after this render
+    expect(draw().discovery).toBeNull()
+    await settle()
+    expect(draw().discovery).toBeNull()
+    calls[1].resolve(result('without closed')); await settle()
+    expect(draw().discovery).toMatchObject({tag: 'without closed'})
+  })
+  it('keeps no results after a failed re-run', async () => {
+    let fail = false
+    const run = (r: unknown): Promise<unknown> => fail ? Promise.reject(new Error('Public search failed')) : window.research.request(r as never)
+    let show = true
+    const draw = () => render(() => useLiveSearch(run as never, show))
+    void draw().submit('mixed')
+    calls[0].resolve(result('with closed')); await settle()
+    fail = true; show = false; draw(); await settle()
+    expect(draw().discovery).toBeNull()
+  })
   it('does not search on a toggle when no results are shown', async () => {
     const run = (r: unknown): Promise<unknown> => window.research.request(r as never)
     let show = false

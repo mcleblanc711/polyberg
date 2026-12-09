@@ -40,8 +40,9 @@ remembered. Hiding changes what is listed, never what is stored or computed.
    - A "Show closed" checkbox in the research toolbar, saved in localStorage as
      `polyberg:research.showClosed` (default off). It drives `include_closed` on `list` and
      `search`, and shows the hidden count while it is off.
-   - While search results are shown, toggling re-runs the last query in the new mode, and only
-     the newest answer is kept. A request that finishes after the toggle changed reloads the
+   - While search results are shown, toggling clears them and re-runs the last query in the
+     new mode, and only the newest answer is kept. A failed re-run leaves no results of the old
+     mode on screen. A request that finishes after the toggle changed reloads the
      sidebar with the current filters.
    - The sidebar heading says how many closed contracts are hidden. Search results say how many
      were hidden, and an event whose open count differs from its full count shows both.
