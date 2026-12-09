@@ -149,3 +149,62 @@ def test_cli_list_hides_ended_markets_unless_asked(mixed, capsys):
     assert listed(json.loads(capsys.readouterr().out)) == OPEN
     assert main([*db, "research", "list", "--include-closed"]) == 0
     assert listed(json.loads(capsys.readouterr().out)) == ALL
+
+
+# Round 1 findings.
+
+
+def test_the_date_rule_applies_only_to_markets_stored_as_open():
+    # An unknown lifecycle is not "stored as open": a missing flag never hides a market.
+    assert not is_ended(ident("unknown", "2020-01-01T00:00:00Z"), NOW)
+    assert is_ended(ident("active", "2020-01-01T00:00:00Z"), NOW)
+
+
+def test_a_far_future_end_never_overflows():
+    assert not is_ended(ident(trading_end="9999-12-31T00:00:00Z"), NOW)
+    assert not is_ended(ident(trading_end="9999-12-31T23:59:59+00:00"), NOW)
+
+
+def edge_event():
+    return {
+        "id": "700010", "slug": "synthetic-edge", "title": "Synthetic edge cases",
+        "markets": [
+            raw_market("900021", endDate="2090-01-01T00:00:00Z"),
+            raw_market("900022", active=None, endDate="2020-01-01T00:00:00Z"),
+            raw_market("900023", endDate="9999-12-31T00:00:00Z"),
+            raw_market("900024", closed=True, endDate="2090-01-01T00:00:00Z"),
+        ],
+    }  # fmt: skip
+
+
+@pytest.fixture
+def edge(tmp_path):
+    with Store(tmp_path / "edge.sqlite3") as store:
+        gamma = FakeHttp(event=edge_event())
+        clob, data = FakeHttp(clob=True), FakeHttp(data=True)
+        gamma.store = clob.store = data.store = store
+        yield Workspace(store, PublicClient(gamma, clob, data))
+
+
+def test_unknown_lifecycles_and_far_future_ends_stay_listed_everywhere(edge):
+    edge.follow("event:synthetic-edge")
+    assert edge.show("900022").identification.lifecycle == "unknown"
+    shown = {"900021", "900022", "900023"}
+    listed_now = dispatch(edge, Request(operation="list"))
+    assert listed(listed_now) == shown and listed_now["hidden_closed"] == 1
+    found = dispatch(edge, Request(operation="search", reference="edge"))
+    assert {m["identification"]["market_id"] for m in found["markets"]} == shown
+    for other in ("900022", "900023", "900024"):
+        edge.relate("900021", other, "related", "Same synthetic topic")
+    result = dispatch(edge, Request(operation="affected", market="900021"))
+    assert {a["market_id"]: a["ended"] for a in result["affected"]} == {
+        "900022": False, "900023": False, "900024": True,
+    }  # fmt: skip
+
+
+def test_search_reports_the_open_count_whatever_the_toggle(mixed):
+    hidden = dispatch(mixed, Request(operation="search", reference="mixed"))
+    shown = dispatch(mixed, Request(operation="search", reference="mixed", include_closed=True))
+    for result in (hidden, shown):
+        assert result["events"][0]["open_market_ids"] == sorted(OPEN)
+        assert len(result["events"][0]["expected_market_ids"]) == len(ALL)

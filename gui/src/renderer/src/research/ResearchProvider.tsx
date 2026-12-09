@@ -25,6 +25,9 @@ export function ResearchProvider({ children }: {children: ReactNode}): JSX.Eleme
       if (generation === current.current) { setData(result); setError('') }
     } catch (e) { if (generation === current.current) setError(String(e)) }
   }, [query, showClosed])
+  // A request finishing later reloads with the filters current then, never those it started with.
+  const latestReload = useRef(reload)
+  latestReload.current = reload
   useEffect(() => {
     void reload()
     let timer: ReturnType<typeof setTimeout>
@@ -33,7 +36,7 @@ export function ResearchProvider({ children }: {children: ReactNode}): JSX.Eleme
   }, [reload])
   const request = async <T,>(input: ResearchRequest): Promise<T> => {
     setLoading(true); setError('')
-    try { const result = await window.research.request<T>(input); await reload(); return result }
+    try { const result = await window.research.request<T>(input); await latestReload.current(); return result }
     catch (e) { setError(String(e)); throw e }
     finally { setLoading(false) }
   }

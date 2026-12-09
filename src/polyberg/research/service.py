@@ -442,17 +442,26 @@ def spec_operation(workspace: Workspace, r: Request) -> dict:
 def _search(workspace: Workspace, reference: str, include_closed: bool) -> dict:
     """Public search. Gamma filters closed *events*; the ended child contracts of an open event
     are dropped here unless asked for. An event's ``expected_market_ids`` stays its full child
-    set, since following an event follows every child (a neg-risk event needs all of them)."""
+    set, since following an event follows every child (a neg-risk event needs all of them), and
+    ``open_market_ids`` lists its children that have not ended, whatever ``include_closed``."""
     result = workspace.public.search(reference, include_closed)
+    now = datetime.now(UTC)
+    # Counted on the full event before filtering, so the open count is the same in both modes.
+    open_ids = {
+        e.event_id: sorted(c.market_id for c in e.contracts if not is_ended(c, now))
+        for e in result.events
+    }
     hidden = 0
     if not include_closed:
-        now = datetime.now(UTC)
         shown = [m for m in result.markets if not is_ended(m.identification, now)]
         hidden = len(result.markets) - len(shown)
         result.markets = shown
         for event in result.events:
             event.contracts = [c for c in event.contracts if not is_ended(c, now)]
-    return {**result.model_dump(), "hidden_closed": hidden}
+    out = result.model_dump()
+    for event in out["events"]:
+        event["open_market_ids"] = open_ids[event["event_id"]]
+    return {**out, "hidden_closed": hidden}
 
 
 def _with_details(workspace: Workspace, market) -> dict:

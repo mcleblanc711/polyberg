@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ANNOTATIONS, CATEGORIES, DETERMINISTIC_KINDS, RELATIONSHIPS, STATUSES, type ResearchRelationship, type ResearchDiscovery, type ResearchMarket, type ResearchPacketResult, type ResearchRules, type ResearchRulesChange, type ResearchRulesResult } from '../../../shared/research'
+import { ANNOTATIONS, CATEGORIES, DETERMINISTIC_KINDS, RELATIONSHIPS, STATUSES, type ResearchRelationship, type ResearchMarket, type ResearchPacketResult, type ResearchRules, type ResearchRulesChange, type ResearchRulesResult } from '../../../shared/research'
 import { SourceLink, attempt, px, signedPx, when } from './common'
 import { AffectedPanel } from './AffectedPanel'
 import { HedgePanel } from './HedgePanel'
 import { ActivityCard, BookPanel, EventContextCard, PriceHistoryPanel } from './MarketViewer'
 import { useResearch } from './ResearchProvider'
-import { hiddenNote, searchRequest } from './closed'
+import { contractCount, hiddenNote, useLiveSearch } from './closed'
 import { ObservedPanel } from './ObservedPanel'
 import { SharedObservables, SpecPanel, useSpec } from './SpecsPanel'
 import { VenueSummaryCard, VenuesPanel } from './VenuesPanel'
@@ -186,21 +186,21 @@ export function ResearchScreen(): JSX.Element {
   const {data, query, setQuery, showClosed, setShowClosed, request, loading, error} = useResearch()
   const [reference, setReference] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
-  const [discovery, setDiscovery] = useState<ResearchDiscovery | null>(null)
+  const {discovery, submit, close: closeSearch} = useLiveSearch(request, showClosed)
   const [projectName, setProjectName] = useState('')
   const market = data.markets.find(m => m.identification.market_id === selected) || data.markets[0]
   return <main className="research-app">
-    <div className="research-toolbar"><form className="research-search" onSubmit={e => {e.preventDefault(); attempt(async () => setDiscovery(await request<ResearchDiscovery>(searchRequest(reference, showClosed))))}}>
+    <div className="research-toolbar"><form className="research-search" onSubmit={e => {e.preventDefault(); attempt(() => submit(reference))}}>
       <input aria-label="Search or public reference" required value={reference} onChange={e => setReference(e.target.value)} placeholder="Search public markets or paste a Polymarket URL…" />
-      <button disabled={loading}>Search</button><button type="button" disabled={loading || !reference} className="primary" onClick={() => attempt(async () => {const result = await request<{market_ids: string[]}>({operation: 'follow', reference, project: query.project || 'default'}); setSelected(result.market_ids[0]); setDiscovery(null)})}>Follow URL / ID</button>
+      <button disabled={loading}>Search</button><button type="button" disabled={loading || !reference} className="primary" onClick={() => attempt(async () => {const result = await request<{market_ids: string[]}>({operation: 'follow', reference, project: query.project || 'default'}); setSelected(result.market_ids[0]); closeSearch()})}>Follow URL / ID</button>
     </form><div className="research-row"><select aria-label="Project filter" value={query.project || ''} onChange={e => setQuery(e.target.value ? {project: e.target.value} : {})}><option value="">Followed markets</option>{data.projects.map(p => <option value={p.name} key={p.name}>{p.name}</option>)}</select><button aria-pressed={!!query.all_markets} onClick={() => setQuery(query.all_markets ? {} : {all_markets: true})}>All saved</button>
       <label className="research-toggle"><input type="checkbox" checked={showClosed} onChange={e => setShowClosed(e.target.checked)} />Show closed{!showClosed && data.hidden_closed ? ` (${data.hidden_closed})` : ''}</label>
       <button disabled={loading} onClick={() => attempt(() => request(query.project ? {operation: 'refresh', project: query.project} : {operation: 'refresh'}))}>{query.project ? 'Refresh project' : 'Refresh followed'}</button></div></div>
     {error && <div className="research-error" role="alert">{error}</div>}{loading && <div className="research-progress" role="status">Working… public requests may take a moment.</div>}
-    {discovery && <section className="research-results"><div className="research-row"><h2>Public search results</h2><button onClick={() => setDiscovery(null)}>Close</button></div>
-      {discovery.events.map(e => <article key={e.event_id}><strong>{e.title}</strong><span>{e.contracts && e.contracts.length !== e.expected_market_ids.length ? `${e.contracts.length} open of ${e.expected_market_ids.length} contracts` : `${e.expected_market_ids.length} contracts`}</span><button disabled={loading} onClick={() => attempt(async () => {await request({operation: 'follow', reference: `event:${e.event_id}`, project: query.project || 'default'}); setDiscovery(null)})}>Follow entire event</button></article>)}
-      {discovery.markets.map(m => <article key={m.identification.market_id}><span>{m.identification.question}</span><button disabled={loading} onClick={() => attempt(async () => {await request({operation: 'follow', reference: `market:${m.identification.market_id}`, project: query.project || 'default'}); setSelected(m.identification.market_id); setDiscovery(null)})}>Follow contract</button></article>)}
-      {!!discovery.hidden_closed && <p className="muted">{hiddenNote(discovery.hidden_closed)} · tick “Show closed” and search again to see them</p>}
+    {discovery && <section className="research-results"><div className="research-row"><h2>Public search results</h2><button onClick={() => closeSearch()}>Close</button></div>
+      {discovery.events.map(e => <article key={e.event_id}><strong>{e.title}</strong><span>{contractCount(e)}</span><button disabled={loading} onClick={() => attempt(async () => {await request({operation: 'follow', reference: `event:${e.event_id}`, project: query.project || 'default'}); closeSearch()})}>Follow entire event</button></article>)}
+      {discovery.markets.map(m => <article key={m.identification.market_id}><span>{m.identification.question}</span><button disabled={loading} onClick={() => attempt(async () => {await request({operation: 'follow', reference: `market:${m.identification.market_id}`, project: query.project || 'default'}); setSelected(m.identification.market_id); closeSearch()})}>Follow contract</button></article>)}
+      {!!discovery.hidden_closed && <p className="muted">{hiddenNote(discovery.hidden_closed)} · tick “Show closed” to see them</p>}
       {discovery.events.length === 0 && <p>No public matches.</p>}{discovery.warnings.map(w => <p key={w}>{w}</p>)}
     </section>}
     <div className="research-layout"><aside className="research-sidebar"><div className="research-eyebrow">{data.markets.length} CONTRACTS{!showClosed && data.hidden_closed ? ` · ${hiddenNote(data.hidden_closed).toUpperCase()}` : ''}</div>
