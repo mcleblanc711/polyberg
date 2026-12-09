@@ -10,7 +10,9 @@ search ends on cycles.
 
 from __future__ import annotations
 
-from polyberg.research.models import RELATIONSHIP_CLASSES, Identification
+from datetime import UTC, datetime
+
+from polyberg.research.models import RELATIONSHIP_CLASSES, Identification, is_ended
 from polyberg.research.workspace import Workspace
 
 DEFAULT_DEPTH = 2
@@ -67,6 +69,7 @@ def affected(workspace: Workspace, market_id: str, depth: int | None = None) -> 
     if not 1 <= depth <= MAX_DEPTH:
         raise ValueError(f"depth must be between 1 and {MAX_DEPTH}")
     workspace.require(market_id)
+    now = datetime.now(UTC)
     edges = _edges(workspace)
     paths: dict[str, list[dict]] = {market_id: []}
     reached: list[str] = []
@@ -88,7 +91,7 @@ def affected(workspace: Workspace, market_id: str, depth: int | None = None) -> 
         "affected": [
             {
                 "market_id": other,
-                "question": _question(workspace, other),
+                **_identity(workspace, other, now),
                 "distance": len(paths[other]),
                 "path": paths[other],
             }
@@ -97,8 +100,11 @@ def affected(workspace: Workspace, market_id: str, depth: int | None = None) -> 
     }
 
 
-def _question(workspace: Workspace, market_id: str) -> str:
+def _identity(workspace: Workspace, market_id: str, now: datetime) -> dict:
+    """Question and lifecycle of a reached market. An ended market stays in the result, flagged:
+    a resolved market is still evidence on a path."""
     row = workspace.store.one("SELECT identification FROM markets WHERE market_id=?", (market_id,))
     if row is None:
-        return ""
-    return Identification.model_validate_json(row["identification"]).question
+        return {"question": "", "lifecycle": "unknown", "ended": False}
+    ident = Identification.model_validate_json(row["identification"])
+    return {"question": ident.question, "lifecycle": ident.lifecycle, "ended": is_ended(ident, now)}

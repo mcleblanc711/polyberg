@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from pydantic import (
@@ -122,6 +122,37 @@ class Identification(StrictModel):
     page_url: str | None = None
     api_url: str
     outcomes: list[Outcome] = Field(default_factory=list)
+
+
+ENDED_LIFECYCLES = frozenset({"closed", "archived", "inactive"})
+# Gamma end dates are often placeholders: the BoC December 2026 market ends at 00:00 UTC on
+# the day of a 14:45 UTC announcement. A stored "active" market counts as ended by date only
+# once its end is this far past, so a market is never hidden on announcement day.
+ENDED_GRACE = timedelta(hours=36)
+
+
+def _instant(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def is_ended(identification: Identification, now: datetime) -> bool:
+    """Whether a market is no longer open: closed, archived or inactive on Polymarket, or
+    stored as ``active`` although its trading end passed more than ``ENDED_GRACE`` ago (a row
+    not refreshed since it closed). The date rule never applies to an ``unknown`` lifecycle,
+    and a missing or unreadable end date never ends a market."""
+    if identification.lifecycle in ENDED_LIFECYCLES:
+        return True
+    if identification.lifecycle != "active":
+        return False
+    end = _instant(identification.trading_end)
+    # Subtract from now rather than add to the end: a far-future end would overflow datetime.
+    return end is not None and now - end > ENDED_GRACE
 
 
 class Event(StrictModel):

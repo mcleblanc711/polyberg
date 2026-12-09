@@ -22,6 +22,7 @@ from polyberg.research.models import (
     StrictModel,
     VenueName,
     VenueRelation,
+    is_ended,
 )
 from polyberg.research.observations import portwatch, readout
 from polyberg.research.observations import store as observation_store
@@ -199,7 +200,7 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
     if op == "init":
         return {"schema_version": 1, "projects": workspace.projects()}
     if op == "search":
-        return workspace.public.search(required(r.reference), r.include_closed).model_dump()
+        return _search(workspace, required(r.reference), r.include_closed)
     if op == "inspect":
         return workspace.public.resolve(required(r.reference)).model_dump()
     if op == "follow":
@@ -210,6 +211,14 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
             market=mid, event=r.event, project=r.project, all_markets=r.all_markets
         )
         markets = [workspace.show(m) for m in ids]
+        # Ended markets are hidden unless asked for, or unless one market was named. Only the
+        # listing changes: project membership, refresh and packets still see every market.
+        hidden_closed = 0
+        if not r.include_closed and not mid:
+            shown = [m for m in markets if not is_ended(m.identification, now)]
+            hidden_closed = len(markets) - len(shown)
+            markets = shown
+            ids = [m.identification.market_id for m in markets]
         for market in markets:
             market.warnings = market_warnings(market, now, threshold)
         event_ids = {m.identification.event_id for m in markets}
@@ -218,6 +227,7 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
         venues = {m: venue_links.summary(workspace, m) for m in ids}
         return {
             "markets": [_with_details(workspace, m) for m in markets],
+            "hidden_closed": hidden_closed,
             "projects": workspace.projects(),
             "activity": {m: a.model_dump() for m, a in activity.items() if a},
             "venues": {m: [s.model_dump() for s in v] for m, v in venues.items() if v},
@@ -427,6 +437,31 @@ def spec_operation(workspace: Workspace, r: Request) -> dict:
     else:
         spec_id, report = measurement.review(workspace, required(r.spec_id), op == "spec_verify")
     return {"spec_id": spec_id, "derivations": report}
+
+
+def _search(workspace: Workspace, reference: str, include_closed: bool) -> dict:
+    """Public search. Gamma filters closed *events*; the ended child contracts of an open event
+    are dropped here unless asked for. An event's ``expected_market_ids`` stays its full child
+    set, since following an event follows every child (a neg-risk event needs all of them), and
+    ``open_market_ids`` lists its children that have not ended, whatever ``include_closed``."""
+    result = workspace.public.search(reference, include_closed)
+    now = datetime.now(UTC)
+    # Counted on the full event before filtering, so the open count is the same in both modes.
+    open_ids = {
+        e.event_id: sorted(c.market_id for c in e.contracts if not is_ended(c, now))
+        for e in result.events
+    }
+    hidden = 0
+    if not include_closed:
+        shown = [m for m in result.markets if not is_ended(m.identification, now)]
+        hidden = len(result.markets) - len(shown)
+        result.markets = shown
+        for event in result.events:
+            event.contracts = [c for c in event.contracts if not is_ended(c, now)]
+    out = result.model_dump()
+    for event in out["events"]:
+        event["open_market_ids"] = open_ids[event["event_id"]]
+    return {**out, "hidden_closed": hidden}
 
 
 def _with_details(workspace: Workspace, market) -> dict:
