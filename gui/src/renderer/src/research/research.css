@@ -119,6 +119,7 @@ tr.selected th, tr.selected td { outline:1px solid currentColor; }
 .badge.probabilistic { color:#e0b86a; }
 .badge.hypothesis { color:#c49bea; }
 .badge.context { color:#9aa4b2; }
+.badge.ended { color:#a08aa0; border-style:dashed; }
 
 /* Measurement specs (M04) */
 .spec-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; }
