@@ -28,14 +28,21 @@ edge, spec or constraint.
        facility rate by …";
      - BoE "Bank of England increases interest rates by …", "No change in Bank of England’s
        interest rates …" and "decrease the Bank Rate by …".
-   - Only 25 and 50+ moves map to buckets. Anything else (other sizes, both directions, a hold
-     with an amount, no amount, path and count markets) is None: never guessed.
+   - Each wording is matched as a whole sentence (case-insensitive, spaces collapsed), and
+     only 25 and 50+ moves map to buckets. Anything else (other sizes, decimals, "at least",
+     counts, paths, two banks, extra clauses) is None: never guessed.
+   - Bank names match in any case, except that the Fed is matched only as "Fed" or "FED" (the
+     lower-case word is a verb).
 2. **Board** (`rate_board(workspace, project, since, now)`).
    - Reads the project (or followed markets), grouped by event.
-   - A meeting is an event whose stored contracts all parse to distinct buckets of one bank.
-     Missing buckets are listed with a warning.
-   - Each bucket shows the Yes midpoint of the latest snapshot, or the displayed price when no
-     midpoint was read, and its source.
+   - A meeting is an event whose stored contracts (every stored contract of the event, not only
+     those selected) all parse to distinct buckets of one bank. Missing buckets are listed with
+     a warning, kept on the last decision when the meeting has ended.
+   - Meetings are ordered by the parsed instant of their latest contract end.
+   - Each bucket shows the Yes price of the latest snapshot by retrieval time: the midpoint
+     read in that refresh, else the displayed price, and its source. A value the workspace only
+     retained from an earlier refresh after a failed read is not a current price. The Yes outcome
+     is found in each snapshot's own identification; without one there is no price.
    - Per meeting: the raw sum; `expected_change_bps` on the normalised buckets with 50+ valued at
      ±50 bp (labelled as an assumption); `cumulative_expected_bps` across upcoming meetings (the
      sum of expectations, labelled as not a joint distribution).
@@ -45,14 +52,21 @@ edge, spec or constraint.
    - Meetings whose contracts have all ended (UX01 `is_ended`) collapse into `last_decision`,
      with the bucket whose Yes price settled at 0.99 or more, read from prices and not the
      official record, and a count of earlier ended meetings.
-   - Events that are rate-related but not meeting-shaped are `other_markets` of their bank, with
-     raw prices and deltas; mixed events carry a warning. Markets naming no bank are left out.
+   - Events that are rate-related but not meeting-shaped are `other_markets` of every bank named
+     in the event title or a contract question, with raw prices and deltas; events naming
+     several banks, or mixing read and unread contracts, carry a warning. Markets naming no bank
+     are left out.
+   - `since` must be an ISO 8601 date or date-time (`T` separator, `Z`/`±HH:MM`/no zone) of at
+     most 40 characters with real calendar values, in Python and in the desktop validator.
 3. **RPC and CLI**: `rate_board` (`project`, `since`), `research rate-board --project --since`.
 4. **GUI** (`RateBoard.tsx`).
-   - **Rate meetings** in the research toolbar opens the board for the selected project.
+   - **Rate meetings** in the research toolbar opens the board for the selected project. An
+     answer is shown only while its project and comparison are still selected.
+   - Clicking a price opens that contract, loading it by ID when the sidebar does not list it
+     (for example an ended contract with Show closed off).
    - One table per bank: meetings as rows, the five buckets, Σ (flagged when more than 3 points
      from 1), E[Δ] and cumulative E[Δ]. Clicking a price opens its contract.
-   - "Compare with": none, 1 h, 6 h, 24 h or a chosen time, saved as
+   - "Compare with": none, 1 h, 6 h, 24 h or a chosen local time (seeded an hour ago), saved as
      `polyberg:research.boardSince`. Deltas carry their sign as well as their colour.
    - Notes on the source of prices, the raw sum, the assumption and the cumulative.
 5. **Docs**: `docs/RESEARCH_WORKFLOW.md`.

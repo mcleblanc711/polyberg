@@ -301,7 +301,7 @@ export function validateResearchRequest(value: unknown): ResearchRequest {
   for (const key of strings) if (v[key] !== undefined && (typeof v[key] !== 'string' || (v[key] as string).length > 200000)) throw new Error('Invalid research string')
   for (const key of ['all_markets', 'include_closed', 'refetch', 'context']) if (v[key] !== undefined && typeof v[key] !== 'boolean') throw new Error('Invalid research flag')
   if (v.span !== undefined && !SPANS.includes(v.span as never)) throw new Error('Invalid price history span')
-  if (v.since !== undefined && (typeof v.since !== 'string' || v.since.length > 40 || Number.isNaN(Date.parse(v.since)))) throw new Error('Invalid since time')
+  if (v.since !== undefined && (typeof v.since !== 'string' || !isIsoTime(v.since))) throw new Error('Invalid since time')
   if (v.venue !== undefined && !VENUES.includes(v.venue as never)) throw new Error('Invalid venue')
   if (v.relation !== undefined && !VENUE_RELATIONS.includes(v.relation as never)) throw new Error('Invalid venue relation')
   if (v.orientation !== undefined && !ORIENTATIONS.includes(v.orientation as never)) throw new Error('Invalid venue orientation')
@@ -434,7 +434,7 @@ export interface RateOtherMarket {
 }
 export interface RateBank {
   bank: string; name: string; meetings: RateMeeting[]
-  last_decision: {event_id: string; title: string; trading_end: string | null; settled_bucket: string | null; settled_market_id: string | null} | null
+  last_decision: {event_id: string; title: string; trading_end: string | null; settled_bucket: string | null; settled_market_id: string | null; warnings: string[]} | null
   earlier_decisions: number
   other_markets: {event_id: string; title: string; trading_end: string | null; ended: boolean; warnings: string[]; markets: RateOtherMarket[]}[]
 }
@@ -443,3 +443,15 @@ export interface RateBoardResult {
   assumption: string; cumulative_note: string; banks: RateBank[]
 }
 export const RATE_BUCKET_LABELS = ['−50+', '−25', 'Hold', '+25', '+50+'] as const
+
+// polyberg.research.rates.parse_since: an ISO 8601 date or date-time ('T' separator; 'Z',
+// ±HH:MM or no zone) of at most 40 characters, with real calendar values.
+const ISO_TIME = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,6})?)?(Z|[+-](\d{2}):(\d{2}))?)?$/
+export function isIsoTime(value: string): boolean {
+  const m = value.length <= 40 ? ISO_TIME.exec(value) : null
+  if (!m) return false
+  const [y, mo, d, h, mi, s] = [1, 2, 3, 4, 5, 6].map(i => Number(m[i] ?? 0))
+  const [oh, om] = [8, 9].map(i => Number(m[i] ?? 0))
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate()
+  return y >= 1 && mo >= 1 && mo <= 12 && d >= 1 && d <= days && h <= 23 && mi <= 59 && s <= 59 && oh <= 23 && om <= 59
+}

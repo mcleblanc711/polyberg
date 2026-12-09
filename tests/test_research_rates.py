@@ -117,6 +117,7 @@ def put(workspace, raw, at, project="rates", midpoints=None):
     for m in markets:
         if midpoints and m.identification.market_id in midpoints:
             m.quotes[0].midpoint = midpoints[m.identification.market_id]
+            m.quotes[0].midpoint_retrieved_at = at
     workspace.ingest(
         Discovery(events=[event], markets=markets), follow=True, project=project, started_at=at
     )
@@ -277,3 +278,158 @@ def test_rpc_and_cli_serve_the_board(rates, capsys):
     assert json.loads(capsys.readouterr().out)["banks"][0]["bank"] == "boc"
     with pytest.raises(ValueError, match="ISO 8601"):
         dispatch(rates, Request(operation="rate_board", project="rates", since="yesterday"))
+
+
+# Round 1 findings.
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Will the Fed increase interest rates by 0.25 bps at the July meeting?",
+        "Will the Fed increase interest rates by at least 25 bps at the July meeting?",
+        "Will the Fed cut rates by 25 bps twice in 2031?",
+        "Will the Fed hike by 25 bps in July, then hike again in September?",
+        "Will the Fed or the ecb increase rates by 25 bps in July?",
+        "Will the Fed increase interest rates by 25 bps after the July 2031 meeting? Or later?",
+        "Will the Fed increase interest rates by 250 bps after the July 2031 meeting?",
+        "Will the Fed increase interest rates by 25 bps after the July 2031 meeting twice?",
+        "Will the ECB announce a 25 bps increase at the July 2031 meeting and the Fed too?",
+    ],
+)
+def test_only_whole_one_decision_wordings_parse(question):
+    assert parse_rate_bucket(question) is None
+
+
+def test_case_and_spacing_variants_of_a_supported_wording_parse():
+    q = "will the  BANK OF CANADA increase the target for the overnight rate by 25 BPS at the july interest rate announcement?"
+    assert parse_rate_bucket(q).key == "up25"
+    assert parse_rate_bucket("Will the ecb announce no change at the July 2031 meeting?").key == "hold"
+    assert parse_rate_bucket("No change in Bank of England's interest rates after July 2031 meeting?").key == "hold"
+
+
+def test_bank_names_match_in_any_case_but_the_verb_fed_is_not_the_fed():
+    assert bank_of("the ecb and the boc") is None
+    assert bank_of("will the ecb hike?") == "ecb"
+    assert bank_of("bank of canada decision") == "boc"
+    assert bank_of("FED decision") == "fed" and bank_of("federal reserve minutes") == "fed"
+    assert bank_of("Who fed the cat?") is None
+
+
+def test_events_naming_banks_only_in_questions_are_listed_under_each(rates):
+    mixed = {
+        "id": "870", "slug": "cb", "title": "Central Bank Decisions in July",
+        "markets": [
+            raw_market("970", question=BOC.format(verb="make no change to", size="", month="July"),
+                       outcomes='["Yes", "No"]', endDate="2031-07-15T00:00:00Z"),
+            raw_market("971", question="Will the Fed increase interest rates by 25 bps after the July 2031 meeting?",
+                       outcomes='["Yes", "No"]', endDate="2031-07-15T00:00:00Z"),
+        ],
+    }  # fmt: skip
+    count = {
+        "id": "871", "slug": "cuts", "title": "Central Bank Decisions in July",
+        "markets": [raw_market("972", question="How many times will the Fed cut rates in 2031?",
+                               outcomes='["Yes", "No"]', endDate="2032-01-01T00:00:00Z")],
+    }  # fmt: skip
+    put(rates, mixed, T1)
+    put(rates, count, T1)
+    board = {b["bank"]: b for b in rate_board(rates, "rates", now=NOW)["banks"]}
+    assert set(board) == {"boc", "fed"}
+    assert [o["event_id"] for o in board["boc"]["other_markets"]] == ["870"]
+    assert [o["event_id"] for o in board["fed"]["other_markets"]] == ["870", "871"]
+    warning = board["fed"]["other_markets"][0]["warnings"]
+    assert warning == ["This event names several banks: Bank of Canada, Federal Reserve"]
+    assert board["boc"]["meetings"] == [] and board["fed"]["meetings"] == []
+
+
+def test_event_shape_is_decided_on_every_stored_contract(rates):
+    raw = boc_event("800", "July", JULY, "2031-07-15T00:00:00Z", base=920)
+    raw["markets"][0]["question"] = "Will the Bank of Canada cut rates twice in 2031?"
+    put(rates, raw, T1)
+    rates.membership("920", "rates", add=False)
+    rates.set_followed("920", False)
+    for board in (rate_board(rates, "rates", now=NOW), rate_board(rates, now=NOW)):
+        [boc] = board["banks"]
+        assert boc["meetings"] == []
+        [other] = boc["other_markets"]
+        assert {m["market_id"] for m in other["markets"]} == {"921", "922", "923", "924"}
+        assert other["warnings"] == ["Some contracts in this event could not be read as rate buckets"]
+
+
+def test_the_last_decision_keeps_its_warnings(rates):
+    raw = boc_event("799", "June", JUNE, "2031-06-04T00:00:00Z", closed=True, base=910)
+    raw["markets"] = [raw["markets"][2]]
+    put(rates, raw, T1)
+    last = rate_board(rates, "rates", now=NOW)["banks"][0]["last_decision"]
+    assert last["warnings"] == ["Missing buckets: −50+, −25, +25, +50+"]
+
+
+def test_snapshots_are_chosen_by_retrieval_time_not_insertion_order(rates):
+    for at, price in (("2031-06-03T16:00:00+00:00", 0.60), (T2, 0.44), (T1, 0.25)):
+        prices = list(JULY)
+        prices[3] = price
+        put(rates, boc_event("800", "July", prices, "2031-07-15T00:00:00Z", base=920), at)
+    cell = rate_board(rates, "rates", since=T2, now=NOW)["banks"][0]["meetings"][0]["buckets"][3]
+    assert (cell["price"], cell["retrieved_at"]) == (0.60, "2031-06-03T16:00:00+00:00")
+    assert (cell["baseline"], cell["baseline_retrieved_at"]) == (0.44, T2)
+    assert cell["delta"] == 0.16
+
+
+def test_the_yes_outcome_is_read_from_each_snapshot(rates):
+    put(rates, boc_event("800", "July", JULY, "2031-07-15T00:00:00Z", base=920), T1)
+    swapped = boc_event("800", "July", JULY, "2031-07-15T00:00:00Z", base=920)
+    plus = swapped["markets"][3]
+    plus.update(outcomes='["No", "Yes"]', clobTokenIds='["92311", "92310"]', outcomePrices='["0.6", "0.4"]')
+    put(rates, swapped, T3)
+    cell = rate_board(rates, "rates", since=T2, now=NOW)["banks"][0]["meetings"][0]["buckets"][3]
+    assert (cell["baseline"], cell["price"], cell["delta"]) == (0.38, 0.4, 0.02)
+
+
+def test_without_a_yes_outcome_there_is_no_price(rates):
+    raw = boc_event("800", "July", JULY, "2031-07-15T00:00:00Z", base=920)
+    raw["markets"][3].update(outcomes='["Above", "Below"]', outcomePrices='["0.88", "0.12"]')
+    put(rates, raw, T1)
+    meeting = rate_board(rates, "rates", now=NOW)["banks"][0]["meetings"][0]
+    assert meeting["buckets"][3]["price"] is None and meeting["expected_change_bps"] is None
+
+
+def test_a_retained_midpoint_is_not_a_current_price(rates):
+    put(rates, boc_event("800", "July", JULY, "2031-07-15T00:00:00Z", base=920), T1,
+        midpoints={"923": 0.40})  # fmt: skip
+    later = list(JULY)
+    later[3] = 0.70
+    put(rates, boc_event("800", "July", later, "2031-07-15T00:00:00Z", base=920), T3)
+    stored = rates.show("923").snapshot.quotes[0]
+    assert stored.midpoint == 0.40 and any("retained" in w for w in stored.warnings)
+    cell = rate_board(rates, "rates", since=T2, now=NOW)["banks"][0]["meetings"][0]["buckets"][3]
+    assert (cell["price"], cell["price_source"]) == (0.70, "displayed")
+    assert (cell["baseline"], cell["delta"]) == (0.40, 0.3)
+
+
+def test_meetings_are_ordered_by_parsed_end_instants(rates):
+    put(rates, boc_event("800", "July", JULY, "2031-07-15T01:00:00Z", base=920), T1)
+    put(rates, boc_event("801", "August", SEPT, "2031-07-15T02:00:00+02:00", base=930), T1)
+    meetings = rate_board(rates, "rates", now=NOW)["banks"][0]["meetings"]
+    assert [m["event_id"] for m in meetings] == ["801", "800"]
+    assert meetings[0]["cumulative_expected_bps"] == meetings[0]["expected_change_bps"]
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["12/09/2026", "2031-02-30T12:00:00Z", "2031-06-03x18:00:00Z", "2031-06-03 18:00",
+     "2031-06-03T18:00:00Z" + " " * 30, "2031-06-03T18:00:00.1234567Z", ""],
+)  # fmt: skip
+def test_only_real_iso_times_are_accepted(rates, value, capsys):
+    with pytest.raises(ValueError, match="ISO 8601"):
+        parse_since(value)
+    with pytest.raises(ValueError, match="ISO 8601"):
+        rate_board(rates, "rates", since=value, now=NOW)
+    db = ["--db", str(rates.store.path)]
+    assert main([*db, "research", "rate-board", "--since", value]) != 0
+    capsys.readouterr()
+
+
+def test_accepted_time_shapes():
+    for value in ("2031-06-03", "2031-06-03T18:00", "2031-06-03T18:00:00.000Z",
+                  "2031-06-03T13:00:00-05:00"):  # fmt: skip
+        assert parse_since(value) is not None
