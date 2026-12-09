@@ -94,7 +94,8 @@ edge, spec or constraint.
 - The board orders meetings by end date, shows the raw sum, the normalised expectation and the
   cumulative, prefers the midpoint, and compares with the right baseline snapshot.
 - Ended meetings collapse into the last decision; missing buckets and mixed events are listed
-  with a warning, never dropped silently.
+  with a warning, never dropped silently. An ended other-market event is hidden unless it carries
+  a warning; one that does stays listed, marked "ended".
 - The board writes no rows.
 - RPC, CLI and the desktop validator accept `rate_board` with `since`, and refuse a bad time.
 - Ruff, pytest, the GUI tests, typecheck and build pass.

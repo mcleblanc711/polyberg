@@ -85,4 +85,15 @@ describe('rate-meetings board', () => {
     expect(html).toContain('12.0¢'); expect(html).toContain('+10.0¢')
     expect(html).toContain('badge ended')
   })
+  it('marks an ended other-market event that is kept for its warning', () => {
+    const closed = {market_id: '921', question: 'Will the Bank of Canada surprise markets in July?', ended: true, price: 0.03, price_source: 'midpoint' as const,
+      retrieved_at: null, baseline: null, baseline_retrieved_at: null, delta: null}
+    const kept = {...bank, other_markets: [{event_id: '800', title: 'Mixed July', trading_end: null, ended: true,
+      warnings: ['Some contracts in this event could not be read as rate buckets'], markets: [closed]}]}
+    const html = text(<BankBoard bank={kept} compare={false} onOpen={() => undefined} />)
+    const summary = html.match(/<summary>.*?<\/summary>/s)?.[0] ?? ''
+    expect(summary).toContain('Mixed July'); expect(summary).toContain('badge ended')
+    expect(html).toContain('Some contracts in this event could not be read as rate buckets')
+    expect(html).toContain('3.0¢')
+  })
 })
