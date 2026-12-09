@@ -18,6 +18,16 @@ export function sinceIso(choice: string, now: Date): string | undefined {
   return Number.isNaN(at.getTime()) ? undefined : at.toISOString()
 }
 
+// The datetime-local value (local wall time, to the minute) for an instant.
+export function localInput(at: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, '0')
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}`
+}
+
+// Σ is flagged when it is more than three points from 1, compared in millionths (the payload's
+// precision) so that exactly three points is not flagged.
+export const sumOff = (sum: number): boolean => Math.round(Math.abs(sum - 1) * 1e6) > 30000
+
 export const boardRequest = (project: string | undefined, since: string | undefined): ResearchRequest =>
   ({operation: 'rate_board', ...(project ? {project} : {}), ...(since ? {since} : {})})
 
@@ -48,10 +58,11 @@ function Expected({value, baseline, compare}: {value: number | null; baseline: n
 export function BankBoard({bank, compare, onOpen}: {bank: RateBank; compare: boolean; onOpen: (id: string) => void}): JSX.Element {
   return <section className="research-card rate-bank" aria-label={bank.name}><h3>{bank.name}</h3>
     {bank.last_decision && <p className="muted">Last decision: <strong>{bank.last_decision.title}</strong> · {bank.last_decision.settled_bucket ? `settled ${bank.last_decision.settled_bucket} (Yes price ≥ 99¢; not the official record)` : 'ended, not settled in prices yet'}{bank.earlier_decisions > 0 && ` · ${bank.earlier_decisions} earlier hidden`}</p>}
+    {bank.last_decision?.warnings.map(w => <p className="warning" key={w}>Last decision: {w}</p>)}
     {bank.meetings.length > 0 ? <table className="rate-board"><thead><tr><th>Meeting</th>{RATE_BUCKET_LABELS.map(l => <th key={l}>{l}</th>)}<th>Σ</th><th>E[Δ]</th><th>Cumulative E[Δ]</th></tr></thead>
       <tbody>{bank.meetings.map(m => <tr key={m.event_id}><th><span>{m.title}</span><small className="muted">ends {m.trading_end ? m.trading_end.slice(0, 10) : '—'}</small>{m.warnings.map(w => <small className="warning" key={w}>{w}</small>)}</th>
         {m.buckets.map((c, i) => <Cell key={i} cell={c} compare={compare} onOpen={onOpen} />)}
-        <td className={Math.abs(m.sum - 1) > 0.03 ? 'warning' : ''}>{m.sum.toFixed(3)}</td>
+        <td className={sumOff(m.sum) ? 'warning' : ''}>{m.sum.toFixed(3)}</td>
         <Expected value={m.expected_change_bps} baseline={m.baseline_expected_change_bps} compare={compare} />
         <Expected value={m.cumulative_expected_bps} baseline={m.baseline_cumulative_expected_bps} compare={compare} />
       </tr>)}</tbody></table> : <p className="muted">No upcoming meeting stored for this bank.</p>}
@@ -66,19 +77,23 @@ export function RateBoard({project, onOpen, onClose}: {project?: string; onOpen:
   // The provider reloads after every refresh and on database changes, so the board does too.
   const {data} = useResearch()
   const [choice, setChoice] = useLocalState(BOARD_SINCE_KEY, '')
-  const [result, setResult] = useState<RateBoardResult | null>(null)
-  const [failed, setFailed] = useState<string | null>(null)
+  // Each answer is kept with the project and comparison it was asked for, and shown only while
+  // they are still the ones selected: another project's rows are never shown under this heading.
+  const key = JSON.stringify([project ?? null, choice])
+  const [answer, setAnswer] = useState<{key: string; result?: RateBoardResult; failed?: string} | null>(null)
   const custom = choice !== '' && !SINCE_PRESETS.some(([value]) => value === choice)
   useEffect(() => {
     let alive = true
-    setFailed(null)
     void window.research.request<RateBoardResult>(boardRequest(project, sinceIso(choice, new Date())))
-      .then(r => { if (alive) setResult(r) }).catch((e: Error) => { if (alive) setFailed(e.message) })
+      .then(r => { if (alive) setAnswer({key, result: r}) }).catch((e: Error) => { if (alive) setAnswer({key, failed: e.message}) })
     return () => { alive = false }
-  }, [project, choice, data])
+  }, [project, choice, data, key])
+  const current = answer && answer.key === key ? answer : null
+  const result = current?.result ?? null
+  const failed = current?.failed ?? null
   const compare = !!result?.since
   return <section className="research-stack" aria-label="Rate meetings"><div className="research-row"><h2>Rate meetings · {project || 'followed markets'}</h2><button onClick={onClose}>Close</button></div>
-    <div className="research-row"><label>Compare with<select aria-label="Compare with" value={custom ? 'custom' : choice} onChange={e => setChoice(e.target.value === 'custom' ? new Date(Date.now() - 3600000).toISOString().slice(0, 16) : e.target.value)}>
+    <div className="research-row"><label>Compare with<select aria-label="Compare with" value={custom ? 'custom' : choice} onChange={e => setChoice(e.target.value === 'custom' ? localInput(new Date(Date.now() - 3600000)) : e.target.value)}>
       {SINCE_PRESETS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}<option value="custom">A chosen time…</option></select></label>
       {custom && <label>Time (local)<input type="datetime-local" aria-label="Comparison time" value={choice} onChange={e => setChoice(e.target.value)} /></label>}
       {compare && result && <small className="muted">Δ against the latest snapshot at or before {when(result.since)}</small>}</div>

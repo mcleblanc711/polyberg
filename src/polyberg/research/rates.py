@@ -2,26 +2,31 @@
 
 A read-only view over stored data. Nothing here is written, related or constrained.
 
-- **Parsing.** A contract's question is read by fixed patterns: which bank, which direction,
-  how many basis points. It is never read by a model. A question the patterns do not fully
-  account for is left unparsed, not guessed. Decision specs (RATES-00 M10) and event families
-  (M09) replace this parsing later.
-- **Meetings.** A meeting is a stored event whose contracts all parse to one bank, with at most
-  one contract per bucket. An event that is rate-related but not shaped like a meeting is
-  listed as another market of its bank, with raw prices only. Examples are a path market
-  ("hike-pause-cut") or a count of cuts.
-- **Prices.** A bucket's price is the Yes midpoint of its latest snapshot, or the displayed
-  price when no midpoint was read. The raw sum is shown as is, never rescaled.
+- **Parsing.** A contract's question must match, as a whole sentence, one of the one-decision
+  wordings Polymarket uses for a bank's five-bucket meeting events (below). Anything else is
+  left unparsed, never guessed: other sizes, "at least", counts, paths, two banks. Decision specs
+  (RATES-00 M10) and event families (M09) replace this parsing later.
+- **Meetings.** An event is a meeting when *every stored contract* of it (not only those
+  selected) parses as a distinct bucket of one bank. Selected contracts of any other event that
+  names a bank, in its title or in a contract question, are listed as other markets of each bank
+  named, with raw prices and a warning when the event mixes banks or unread contracts.
+- **Prices.** A bucket's price is the Yes price of the latest snapshot by retrieval time: the
+  midpoint when one was read in that refresh, else the displayed price. A value the workspace
+  only *retained* from an earlier refresh after a failed read is not a current price. The Yes
+  outcome is found in each snapshot's own identification; without a "Yes" outcome there is no
+  price. The raw sum is shown as is, never rescaled.
   - The expected change is computed on the normalised buckets, with an open-ended 50+ bucket
     valued at ±50 bp. That is an assumption, and it is labelled as one.
   - The cumulative expected change is the sum of the per-meeting expectations. Linearity of
     expectation holds whatever the dependence between meetings, so this needs no independence
     assumption. A joint distribution would need one; this view shows none.
-- **Since.** Every price is compared with the latest snapshot taken at or before a chosen
+- **Since.** Every price is compared with the latest snapshot retrieved at or before a chosen
   instant, so repricing after an announcement can be read directly.
 - **Ended meetings.** A meeting whose contracts have all ended is collapsed into the bank's
   last decision. Its winner is a bucket whose Yes price settled at 0.99 or more. The view
   reads that from prices and does not claim it as the official decision.
+- **Time.** Meetings are ordered by the parsed instant of their latest contract end, never by
+  the text of the date.
 """
 
 from __future__ import annotations
@@ -41,17 +46,44 @@ BANKS: dict[str, str] = {
     "boe": "Bank of England",
     "boj": "Bank of Japan",
 }
+# Names a text can use for a bank. Case-insensitive, except that the Fed is matched only as
+# "Fed" or "FED": the lower-case word "fed" is a verb.
 _BANK_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("boc", re.compile(r"\bBank of Canada\b|\bBoC\b")),
-    ("boe", re.compile(r"\bBank of England\b|\bBoE\b")),
-    ("boj", re.compile(r"\bBank of Japan\b|\bBoJ\b")),
-    ("ecb", re.compile(r"\bECB\b|\bEuropean Central Bank\b")),
-    ("fed", re.compile(r"\bFed\b|\bFederal Reserve\b|\bFOMC\b")),
+    ("boc", re.compile(r"\bBank of Canada\b|\bBoC\b", re.IGNORECASE)),
+    ("boe", re.compile(r"\bBank of England\b|\bBoE\b", re.IGNORECASE)),
+    ("boj", re.compile(r"\bBank of Japan\b|\bBoJ\b", re.IGNORECASE)),
+    ("ecb", re.compile(r"\bECB\b|\bEuropean Central Bank\b", re.IGNORECASE)),
+    ("fed", re.compile(r"\b(?:Fed|FED)\b|\b(?i:Federal Reserve|FOMC)\b")),
 ]
-_UP = re.compile(r"\b(?:increase|increases|raise|raises|hike|hikes)\b", re.IGNORECASE)
-_DOWN = re.compile(r"\b(?:decrease|decreases|lower|lowers|cut|cuts)\b", re.IGNORECASE)
-_HOLD = re.compile(r"\bno change\b", re.IGNORECASE)
-_BPS = re.compile(r"\b(\d{1,3})(\+?)\s*bps?\b", re.IGNORECASE)
+
+# The supported one-decision wordings, matched as whole sentences (case-insensitive, spaces
+# collapsed). <dir> is increase/decrease (or increases/decreases), <amt> is 25 or 50+.
+_MEETING = r"[A-Za-z]+(?: \d{4})?"
+_AMOUNT = r"(?P<amount>25|50\+) bps"
+_TEMPLATES: list[tuple[str, str]] = [
+    ("boc", rf"Will the Bank of Canada (?P<dir>increase|decrease) the target for the overnight "
+            rf"rate by {_AMOUNT} at the {_MEETING} interest rate announcement\?"),
+    ("boc", rf"Will the Bank of Canada make no change to the target for the overnight rate at "
+            rf"the {_MEETING} interest rate announcement\?"),
+    ("fed", rf"Will the Fed (?P<dir>increase|decrease) interest rates by {_AMOUNT} after the "
+            rf"{_MEETING} meeting\?"),
+    ("fed", rf"Will there be no change in Fed interest rates after the {_MEETING} meeting\?"),
+    ("ecb", rf"Will the ECB announce an? {_AMOUNT} (?P<dir>increase|decrease) at the "
+            rf"{_MEETING} meeting\?"),
+    ("ecb", rf"Will the ECB announce no change at the {_MEETING} meeting\?"),
+    ("ecb", rf"Will the ECB (?P<dir>increase|decrease) the deposit facility rate by {_AMOUNT} "
+            rf"at the {_MEETING} meeting\?"),
+    ("ecb", rf"Will the ECB make no change to the deposit facility rate at the {_MEETING} "
+            rf"meeting\?"),
+    ("boe", rf"Bank of England (?P<dir>increase|decrease)s interest rates by {_AMOUNT} after "
+            rf"{_MEETING} meeting\?"),
+    ("boe", rf"No change in Bank of England['’]s interest rates after {_MEETING} meeting\?"),
+    ("boe", rf"Will the Bank of England (?P<dir>increase|decrease) the Bank Rate by {_AMOUNT} "
+            rf"at the {_MEETING} meeting\?"),
+    ("boe", rf"Will the Bank of England make no change to the Bank Rate at the {_MEETING} "
+            rf"meeting\?"),
+]  # fmt: skip
+_COMPILED = [(bank, re.compile(pattern, re.IGNORECASE)) for bank, pattern in _TEMPLATES]
 
 # Columns of a meeting row, in order: (key, change_low_bps, change_high_bps, label).
 # None is open-ended.
@@ -73,6 +105,12 @@ CUMULATIVE_NOTE = (
     "dependence between meetings; it is not a joint distribution."
 )
 SETTLED = 0.99
+MAX_SINCE = 40
+# The workspace marks a value kept from an earlier refresh after a failed read with this text.
+_RETAINED = "Historical {field} retained after failed public read"
+_ISO = re.compile(
+    r"\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})?)?"
+)
 
 
 @dataclass(frozen=True)
@@ -84,39 +122,33 @@ class RateBucket:
     label: str
 
 
+def banks_named(text: str) -> set[str]:
+    return {bank for bank, pattern in _BANK_PATTERNS if pattern.search(text)}
+
+
 def bank_of(text: str) -> str | None:
     """The one bank a text names, or None when it names none or several."""
-    found = {bank for bank, pattern in _BANK_PATTERNS if pattern.search(text)}
+    found = banks_named(text)
     return found.pop() if len(found) == 1 else None
 
 
 def parse_rate_bucket(question: str) -> RateBucket | None:
-    """Bank and change bucket of a rate-decision contract, or None when not exactly one bank,
-    one direction (or "no change") and one amount are found."""
-    bank = bank_of(question)
-    if bank is None:
-        return None
-    up, down, hold = (
-        bool(_UP.search(question)),
-        bool(_DOWN.search(question)),
-        bool(_HOLD.search(question)),
-    )
-    amounts = _BPS.findall(question)
-    if hold:
-        if up or down or amounts:
-            return None
-        return RateBucket(bank, "hold", 0, 0, "Hold")
-    if up == down or len(amounts) != 1:
-        return None
-    size, open_ended = int(amounts[0][0]), amounts[0][1] == "+"
-    if (size, open_ended) == (25, False):
-        key = "up25" if up else "down25"
-    elif (size, open_ended) == (50, True):
-        key = "up50" if up else "down50"
-    else:
-        return None
-    _, low, high, label = next(b for b in BUCKETS if b[0] == key)
-    return RateBucket(bank, key, low, high, label)
+    """Bank and change bucket of a contract whose whole question is one of the supported
+    one-decision wordings; None for anything else."""
+    text = " ".join(question.split())
+    for bank, pattern in _COMPILED:
+        match = pattern.fullmatch(text)
+        if match is None:
+            continue
+        groups = match.groupdict()
+        if groups.get("dir") is None:
+            key = "hold"
+        else:
+            up = groups["dir"].lower() == "increase"
+            key = ("up" if up else "down") + ("50" if groups["amount"] == "50+" else "25")
+        _, low, high, label = next(b for b in BUCKETS if b[0] == key)
+        return RateBucket(bank, key, low, high, label)
+    return None
 
 
 def _instant(value: str) -> datetime:
@@ -124,50 +156,69 @@ def _instant(value: str) -> datetime:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
+def _maybe_instant(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return _instant(value)
+    except ValueError:
+        return None
+
+
 def parse_since(value: str | None) -> datetime | None:
+    """An ISO 8601 date or date-time (``T`` separator; ``Z`` or ``±HH:MM``, or no zone for
+    UTC) of at most 40 characters, with real calendar values; anything else is refused."""
     if value is None:
         return None
+    if len(value) > MAX_SINCE or not _ISO.fullmatch(value):
+        raise ValueError("since must be an ISO 8601 time")
     try:
         return _instant(value)
     except ValueError as exc:
         raise ValueError("since must be an ISO 8601 time") from exc
 
 
-def _yes_price(workspace: Workspace, ident: Identification, snapshot_id: int) -> dict:
-    """Price of the Yes outcome (the first outcome when none is labelled Yes) in one snapshot."""
-    if not ident.outcomes:
-        return {"price": None, "price_source": None}
-    outcome = next((o for o in ident.outcomes if o.label.lower() == "yes"), ident.outcomes[0])
+def _yes_price(workspace: Workspace, snapshot: dict) -> dict:
+    """Yes price in one snapshot, found through that snapshot's own identification."""
+    none = {"price": None, "price_source": None}
+    ident = Identification.model_validate_json(snapshot["identification"])
+    yes = [o for o in ident.outcomes if o.label.strip().lower() == "yes"]
+    if len(yes) != 1:
+        return none
     row = workspace.store.one(
         "SELECT data FROM outcome_quotes WHERE snapshot_id=? AND outcome_id=?",
-        (snapshot_id, outcome.outcome_id),
+        (snapshot["snapshot_id"], yes[0].outcome_id),
     )
     if row is None:
-        return {"price": None, "price_source": None}
+        return none
     quote = Quote.model_validate_json(row["data"])
-    if quote.midpoint is not None:
-        return {"price": quote.midpoint, "price_source": "midpoint"}
-    if quote.displayed_price is not None:
-        return {"price": quote.displayed_price, "price_source": "displayed"}
-    return {"price": None, "price_source": None}
+    for field, source in (("midpoint", "midpoint"), ("displayed_price", "displayed")):
+        value = getattr(quote, field)
+        if value is not None and _RETAINED.format(field=field) not in quote.warnings:
+            return {"price": value, "price_source": source}
+    return none
 
 
-def _prices(workspace: Workspace, ident: Identification, since: datetime | None) -> dict:
-    snapshots = workspace.store.all(
-        "SELECT snapshot_id, retrieved_at FROM market_snapshots WHERE market_id=? "
-        "ORDER BY snapshot_id",
-        (ident.market_id,),
+def _prices(workspace: Workspace, market_id: str, since: datetime | None) -> dict:
+    rows = workspace.store.all(
+        "SELECT snapshot_id, retrieved_at, identification FROM market_snapshots WHERE market_id=?",
+        (market_id,),
+    )
+    # By retrieval time, not insertion order: a slower refresh can commit after a newer one.
+    snapshots = sorted(
+        ((t, r) for r in rows if (t := _maybe_instant(r["retrieved_at"])) is not None),
+        key=lambda pair: (pair[0], pair[1]["snapshot_id"]),
     )
     out: dict = {"price": None, "price_source": None, "retrieved_at": None,
                  "baseline": None, "baseline_retrieved_at": None, "delta": None}  # fmt: skip
     if snapshots:
-        latest = snapshots[-1]
-        out.update(_yes_price(workspace, ident, latest["snapshot_id"]))
+        latest = snapshots[-1][1]
+        out.update(_yes_price(workspace, latest))
         out["retrieved_at"] = latest["retrieved_at"]
     if since is not None:
-        before = [s for s in snapshots if _instant(s["retrieved_at"]) <= since]
+        before = [r for t, r in snapshots if t <= since]
         if before:
-            base = _yes_price(workspace, ident, before[-1]["snapshot_id"])["price"]
+            base = _yes_price(workspace, before[-1])["price"]
             out["baseline"], out["baseline_retrieved_at"] = base, before[-1]["retrieved_at"]
             if base is not None and out["price"] is not None:
                 out["delta"] = round(out["price"] - base, 6)
@@ -184,20 +235,32 @@ def _expected(buckets: dict[str, dict], field: str) -> float | None:
     return round(sum(REPRESENTATIVE_BPS[k] * p for k, p in prices.items()) / total, 2)
 
 
-def _end(markets: list[Identification]) -> str | None:
-    ends = [m.trading_end for m in markets if m.trading_end]
-    return max(ends) if ends else None
+def _end(markets: list[Identification]) -> tuple[datetime | None, str | None]:
+    """The latest contract end, by parsed instant, with its text as stored."""
+    ends = [(t, m.trading_end) for m in markets if (t := _maybe_instant(m.trading_end))]
+    return max(ends, key=lambda pair: pair[0]) if ends else (None, None)
+
+
+def _order(end: datetime | None, event_id: str) -> tuple:
+    return (end is None, end or datetime.min.replace(tzinfo=UTC), event_id)
+
+
+def _identity(row) -> Identification:
+    ident = Identification.model_validate_json(row["identification"])
+    ident.event_id = row["event_id"]
+    return ident
 
 
 def _selected(workspace: Workspace, project: str | None) -> list[Identification]:
     ids = workspace.select(project=project) if project else workspace.select()
-    out = []
-    for market_id in ids:
-        row = workspace.require(market_id)
-        ident = Identification.model_validate_json(row["identification"])
-        ident.event_id = row["event_id"]
-        out.append(ident)
-    return out
+    return [_identity(workspace.require(market_id)) for market_id in ids]
+
+
+def _siblings(workspace: Workspace, event_id: str) -> list[Identification]:
+    rows = workspace.store.all(
+        "SELECT market_id, event_id, identification FROM markets WHERE event_id=?", (event_id,)
+    )
+    return [_identity(r) for r in rows]
 
 
 def rate_board(
@@ -222,40 +285,49 @@ def rate_board(
 
     for event_id, markets in by_event.items():
         title = titles.get(event_id, "")
-        parsed = [(m, parse_rate_bucket(m.question)) for m in markets]
-        parsed_banks = {b.bank for _, b in parsed if b}
-        keys = [b.key for _, b in parsed if b]
-        meeting_shaped = (
-            all(b for _, b in parsed) and len(parsed_banks) == 1 and len(keys) == len(set(keys))
-        )
+        # The event's shape is decided on every stored contract of it, not only those selected.
+        stored = _siblings(workspace, event_id) if markets[0].event_id else markets
+        parsed_all = [parse_rate_bucket(m.question) for m in stored]
+        shape_banks = {b.bank for b in parsed_all if b}
+        keys = [b.key for b in parsed_all if b]
+        meeting_shaped = all(parsed_all) and len(shape_banks) == 1 and len(keys) == len(set(keys))
+        end_at, end_text = _end(markets)
         if not meeting_shaped:
-            bank = (parsed_banks.pop() if len(parsed_banks) == 1 else None) or bank_of(title)
-            if bank is None:
+            named = set().union(banks_named(title), *(banks_named(m.question) for m in stored))
+            if not named:
                 continue
             warnings = []
-            if any(b for _, b in parsed) and not all(b for _, b in parsed):
+            if len(named) > 1:
+                names = ", ".join(BANKS[b] for b in sorted(named, key=list(BANKS).index))
+                warnings.append(f"This event names several banks: {names}")
+            if any(parsed_all) and not all(parsed_all):
                 warnings.append("Some contracts in this event could not be read as rate buckets")
             if len(keys) != len(set(keys)):
                 warnings.append("Two contracts read as the same bucket")
-            bank_entry(bank)["other_markets"].append({
-                "event_id": event_id, "title": title, "trading_end": _end(markets),
+            other = {
+                "event_id": event_id, "title": title, "trading_end": end_text, "_end": end_at,
                 "ended": all(is_ended(m, now) for m in markets), "warnings": warnings,
                 "markets": sorted(({"market_id": m.market_id, "question": m.question,
-                                    "ended": is_ended(m, now), **_prices(workspace, m, at)}
+                                    "ended": is_ended(m, now),
+                                    **_prices(workspace, m.market_id, at)}
                                    for m in markets), key=lambda x: x["market_id"]),
-            })  # fmt: skip
+            }  # fmt: skip
+            for bank in named:
+                bank_entry(bank)["other_markets"].append(other)
             continue
-        bank = parsed_banks.pop()
-        buckets = {
-            b.key: {"key": b.key, "label": b.label, "market_id": m.market_id,
-                    "question": m.question, "ended": is_ended(m, now), **_prices(workspace, m, at)}
-            for m, b in parsed if b
-        }  # fmt: skip
+        bank = shape_banks.pop()
+        buckets = {}
+        for m in markets:
+            b = parse_rate_bucket(m.question)
+            buckets[b.key] = {"key": b.key, "label": b.label, "market_id": m.market_id,
+                              "question": m.question, "ended": is_ended(m, now),
+                              **_prices(workspace, m.market_id, at)}  # fmt: skip
         missing = [label for key, _, _, label in BUCKETS if key not in buckets]
         meeting = {
             "event_id": event_id,
             "title": title,
-            "trading_end": _end(markets),
+            "trading_end": end_text,
+            "_end": end_at,
             "ended": all(is_ended(m, now) for m in markets),
             "buckets": [buckets.get(key) for key, _, _, _ in BUCKETS],
             "sum": round(sum(b["price"] for b in buckets.values() if b["price"] is not None), 6),
@@ -269,7 +341,7 @@ def rate_board(
     result = []
     for bank in sorted(banks, key=lambda b: (order.get(b, len(order)), b)):
         entry = banks[bank]
-        meetings = sorted(entry["meetings"], key=lambda m: (m["trading_end"] or "", m["event_id"]))
+        meetings = sorted(entry["meetings"], key=lambda m: _order(m["_end"], m["event_id"]))
         ended = [m for m in meetings if m["ended"]]
         upcoming = [m for m in meetings if not m["ended"]]
         if ended:
@@ -281,6 +353,7 @@ def rate_board(
                 "trading_end": last["trading_end"],
                 "settled_bucket": winners[0]["label"] if len(winners) == 1 else None,
                 "settled_market_id": winners[0]["market_id"] if len(winners) == 1 else None,
+                "warnings": list(last["warnings"]),
             }  # fmt: skip
             entry["earlier_decisions"] = len(ended) - 1
         running: float | None = 0.0
@@ -291,11 +364,12 @@ def rate_board(
             base_running = None if base_running is None or b is None else round(base_running + b, 2)
             meeting["cumulative_expected_bps"] = running
             meeting["baseline_cumulative_expected_bps"] = base_running
-        entry["meetings"] = upcoming
-        entry["other_markets"] = sorted(
+        others = sorted(
             (o for o in entry["other_markets"] if not o["ended"]),
-            key=lambda o: (o["trading_end"] or "", o["event_id"]),
+            key=lambda o: _order(o["_end"], o["event_id"]),
         )
+        entry["meetings"] = [_public(m) for m in upcoming]
+        entry["other_markets"] = [_public(o) for o in others]
         if entry["meetings"] or entry["last_decision"] or entry["other_markets"]:
             result.append(entry)
     return {
@@ -306,3 +380,7 @@ def rate_board(
         "cumulative_note": CUMULATIVE_NOTE,
         "banks": result,
     }
+
+
+def _public(row: dict) -> dict:
+    return {k: v for k, v in row.items() if not k.startswith("_")}

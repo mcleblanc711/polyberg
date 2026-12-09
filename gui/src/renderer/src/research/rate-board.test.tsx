@@ -1,8 +1,8 @@
 import React from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { validateResearchRequest, type RateBank, type RateBucketCell } from '../../../shared/research'
-import { BankBoard, BOARD_SINCE_KEY, boardRequest, bps, sinceIso, tone } from './RateBoard'
+import { isIsoTime, validateResearchRequest, type RateBank, type RateBucketCell } from '../../../shared/research'
+import { BankBoard, BOARD_SINCE_KEY, boardRequest, bps, localInput, sinceIso, sumOff, tone } from './RateBoard'
 
 const text = (element: React.ReactElement): string => renderToString(element).replace(/<!-- -->/g, '')
 const cell = (key: string, label: string, price: number, delta: number | null): RateBucketCell => ({
@@ -11,7 +11,7 @@ const cell = (key: string, label: string, price: number, delta: number | null): 
 })
 const bank: RateBank = {
   bank: 'boc', name: 'Bank of Canada', earlier_decisions: 2,
-  last_decision: {event_id: '799', title: 'Bank of Canada Decision in June?', trading_end: null, settled_bucket: '+25', settled_market_id: '913'},
+  last_decision: {event_id: '799', title: 'Bank of Canada Decision in June?', trading_end: null, settled_bucket: '+25', settled_market_id: '913', warnings: ['Missing buckets: −50+']},
   meetings: [{event_id: '800', title: 'Bank of Canada Decision in July?', trading_end: '2031-07-15T00:00:00Z', ended: false,
     buckets: [cell('down50', '−50+', 0.01, 0), cell('down25', '−25', 0.02, null), cell('hold', 'Hold', 0.45, -0.1), cell('up25', '+25', 0.48, 0.1), null],
     sum: 0.96, expected_change_bps: 11.5, baseline_expected_change_bps: 9, cumulative_expected_bps: 11.5, baseline_cumulative_expected_bps: null,
@@ -44,7 +44,7 @@ describe('rate-meetings board', () => {
   })
   it('shows buckets, sums, expectations and the last decision', () => {
     const html = text(<BankBoard bank={bank} compare={false} onOpen={() => undefined} />)
-    for (const part of ['Bank of Canada Decision in July?', '45.0¢', '48.0¢', '0.960', '+11.5 bp', 'settled +25', 'not the official record', '2 earlier hidden', 'Missing buckets: +50+', 'Fed path?', 'raw prices'])
+    for (const part of ['Bank of Canada Decision in July?', '45.0¢', '48.0¢', '0.960', '+11.5 bp', 'settled +25', 'not the official record', '2 earlier hidden', 'Missing buckets: +50+', 'Last decision: Missing buckets: −50+', 'Fed path?', 'raw prices'])
       expect(html).toContain(part)
     expect(html).not.toContain('since')
   })
@@ -52,5 +52,26 @@ describe('rate-meetings board', () => {
     const html = text(<BankBoard bank={bank} compare onOpen={() => undefined} />)
     expect(html).toContain('class="down">−10.0¢'); expect(html).toContain('class="up">+10.0¢')
     expect(html).toContain('no baseline'); expect(html).toContain('+2.5 bp since')
+  })
+  it('accepts the same ISO times as Python, and refuses the rest', () => {
+    for (const ok of ['2031-06-03', '2031-06-03T18:00', '2031-06-03T18:00:00.000Z', '2031-06-03T13:00:00-05:00', '2032-02-29T00:00:00Z'])
+      expect(isIsoTime(ok)).toBe(true)
+    for (const bad of ['12/09/2026', '2031-02-30T12:00:00Z', '2031-02-29', '2031-06-03x18:00:00Z', '2031-06-03 18:00', '2031-06-03T24:00',
+      '2031-06-03T18:60', '2031-13-01', '2031-06-03T18:00:00.1234567Z', '2031-06-03T18:00:00+24:00', '', '2031-06-03T18:00:00Z' + ' '.repeat(30)])
+      expect(isIsoTime(bad), bad).toBe(false)
+    expect(() => validateResearchRequest({operation: 'rate_board', since: '2031-02-30T12:00:00Z'})).toThrow('Invalid since time')
+    expect(() => validateResearchRequest({operation: 'rate_board', since: '12/09/2026'})).toThrow('Invalid since time')
+  })
+  it('flags Σ only beyond three points', () => {
+    expect(sumOff(1.03)).toBe(false); expect(sumOff(0.97)).toBe(false); expect(sumOff(1.030001)).toBe(true); expect(sumOff(0.969)).toBe(true)
+    const html = text(<BankBoard bank={{...bank, meetings: [{...bank.meetings[0], sum: 1.03}]}} compare={false} onOpen={() => undefined} />)
+    expect(html).not.toContain('class="warning">1.030')
+  })
+  it('seeds a chosen time as the local wall time of the same instant', () => {
+    const at = new Date('2031-06-03T17:00:00Z')
+    const seeded = localInput(at)
+    expect(seeded).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+    expect(new Date(seeded).getTime()).toBe(at.getTime())  // datetime-local text is read as local time
+    expect(sinceIso(seeded, new Date())).toBe(at.toISOString())
   })
 })
