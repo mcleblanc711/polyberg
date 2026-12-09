@@ -147,3 +147,18 @@ tr.selected th, tr.selected td { outline:1px solid currentColor; }
 .observed-card dd.observed-met { color:#00ffd1; }
 .observed-card dd.observed-not_met { color:#ff4f7b; }
 .observed-revised { background:#3a2400; color:#ffb420; }
+
+/* Rate-meetings board (RATES-01). A Δ carries its sign as well as its colour. */
+.rate-board { width:100%; border-collapse:collapse; font:12px 'JetBrains Mono',monospace; }
+.rate-board th, .rate-board td { padding:6px 8px; border-bottom:1px solid #1a0512; text-align:right; vertical-align:top; }
+.rate-board thead th { color:#a08aa0; font-weight:500; }
+.rate-board tbody th { text-align:left; font-weight:500; }
+.rate-board tbody th span, .rate-board tbody th small { display:block; }
+.rate-board td > span, .rate-board td > b { display:block; }
+.rate-board .rate-cell { all:unset; cursor:pointer; display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+.rate-board .rate-cell:hover span, .rate-board .rate-cell:focus-visible span { text-decoration:underline; }
+.rate-board b, .rate-other b { font-weight:400; font-size:11px; color:#a08aa0; }
+.rate-board b.up, .rate-other b.up { color:#00ffd1; }
+.rate-board b.down, .rate-other b.down { color:#ff3d6b; }
+.rate-board td.warning { color:#ffb420; }
+.rate-other { margin-top:8px; }
