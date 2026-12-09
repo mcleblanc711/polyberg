@@ -346,6 +346,8 @@ def rate_board(
             "expected_change_bps": _expected(buckets, "price"),
             "baseline_expected_change_bps": _expected(buckets, "baseline") if at else None,
             "warnings": [f"Missing buckets: {', '.join(missing)}"] if missing else [],
+            # Every stored bucket of the event, for settling it when it is the last decision.
+            "_stored": [(m.market_id, b.label) for m, b in parsed],
         }
         bank_entry(bank)["meetings"].append(meeting)
 
@@ -360,13 +362,21 @@ def rate_board(
             # The latest dated decision; an ended meeting without an end date never displaces it.
             dated = [m for m in ended if m["_end"] is not None]
             last = (dated or ended)[-1]
-            winners = [b for b in last["buckets"] if b and b["price"] is not None
-                       and b["price"] >= SETTLED]  # fmt: skip
+            # The winner is read from every stored bucket of the meeting, not only those
+            # selected: the settled contract may be outside the project. Selected buckets reuse
+            # the prices already read; the others are read now, for this one meeting.
+            shown = {b["market_id"]: b["price"] for b in last["buckets"] if b}
+            winners = []
+            for market_id, label in last["_stored"]:
+                price = (shown[market_id] if market_id in shown
+                         else _prices(workspace, market_id, None)["price"])  # fmt: skip
+                if price is not None and price >= SETTLED:
+                    winners.append((label, market_id))
             entry["last_decision"] = {
                 "event_id": last["event_id"], "title": last["title"],
                 "trading_end": last["trading_end"],
-                "settled_bucket": winners[0]["label"] if len(winners) == 1 else None,
-                "settled_market_id": winners[0]["market_id"] if len(winners) == 1 else None,
+                "settled_bucket": winners[0][0] if len(winners) == 1 else None,
+                "settled_market_id": winners[0][1] if len(winners) == 1 else None,
                 "warnings": list(last["warnings"]),
             }  # fmt: skip
             entry["earlier_decisions"] = len(ended) - 1

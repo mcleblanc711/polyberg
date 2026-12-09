@@ -40,7 +40,8 @@ edge, spec or constraint.
      a warning, kept on the last decision when the meeting has ended.
    - One read of the event's stored contracts decides its shape, end and lifecycle (for meetings
      and other markets alike); the cells and listed contracts are the selected ones from that
-     same read.
+     same read. The last decision's winner is read from every stored bucket of that meeting,
+     so it is found even when the settled contract is outside the project.
    - Meetings are ordered by the parsed instant of their latest contract end. An ended meeting
      without an end date never displaces a dated last decision.
    - Each bucket shows the Yes price of the latest snapshot by retrieval time: the midpoint
