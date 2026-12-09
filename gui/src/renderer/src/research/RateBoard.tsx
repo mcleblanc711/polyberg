@@ -68,7 +68,7 @@ export function BankBoard({bank, compare, onOpen}: {bank: RateBank; compare: boo
       </tr>)}</tbody></table> : <p className="muted">No upcoming meeting stored for this bank.</p>}
     {bank.other_markets.map(o => <details key={o.event_id} className="rate-other"><summary>{o.title} · {o.markets.length} contracts · raw prices</summary>
       {o.warnings.map(w => <p className="warning" key={w}>{w}</p>)}
-      <ul>{o.markets.filter(m => !m.ended).map(m => <li key={m.market_id}><button className="research-link" onClick={() => onOpen(m.market_id)}>{m.question}</button> {px(m.price)}{compare && <b className={tone(m.delta)}> {m.delta == null ? 'no baseline' : signedPx(m.delta)}</b>}</li>)}</ul>
+      <ul>{o.markets.map(m => <li key={m.market_id}><button className="research-link" onClick={() => onOpen(m.market_id)}>{m.question}</button>{m.ended && <> <span className="badge ended">ended</span></>} {px(m.price)}{compare && <b className={tone(m.delta)}> {m.delta == null ? 'no baseline' : signedPx(m.delta)}</b>}</li>)}</ul>
     </details>)}
   </section>
 }

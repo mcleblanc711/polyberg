@@ -26,6 +26,8 @@ export function useMarketSelection(markets: ResearchMarket[]): {
     select(id)
     if (markets.some(m => m.identification.market_id === id)) return
     const mine = token.current
+    // A copy from an earlier open must not stand in for this load's loading or error state.
+    setLoaded(null)
     setPending(id)
     void window.research.request<ResearchMarket>({operation: 'show', market: id})
       .then(m => { if (token.current === mine) setLoaded(m) })
