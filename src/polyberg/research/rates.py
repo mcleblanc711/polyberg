@@ -389,7 +389,9 @@ def rate_board(
             meeting["cumulative_expected_bps"] = running
             meeting["baseline_cumulative_expected_bps"] = base_running
         others = sorted(
-            (o for o in entry["other_markets"] if not o["ended"]),
+            # An ended event is hidden unless it carries a warning (a mixed or duplicate-bucket
+            # event): those are never dropped silently, and stay listed marked as ended.
+            (o for o in entry["other_markets"] if not o["ended"] or o["warnings"]),
             key=lambda o: _order(o["_end"], o["event_id"]),
         )
         entry["meetings"] = [_public(m) for m in upcoming]

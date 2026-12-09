@@ -534,3 +534,35 @@ def test_the_last_decision_reads_its_winner_from_every_stored_bucket(rates):
     assert rates.select(project="rates") == ["912"]
     last = dispatch(rates, Request(operation="rate_board", project="rates"))["banks"][0]["last_decision"]
     assert (last["settled_bucket"], last["settled_market_id"]) == ("+25", "913")
+
+
+# Round 6 finding.
+
+
+def test_an_ended_mixed_event_stays_listed_with_its_warning(rates):
+    raw = boc_event("800", "July", JULY, "2031-07-20T00:00:00Z", base=920)
+    raw["markets"] = raw["markets"][:2]
+    raw["markets"][0]["closed"] = True
+    raw["markets"][1]["question"] = "Will the Bank of Canada surprise markets in July?"
+    put(rates, raw, T1)
+    raw["markets"][1]["closed"] = True
+    put(rates, raw, T2)
+    [boc] = dispatch(rates, Request(operation="rate_board", project="rates"))["banks"]
+    [other] = boc["other_markets"]
+    assert other["event_id"] == "800" and other["ended"] is True
+    assert other["warnings"] == ["Some contracts in this event could not be read as rate buckets"]
+    assert [(m["market_id"], m["ended"]) for m in other["markets"]] == [("920", True), ("921", True)]
+    assert all(m["price"] is not None for m in other["markets"])
+
+
+def test_an_ended_event_without_a_warning_is_still_hidden(rates):
+    path = {"id": "850", "title": "Fed decisions December 2026 to March 2027?", "markets": [
+        {"id": "950", "question": "Will the Fed hike, pause, then cut?", "conditionId": "0x950",
+         "outcomes": '["Yes", "No"]', "outcomePrices": '["0", "1"]', "clobTokenIds": '["9501", "9502"]',
+         "active": True, "closed": False, "endDate": "2031-03-20T00:00:00Z"}]}  # fmt: skip
+    put(rates, path, T1)
+    [fed] = dispatch(rates, Request(operation="rate_board", project="rates"))["banks"]
+    assert [o["event_id"] for o in fed["other_markets"]] == ["850"]
+    path["markets"][0]["closed"] = True
+    put(rates, path, T2)
+    assert dispatch(rates, Request(operation="rate_board", project="rates"))["banks"] == []
