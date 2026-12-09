@@ -27,6 +27,8 @@ python -m polyberg.cli research list
 
 Only supported HTTPS Polymarket hosts and path shapes are accepted. A condition ID without `condition:` is rejected. Closed markets can be followed; unavailable books and rules are shown as missing, never filled from unrelated data. Use `search --include-closed` to include closed search results.
 
+Ended markets are hidden by default from `list`, from search results and from the desktop sidebar. A market is ended when Polymarket reports it closed, archived or inactive, or when it is still stored as active but its trading end passed more than 36 hours ago (a row not refreshed since it closed). An unknown lifecycle is never hidden by date. The grace keeps a market with a placeholder end date visible on its announcement day. Pass `list --include-closed` or `search --include-closed`, or tick **Show closed** in the desktop app (the choice is remembered), to see them. Hiding changes only the listing: project membership, refresh, packets and the hedge explorer still see every market, and the affected list keeps ended markets with a badge. A search result's event still counts every child contract, because following an event follows all of them.
+
 ## Organize, refresh and investigate
 
 Commands using `MARKET_ID` below expect the stored Gamma ID, not a legacy registry key.

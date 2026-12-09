@@ -689,7 +689,8 @@ def test_list_includes_cached_summaries_without_network(venued):
     w, adjacent, _ = venued
     links.link(w, "900001", "kalshi", T25, relation="same", orientation="same")
     calls, before = len(adjacent.calls), w.db.total_changes
-    result = dispatch(w, Request(operation="list"))
+    # The synthetic markets ended in November 2026; ask for ended markets too.
+    result = dispatch(w, Request(operation="list", include_closed=True))
     assert len(adjacent.calls) == calls and w.db.total_changes == before
     (summary,) = result["venues"]["900001"]
     assert summary["venue"] == "kalshi" and summary["gap_pp"] == 4.0

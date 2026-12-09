@@ -100,6 +100,9 @@ def build_parser() -> argparse.ArgumentParser:
             _selection(p)
         if op == "list":
             p.add_argument("--all", dest="all_markets", action="store_true")
+            p.add_argument(
+                "--include-closed", action="store_true", help="Also list ended markets"
+            )
         if op in {
             "show",
             "unfollow",

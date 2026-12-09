@@ -185,6 +185,8 @@ export interface ResearchList {
   markets: ResearchMarket[]; projects: { name: string; created_at: string }[]
   activity: Record<string, ResearchActivity>; events: Record<string, ResearchEventContext>
   venues: Record<string, VenueSummary[]>
+  // Ended markets left out of this listing (absent from older responses).
+  hidden_closed?: number
 }
 export interface ResearchPricePoint { t: number; p: number; r: number }
 export interface ResearchPriceSeries {
@@ -206,8 +208,12 @@ export interface ResearchRulesChange {
 }
 export interface ResearchRulesResult { versions: ResearchRules[]; changes: Record<string, ResearchRulesChange> }
 export interface ResearchDiscovery {
-  events: {event_id: string; title: string; expected_market_ids: string[]}[]
+  // expected_market_ids is every child (following an event follows all of them); contracts
+  // lists only the children shown, which leaves out ended ones unless include_closed is set;
+  // open_market_ids is every child that has not ended, in both modes.
+  events: {event_id: string; title: string; expected_market_ids: string[]; contracts?: ResearchIdentity[]; open_market_ids?: string[]}[]
   markets: {identification: ResearchIdentity; warnings: string[]}[]; warnings: string[]
+  hidden_closed?: number
 }
 export interface ResearchPacketResult {
   packet_id: string; snapshot_sha256: string
@@ -398,7 +404,7 @@ export interface AffectedStep {
 }
 export interface AffectedResult {
   market_id: string; depth: number
-  affected: {market_id: string; question: string; distance: number; path: AffectedStep[]}[]
+  affected: {market_id: string; question: string; lifecycle?: string; ended?: boolean; distance: number; path: AffectedStep[]}[]
 }
 // A saved hedge study (polyberg.research.studies); the result is the HedgeAnalysis as computed.
 export interface HedgeStudySummary {

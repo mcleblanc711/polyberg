@@ -128,7 +128,8 @@ def test_refresh_reads_open_interest_once_for_all_selected_markets(viewer):
 def test_list_returns_activity_and_event_context_beside_packet_markets(viewer):
     w = viewer
     w.follow("event:synthetic-week")
-    result = dispatch(w, Request(operation="list"))
+    # The synthetic markets ended in November 2026; ask for ended markets too.
+    result = dispatch(w, Request(operation="list", include_closed=True))
     assert set(result["activity"]) == {"900001", "900002", "900003"}
     assert result["events"]["700001"]["description"] == "Event description is not contract rules."
     assert result["events"]["700001"]["page_url"] == "https://polymarket.com/event/synthetic-week"
