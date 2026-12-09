@@ -209,8 +209,9 @@ export interface ResearchRulesChange {
 export interface ResearchRulesResult { versions: ResearchRules[]; changes: Record<string, ResearchRulesChange> }
 export interface ResearchDiscovery {
   // expected_market_ids is every child (following an event follows all of them); contracts
-  // lists only the children shown, which leaves out ended ones unless include_closed is set.
-  events: {event_id: string; title: string; expected_market_ids: string[]; contracts?: ResearchIdentity[]}[]
+  // lists only the children shown, which leaves out ended ones unless include_closed is set;
+  // open_market_ids is every child that has not ended, in both modes.
+  events: {event_id: string; title: string; expected_market_ids: string[]; contracts?: ResearchIdentity[]; open_market_ids?: string[]}[]
   markets: {identification: ResearchIdentity; warnings: string[]}[]; warnings: string[]
   hidden_closed?: number
 }
