@@ -129,4 +129,16 @@ describe('opening a contract by ID', () => {
     const back = draw()
     expect(back.market).toBe(markets[0]); expect(back.failed).toBeNull()
   })
+  it('only the newest of two opens of the same contract updates the pane', async () => {
+    const markets = [listed('922')]
+    const draw = () => render(() => useMarketSelection(markets))
+    draw().open('923')
+    draw().open('923')
+    calls[0].reject(new Error('first failed')); await settle()
+    const between = draw()
+    expect(between.loading).toBe(true); expect(between.failed).toBeNull()
+    const hidden = listed('923')
+    calls[1].resolve(hidden); await settle()
+    expect(draw().market).toBe(hidden)
+  })
 })

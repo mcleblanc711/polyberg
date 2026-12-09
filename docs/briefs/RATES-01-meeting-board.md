@@ -38,8 +38,9 @@ edge, spec or constraint.
    - A meeting is an event whose stored contracts (every stored contract of the event, not only
      those selected) all parse to distinct buckets of one bank. Missing buckets are listed with
      a warning, kept on the last decision when the meeting has ended.
-   - One read of the event's stored contracts decides its shape, end and lifecycle; the cells and
-     listed contracts are the selected ones from that same read.
+   - One read of the event's stored contracts decides its shape, end and lifecycle (for meetings
+     and other markets alike); the cells and listed contracts are the selected ones from that
+     same read.
    - Meetings are ordered by the parsed instant of their latest contract end. An ended meeting
      without an end date never displaces a dated last decision.
    - Each bucket shows the Yes price of the latest snapshot by retrieval time: the midpoint
@@ -68,7 +69,8 @@ edge, spec or constraint.
      answer is shown only while its project and comparison are still selected.
    - Clicking a price opens that contract, loading it by ID when the sidebar does not list it
      (for example an ended contract with Show closed off). If that load fails, the pane says so
-     for that contract instead of showing another.
+     for that contract instead of showing another. Only the newest open or selection may update
+     the pane, even when the same contract is opened twice.
    - One table per bank: meetings as rows, the five buckets, Σ (flagged when more than 3 points
      from 1), E[Δ] and cumulative E[Δ]. Clicking a price opens its contract.
    - "Compare with": none, 1 h, 6 h, 24 h or a chosen local time (seeded an hour ago), saved as

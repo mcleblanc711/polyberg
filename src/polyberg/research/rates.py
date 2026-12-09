@@ -318,7 +318,7 @@ def rate_board(
             listed = [m for m in stored if m.market_id in chosen]
             other = {
                 "event_id": event_id, "title": title, "trading_end": end_text, "_end": end_at,
-                "ended": all(is_ended(m, now) for m in listed), "warnings": warnings,
+                "ended": all(is_ended(m, now) for m in stored), "warnings": warnings,
                 "markets": sorted(({"market_id": m.market_id, "question": m.question,
                                     "ended": is_ended(m, now),
                                     **_prices(workspace, m.market_id, at)}
