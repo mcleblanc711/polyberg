@@ -117,4 +117,16 @@ describe('opening a contract by ID', () => {
     calls[0].resolve(listed('923')); await settle()
     expect(draw().market).toBe(markets[0])
   })
+  it('keeps the requested ID and reports a failed load instead of showing another contract', async () => {
+    const markets = [listed('922')]
+    const draw = () => render(() => useMarketSelection(markets))
+    draw().open('923')
+    calls[0].reject(new Error('disk I/O error')); await settle()
+    const after = draw()
+    expect(after.market).toBeUndefined(); expect(after.loading).toBe(false)
+    expect(after.failed).toEqual({id: '923', message: 'disk I/O error'})
+    draw().select('922')
+    const back = draw()
+    expect(back.market).toBe(markets[0]); expect(back.failed).toBeNull()
+  })
 })

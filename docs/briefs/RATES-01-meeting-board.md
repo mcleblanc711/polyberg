@@ -29,7 +29,7 @@ edge, spec or constraint.
      - BoE "Bank of England increases interest rates by …", "No change in Bank of England’s
        interest rates …" and "decrease the Bank Rate by …".
    - Each wording is matched as a whole sentence (case-insensitive, spaces collapsed), and
-     only 25 and 50+ moves map to buckets. Anything else (other sizes, decimals, "at least",
+     only 25 and 50+ moves map to buckets. The sentence must name its own bank and no other. Anything else (other sizes, decimals, "at least",
      counts, paths, two banks, extra clauses) is None: never guessed.
    - Bank names match in any case, except that the Fed is matched only as "Fed" or "FED" (the
      lower-case word is a verb).
@@ -38,7 +38,10 @@ edge, spec or constraint.
    - A meeting is an event whose stored contracts (every stored contract of the event, not only
      those selected) all parse to distinct buckets of one bank. Missing buckets are listed with
      a warning, kept on the last decision when the meeting has ended.
-   - Meetings are ordered by the parsed instant of their latest contract end.
+   - One read of the event's stored contracts decides its shape, end and lifecycle; the cells and
+     listed contracts are the selected ones from that same read.
+   - Meetings are ordered by the parsed instant of their latest contract end. An ended meeting
+     without an end date never displaces a dated last decision.
    - Each bucket shows the Yes price of the latest snapshot by retrieval time: the midpoint
      read in that refresh, else the displayed price, and its source. A value the workspace only
      retained from an earlier refresh after a failed read is not a current price. The Yes outcome
@@ -57,13 +60,15 @@ edge, spec or constraint.
      several banks, or mixing read and unread contracts, carry a warning. Markets naming no bank
      are left out.
    - `since` must be an ISO 8601 date or date-time (`T` separator, `Z`/`±HH:MM`/no zone) of at
-     most 40 characters with real calendar values, in Python and in the desktop validator.
+     most 40 characters with real calendar values, hours 00–23, minutes and seconds 00–59 and
+     offsets up to ±23:59, in Python and in the desktop validator alike.
 3. **RPC and CLI**: `rate_board` (`project`, `since`), `research rate-board --project --since`.
 4. **GUI** (`RateBoard.tsx`).
    - **Rate meetings** in the research toolbar opens the board for the selected project. An
      answer is shown only while its project and comparison are still selected.
    - Clicking a price opens that contract, loading it by ID when the sidebar does not list it
-     (for example an ended contract with Show closed off).
+     (for example an ended contract with Show closed off). If that load fails, the pane says so
+     for that contract instead of showing another.
    - One table per bank: meetings as rows, the five buckets, Σ (flagged when more than 3 points
      from 1), E[Δ] and cumulative E[Δ]. Clicking a price opens its contract.
    - "Compare with": none, 1 h, 6 h, 24 h or a chosen local time (seeded an hour ago), saved as

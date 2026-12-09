@@ -108,8 +108,11 @@ SETTLED = 0.99
 MAX_SINCE = 40
 # The workspace marks a value kept from an earlier refresh after a failed read with this text.
 _RETAINED = "Historical {field} retained after failed public read"
+# Clock and offset ranges are checked here, not left to datetime: Python reads "24:00" as the
+# next midnight and folds an offset of "+05:60" into "+06:00". The desktop refuses both.
 _ISO = re.compile(
-    r"\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})?)?"
+    r"\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?"
+    r"(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?)?"
 )
 
 
@@ -138,7 +141,8 @@ def parse_rate_bucket(question: str) -> RateBucket | None:
     text = " ".join(question.split())
     for bank, pattern in _COMPILED:
         match = pattern.fullmatch(text)
-        if match is None:
+        # The sentence must name its own bank and no other (e.g. "… after the ECB meeting").
+        if match is None or banks_named(text) != {bank}:
             continue
         groups = match.groupdict()
         if groups.get("dir") is None:
@@ -285,13 +289,20 @@ def rate_board(
 
     for event_id, markets in by_event.items():
         title = titles.get(event_id, "")
-        # The event's shape is decided on every stored contract of it, not only those selected.
-        stored = _siblings(workspace, event_id) if markets[0].event_id else markets
-        parsed_all = [parse_rate_bucket(m.question) for m in stored]
-        shape_banks = {b.bank for b in parsed_all if b}
-        keys = [b.key for b in parsed_all if b]
-        meeting_shaped = all(parsed_all) and len(shape_banks) == 1 and len(keys) == len(set(keys))
-        end_at, end_text = _end(markets)
+        # One read of the event decides everything below: its shape, end and lifecycle come from
+        # every stored contract of it (not only those selected); its cells and listed contracts
+        # are the selected ones, taken from that same read.
+        siblings = _siblings(workspace, event_id) if markets[0].event_id else []
+        stored = list({**{m.market_id: m for m in markets},
+                       **{m.market_id: m for m in siblings}}.values())  # fmt: skip
+        chosen = {m.market_id for m in markets}
+        parsed = [(m, parse_rate_bucket(m.question)) for m in stored]
+        shape_banks = {b.bank for _, b in parsed if b}
+        keys = [b.key for _, b in parsed if b]
+        meeting_shaped = (
+            all(b for _, b in parsed) and len(shape_banks) == 1 and len(keys) == len(set(keys))
+        )
+        end_at, end_text = _end(stored)
         if not meeting_shaped:
             named = set().union(banks_named(title), *(banks_named(m.question) for m in stored))
             if not named:
@@ -300,35 +311,36 @@ def rate_board(
             if len(named) > 1:
                 names = ", ".join(BANKS[b] for b in sorted(named, key=list(BANKS).index))
                 warnings.append(f"This event names several banks: {names}")
-            if any(parsed_all) and not all(parsed_all):
+            if any(b for _, b in parsed) and not all(b for _, b in parsed):
                 warnings.append("Some contracts in this event could not be read as rate buckets")
             if len(keys) != len(set(keys)):
                 warnings.append("Two contracts read as the same bucket")
+            listed = [m for m in stored if m.market_id in chosen]
             other = {
                 "event_id": event_id, "title": title, "trading_end": end_text, "_end": end_at,
-                "ended": all(is_ended(m, now) for m in markets), "warnings": warnings,
+                "ended": all(is_ended(m, now) for m in listed), "warnings": warnings,
                 "markets": sorted(({"market_id": m.market_id, "question": m.question,
                                     "ended": is_ended(m, now),
                                     **_prices(workspace, m.market_id, at)}
-                                   for m in markets), key=lambda x: x["market_id"]),
+                                   for m in listed), key=lambda x: x["market_id"]),
             }  # fmt: skip
             for bank in named:
                 bank_entry(bank)["other_markets"].append(other)
             continue
         bank = shape_banks.pop()
-        buckets = {}
-        for m in markets:
-            b = parse_rate_bucket(m.question)
-            buckets[b.key] = {"key": b.key, "label": b.label, "market_id": m.market_id,
-                              "question": m.question, "ended": is_ended(m, now),
-                              **_prices(workspace, m.market_id, at)}  # fmt: skip
+        buckets = {
+            b.key: {"key": b.key, "label": b.label, "market_id": m.market_id,
+                    "question": m.question, "ended": is_ended(m, now),
+                    **_prices(workspace, m.market_id, at)}
+            for m, b in parsed if b and m.market_id in chosen
+        }  # fmt: skip
         missing = [label for key, _, _, label in BUCKETS if key not in buckets]
         meeting = {
             "event_id": event_id,
             "title": title,
             "trading_end": end_text,
             "_end": end_at,
-            "ended": all(is_ended(m, now) for m in markets),
+            "ended": all(is_ended(m, now) for m in stored),
             "buckets": [buckets.get(key) for key, _, _, _ in BUCKETS],
             "sum": round(sum(b["price"] for b in buckets.values() if b["price"] is not None), 6),
             "expected_change_bps": _expected(buckets, "price"),
@@ -345,7 +357,9 @@ def rate_board(
         ended = [m for m in meetings if m["ended"]]
         upcoming = [m for m in meetings if not m["ended"]]
         if ended:
-            last = ended[-1]
+            # The latest dated decision; an ended meeting without an end date never displaces it.
+            dated = [m for m in ended if m["_end"] is not None]
+            last = (dated or ended)[-1]
             winners = [b for b in last["buckets"] if b and b["price"] is not None
                        and b["price"] >= SETTLED]  # fmt: skip
             entry["last_decision"] = {
