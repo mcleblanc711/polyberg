@@ -260,6 +260,23 @@ python -m polyberg.cli research observations --observable portwatch:hormuz:trans
    - A scope PortWatch does not publish (LNG, LPG, plain "bulk") gives no read-out and says why.
 5. **Packets.** Context packets (`--context`) add `## Observed data`: per selected spec, the read-out and the window's values with when each was first seen.
 
+## Rate meetings board
+
+```bash
+python -m polyberg.cli research rate-board --project rate-decisions
+python -m polyberg.cli research rate-board --project rate-decisions --since 2026-12-09T14:00:00Z
+```
+
+A read-only view of stored central-bank decision markets (Bank of Canada, Fed, ECB, Bank of England, Bank of Japan), one row per meeting in meeting order, with the five change buckets (−50+, −25, hold, +25, +50+). Nothing is written, related or constrained. In the desktop app, **Rate meetings** in the research toolbar opens it for the selected project (or followed markets); clicking a price opens that contract.
+
+- **Buckets are read from contract questions by fixed patterns**, for example "Will the Bank of Canada increase the target for the overnight rate by 25 bps at the January interest rate announcement?". A question that does not name exactly one bank, one direction (or "no change") and one amount is not guessed. An event is a meeting only when every stored contract reads as a distinct bucket of one bank; path markets ("hike-pause-cut"), counts of cuts and mixed events are listed under the bank with raw prices only.
+- **Prices** are the Yes midpoint of the latest refresh, or the displayed price when no midpoint was read. **Σ** is the raw sum (overround is shown, never rescaled).
+- **E[Δ]** is the expected change on the normalised buckets, with a 50+ bucket valued at ±50 bp: an assumption, labelled as one. **Cumulative E[Δ]** adds the per-meeting expectations; linearity of expectation holds whatever the dependence between meetings, so it needs no independence assumption, but it is not a joint distribution.
+- **Compare with** (`--since`): every price and expectation is compared with the latest snapshot at or before that time, so a repricing after an announcement (how January moves when December resolves) reads directly. A market first stored after that time shows "no baseline".
+- **Ended meetings** collapse into the bank's last decision. Its bucket is the one whose Yes price settled at 99¢ or more: read from prices, not the official record.
+
+Decision specs and event families (see [RATES-00](briefs/RATES-00-assessment.md), M09 and M10) replace this title reading later.
+
 ## Build and reuse packets
 
 ```bash
@@ -277,7 +294,7 @@ Use `--db PATH` before the namespace or after the research/packet subcommand, or
 
 ## Desktop
 
-From `gui/`, run `npm ci` and `npm run dev`. The app opens **Market research**, showing followed markets or an empty-state prompt. Search public events, follow one contract or the entire event, filter by project, and use **All saved** to recover unfollowed/archived research. The detail tabs expose outcomes, timestamps, identifiers, rules/history, sourced annotations, categorized research, explicit relationships/comparison, and frozen exports. **Overview** adds a price-history chart (span buttons, outcome toggles, fit-range, refetch, hover readout), a market-activity card and the event context. **Book** loads read-only depth on demand. **Venues** compares linked Kalshi and Manifold markets with Polymarket (kind badges, difference for `same` links only, rules side by side) and finds candidates you confirm after reading the venue's rules; the Overview card summarizes cached links. **Rules** shows the public resolution status and what changed from the previous version. Sidebar rows show each contract's first-outcome price and 24h change. **Refresh followed** (or **Refresh project**) refreshes the current view. **Relationships** lists the contracts this one affects (depth 1–3). **Hedge** saves the analysis shown as a study and lists saved studies. The export tab supports contract, event, current project, or followed-market scope, with **Include context (packet v2)** off by default; all four files are written locally and the selected representation can be copied to the clipboard.
+From `gui/`, run `npm ci` and `npm run dev`. The app opens **Market research**, showing followed markets or an empty-state prompt. Search public events, follow one contract or the entire event, filter by project, and use **All saved** to recover unfollowed/archived research. The detail tabs expose outcomes, timestamps, identifiers, rules/history, sourced annotations, categorized research, explicit relationships/comparison, and frozen exports. **Overview** adds a price-history chart (span buttons, outcome toggles, fit-range, refetch, hover readout), a market-activity card and the event context. **Book** loads read-only depth on demand. **Venues** compares linked Kalshi and Manifold markets with Polymarket (kind badges, difference for `same` links only, rules side by side) and finds candidates you confirm after reading the venue's rules; the Overview card summarizes cached links. **Rules** shows the public resolution status and what changed from the previous version. Sidebar rows show each contract's first-outcome price and 24h change. **Refresh followed** (or **Refresh project**) refreshes the current view. **Relationships** lists the contracts this one affects (depth 1–3). **Rate meetings** opens the rate-meetings board. **Show closed** brings back ended markets, hidden by default. **Hedge** saves the analysis shown as a study and lists saved studies. The export tab supports contract, event, current project, or followed-market scope, with **Include context (packet v2)** off by default; all four files are written locally and the selected representation can be copied to the clipboard.
 
 **Legacy portfolio** is an explicit selection. Its provider and screens load only then; failures stay in that workspace and the top-level switch remains available. Returning to research revokes legacy IPC access and stops the legacy watcher. Research watches only its configured database/sidecars and research export directory.
 
