@@ -433,3 +433,72 @@ def test_accepted_time_shapes():
     for value in ("2031-06-03", "2031-06-03T18:00", "2031-06-03T18:00:00.000Z",
                   "2031-06-03T13:00:00-05:00"):  # fmt: skip
         assert parse_since(value) is not None
+
+
+# Round 2 findings.
+
+
+def test_a_supported_wording_naming_a_second_bank_does_not_parse():
+    assert parse_rate_bucket("Will the Fed increase interest rates by 25 bps after the ECB meeting?") is None
+    assert parse_rate_bucket("Will the Bank of Canada make no change to the target for the overnight rate at the Fed interest rate announcement?") is None
+
+
+def test_meeting_end_and_lifecycle_come_from_every_stored_contract(rates):
+    raw = boc_event("800", "July", JULY, "2031-07-20T00:00:00Z", base=920)
+    raw["markets"][0].update(closed=True, endDate="2031-07-10T00:00:00Z")
+    put(rates, raw, T1)
+    for mid in ("921", "922", "923", "924"):
+        rates.membership(mid, "rates", add=False)
+    later = datetime(2031, 7, 16, tzinfo=UTC)
+    for board in (rate_board(rates, "rates", now=later), rate_board(rates, now=later)):
+        [boc] = board["banks"]
+        assert boc["last_decision"] is None
+        [meeting] = boc["meetings"]
+        assert meeting["trading_end"] == "2031-07-20T00:00:00Z"
+    # The project's cells are still only its own contracts.
+    cells = rate_board(rates, "rates", now=later)["banks"][0]["meetings"][0]["buckets"]
+    assert [c and c["market_id"] for c in cells] == ["920", None, None, None, None]
+
+
+def test_a_refresh_between_reads_cannot_break_the_board(rates, monkeypatch):
+    raw = boc_event("800", "July", JULY, "2031-07-15T00:00:00Z", base=920)
+    raw["markets"][0]["question"] = "Will the Bank of Canada surprise markets in July?"
+    put(rates, raw, T1)
+    from polyberg.research import rates as module
+
+    original = module._siblings
+
+    def refreshed_first(workspace, event_id):
+        put(rates, boc_event("800", "July", JULY, "2031-07-15T00:00:00Z", base=920), T2)
+        monkeypatch.setattr(module, "_siblings", original)
+        return original(workspace, event_id)
+
+    monkeypatch.setattr(module, "_siblings", refreshed_first)
+    [boc] = rate_board(rates, "rates", now=NOW)["banks"]
+    assert len(boc["meetings"]) + len(boc["other_markets"]) == 1
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["2031-06-03T18:00:00+05:60", "2031-06-03T24:00", "2031-06-03T18:00:00+24:00",
+     "2031-06-03T18:60", "2031-06-03T18:00:60Z"],
+)  # fmt: skip
+def test_clock_and_offset_ranges_match_the_desktop(rates, value, capsys):
+    with pytest.raises(ValueError, match="ISO 8601"):
+        parse_since(value)
+    with pytest.raises(ValueError, match="ISO 8601"):
+        dispatch(rates, Request(operation="rate_board", project="rates", since=value))
+    assert main(["--db", str(rates.store.path), "research", "rate-board", "--since", value]) != 0
+    capsys.readouterr()
+
+
+def test_an_undated_ended_meeting_does_not_displace_a_dated_decision(rates):
+    put(rates, boc_event("798", "May", [0, 0, 1.0, 0, 0], "2031-05-20T00:00:00Z", closed=True,
+                         base=900), T1)  # fmt: skip
+    undated = boc_event("797", "April", [0, 0, 1.0, 0, 0], "2031-04-20T00:00:00Z", closed=True,
+                        base=890)  # fmt: skip
+    for m in undated["markets"]:
+        m.pop("endDate")
+    put(rates, undated, T1)
+    last = rate_board(rates, "rates", now=NOW)["banks"][0]["last_decision"]
+    assert last["event_id"] == "798"

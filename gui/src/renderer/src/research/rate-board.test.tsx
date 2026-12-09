@@ -57,7 +57,7 @@ describe('rate-meetings board', () => {
     for (const ok of ['2031-06-03', '2031-06-03T18:00', '2031-06-03T18:00:00.000Z', '2031-06-03T13:00:00-05:00', '2032-02-29T00:00:00Z'])
       expect(isIsoTime(ok)).toBe(true)
     for (const bad of ['12/09/2026', '2031-02-30T12:00:00Z', '2031-02-29', '2031-06-03x18:00:00Z', '2031-06-03 18:00', '2031-06-03T24:00',
-      '2031-06-03T18:60', '2031-13-01', '2031-06-03T18:00:00.1234567Z', '2031-06-03T18:00:00+24:00', '', '2031-06-03T18:00:00Z' + ' '.repeat(30)])
+      '2031-06-03T18:60', '2031-13-01', '2031-06-03T18:00:00.1234567Z', '2031-06-03T18:00:00+24:00', '2031-06-03T18:00:00+05:60', '2031-06-03T18:00:60Z', '', '2031-06-03T18:00:00Z' + ' '.repeat(30)])
       expect(isIsoTime(bad), bad).toBe(false)
     expect(() => validateResearchRequest({operation: 'rate_board', since: '2031-02-30T12:00:00Z'})).toThrow('Invalid since time')
     expect(() => validateResearchRequest({operation: 'rate_board', since: '12/09/2026'})).toThrow('Invalid since time')
