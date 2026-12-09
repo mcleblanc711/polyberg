@@ -502,3 +502,22 @@ def test_an_undated_ended_meeting_does_not_displace_a_dated_decision(rates):
     put(rates, undated, T1)
     last = rate_board(rates, "rates", now=NOW)["banks"][0]["last_decision"]
     assert last["event_id"] == "798"
+
+
+# Round 3 finding.
+
+
+def test_an_open_mixed_event_stays_when_only_its_ended_contract_is_selected(rates):
+    raw = boc_event("800", "July", JULY, "2031-07-20T00:00:00Z", base=920)
+    raw["markets"] = raw["markets"][:2]
+    raw["markets"][0].update(closed=True, endDate="2031-06-01T00:00:00Z")
+    raw["markets"][1]["question"] = "Will the Bank of Canada surprise markets in July?"
+    put(rates, raw, T1)
+    rates.membership("921", "rates", add=False)
+    rates.set_followed("921", False)
+    for board in (rate_board(rates, "rates", now=NOW), rate_board(rates, now=NOW)):
+        [boc] = board["banks"]
+        [other] = boc["other_markets"]
+        assert other["event_id"] == "800" and other["ended"] is False
+        assert other["warnings"] == ["Some contracts in this event could not be read as rate buckets"]
+        assert [m["market_id"] for m in other["markets"]] == ["920"]

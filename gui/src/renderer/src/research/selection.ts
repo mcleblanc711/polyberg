@@ -13,21 +13,24 @@ export function useMarketSelection(markets: ResearchMarket[]): {
   const [loaded, setLoaded] = useState<ResearchMarket | null>(null)
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<{id: string; message: string} | null>(null)
-  const latest = useRef<string | null>(null)
+  // Every select or open takes a new token; only the newest request may update the pane, even
+  // when the same contract is opened twice.
+  const token = useRef(0)
   const listed = markets.find(m => m.identification.market_id === selected)
   const extra = loaded && loaded.identification.market_id === selected ? loaded : undefined
   const loading = !listed && !extra && selected !== null && pending === selected
   const failed = !listed && !extra && error && error.id === selected ? error : null
   const market = listed || extra || (loading || failed ? undefined : markets[0])
-  const select = (id: string): void => { latest.current = id; setPending(null); setError(null); setSelected(id) }
+  const select = (id: string): void => { token.current++; setPending(null); setError(null); setSelected(id) }
   const open = (id: string): void => {
     select(id)
     if (markets.some(m => m.identification.market_id === id)) return
+    const mine = token.current
     setPending(id)
     void window.research.request<ResearchMarket>({operation: 'show', market: id})
-      .then(m => { if (latest.current === id) setLoaded(m) })
-      .catch((e: Error) => { if (latest.current === id) setError({id, message: e.message || String(e)}) })
-      .finally(() => { if (latest.current === id) setPending(null) })
+      .then(m => { if (token.current === mine) setLoaded(m) })
+      .catch((e: Error) => { if (token.current === mine) setError({id, message: e.message || String(e)}) })
+      .finally(() => { if (token.current === mine) setPending(null) })
   }
   return {market, loading, failed, select, open}
 }
