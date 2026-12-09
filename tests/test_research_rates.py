@@ -521,3 +521,16 @@ def test_an_open_mixed_event_stays_when_only_its_ended_contract_is_selected(rate
         assert other["event_id"] == "800" and other["ended"] is False
         assert other["warnings"] == ["Some contracts in this event could not be read as rate buckets"]
         assert [m["market_id"] for m in other["markets"]] == ["920"]
+
+
+# Round 5 finding.
+
+
+def test_the_last_decision_reads_its_winner_from_every_stored_bucket(rates):
+    put(rates, boc_event("799", "June", [0, 0, 0, 1.0, 0], "2031-06-04T00:00:00Z", closed=True,
+                         base=910), T1)  # fmt: skip
+    for mid in ("910", "911", "913", "914"):
+        rates.membership(mid, "rates", add=False)
+    assert rates.select(project="rates") == ["912"]
+    last = dispatch(rates, Request(operation="rate_board", project="rates"))["banks"][0]["last_decision"]
+    assert (last["settled_bucket"], last["settled_market_id"]) == ("+25", "913")
