@@ -10,7 +10,7 @@ const arrow = (step: AffectedStep): string =>
 export function AffectedList({result}: {result: AffectedResult}): JSX.Element {
   if (!result.affected.length) return <p className="muted">No stored market is reached within {result.depth} {result.depth === 1 ? 'hop' : 'hops'}.</p>
   return <ol className="affected-list">{result.affected.map(a => <li key={a.market_id} className="research-card">
-    <strong>{a.question || a.market_id}</strong> <small className="muted">{a.market_id} · {a.distance} {a.distance === 1 ? 'hop' : 'hops'}</small>
+    <strong>{a.question || a.market_id}</strong>{a.ended && <> <span className="badge ended">{a.lifecycle === 'active' ? 'ended' : a.lifecycle || 'ended'}</span></>} <small className="muted">{a.market_id} · {a.distance} {a.distance === 1 ? 'hop' : 'hops'}</small>
     <p className="affected-path">{result.market_id} {a.path.map((s, i) => <span key={i}><span className={`badge ${s.relationship_class}`}>{arrow(s)}</span>{s.verified && <small className="success"> verified</small>} {s.to} </span>)}</p>
   </li>)}</ol>
 }
