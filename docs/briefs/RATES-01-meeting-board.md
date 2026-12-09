@@ -70,7 +70,9 @@ edge, spec or constraint.
    - Clicking a price opens that contract, loading it by ID when the sidebar does not list it
      (for example an ended contract with Show closed off). If that load fails, the pane says so
      for that contract instead of showing another. Only the newest open or selection may update
-     the pane, even when the same contract is opened twice.
+     the pane, even when the same contract is opened twice, and a copy loaded by an earlier open
+     never stands in for a later load that is pending or failed.
+   - Other-market events list every selected contract, ended ones marked "ended".
    - One table per bank: meetings as rows, the five buckets, Σ (flagged when more than 3 points
      from 1), E[Δ] and cumulative E[Δ]. Clicking a price opens its contract.
    - "Compare with": none, 1 h, 6 h, 24 h or a chosen local time (seeded an hour ago), saved as

@@ -141,4 +141,18 @@ describe('opening a contract by ID', () => {
     calls[1].resolve(hidden); await settle()
     expect(draw().market).toBe(hidden)
   })
+  it('a failed reopen of a contract loaded before reports the error, not the old copy', async () => {
+    const markets = [listed('922')]
+    const draw = () => render(() => useMarketSelection(markets))
+    draw().open('923')
+    calls[0].resolve(listed('923')); await settle()
+    expect(draw().market?.identification.market_id).toBe('923')
+    draw().open('923')
+    const reloading = draw()
+    expect(reloading.loading).toBe(true); expect(reloading.market).toBeUndefined()
+    calls[1].reject(new Error('disk I/O error')); await settle()
+    const after = draw()
+    expect(after.market).toBeUndefined()
+    expect(after.failed).toEqual({id: '923', message: 'disk I/O error'})
+  })
 })

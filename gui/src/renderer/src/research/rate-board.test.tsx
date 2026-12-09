@@ -74,4 +74,15 @@ describe('rate-meetings board', () => {
     expect(new Date(seeded).getTime()).toBe(at.getTime())  // datetime-local text is read as local time
     expect(sinceIso(seeded, new Date())).toBe(at.toISOString())
   })
+  it('lists every selected contract of an other-market event, ended ones marked', () => {
+    const ended = {market_id: '920', question: 'Will the Bank of Canada decrease the rate?', ended: true, price: 0.12, price_source: 'midpoint' as const,
+      retrieved_at: null, baseline: 0.02, baseline_retrieved_at: null, delta: 0.1}
+    const mixed = {...bank, other_markets: [{event_id: '800', title: 'Mixed July', trading_end: null, ended: false,
+      warnings: ['Some contracts in this event could not be read as rate buckets'], markets: [ended]}]}
+    const html = text(<BankBoard bank={mixed} compare onOpen={() => undefined} />)
+    expect(html).toContain('1 contracts')
+    expect(html).toContain('Will the Bank of Canada decrease the rate?')
+    expect(html).toContain('12.0¢'); expect(html).toContain('+10.0¢')
+    expect(html).toContain('badge ended')
+  })
 })
