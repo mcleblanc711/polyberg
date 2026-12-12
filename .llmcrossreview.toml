@@ -6,8 +6,8 @@ name = "polyberg"
 base = "origin/main"
 
 [roles]
-builder = "claude"
-reviewer = "codex"
+builder = "codex"
+reviewer = "claude"
 same_model = "refuse"
 
 [review]
@@ -67,3 +67,6 @@ watch_paths = ["pyproject.toml", "Makefile", "gui/package.json"]
 
 [reviewer.codex]
 readable_ignored = [".venv", "gui/node_modules"]
+
+[reviewer.claude]
+model = "opus"
