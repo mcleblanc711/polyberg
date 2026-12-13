@@ -73,6 +73,7 @@ def test_historical_books_survive_reopen_refresh_and_viewer_limit(tmp_path, monk
     with Store(path) as store:
         w = Workspace(store, api)
         api.clob.store = store
+        monkeypatch.setattr(public, "utcnow", lambda: AT)
         w.follow("event:synthetic-week")
         monkeypatch.setattr(public, "utcnow", lambda: ACQUIRED)
         w.refresh([MID])
@@ -258,10 +259,12 @@ def test_copied_v7_rollback_upgrade_and_restore(tmp_path, monkeypatch, capsys):
     with closing(sqlite3.connect(work)) as db:
         assert db.execute("PRAGMA user_version").fetchone()[0] == 7
         assert not db.execute("SELECT 1 FROM sqlite_master WHERE name='outcome_depth'").fetchall()
-    monkeypatch.setattr(storage, "MIGRATIONS", storage.MIGRATIONS[:8])
+    with monkeypatch.context() as patch:
+        patch.setattr(storage, "MIGRATIONS", storage.MIGRATIONS[:8])
+        with Store(work) as store:
+            assert store.one("PRAGMA user_version")["user_version"] == 8
     with Store(work) as store:
         w = Workspace(store, client())
-        assert store.one("PRAGMA user_version")["user_version"] == 8
         assert w.snapshot_depth(snap.snapshot_id).books == {YES: None, NO: None}
         assert w.show(MID).snapshot == snap
         w.refresh([MID])

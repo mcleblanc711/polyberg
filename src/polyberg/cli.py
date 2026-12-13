@@ -51,6 +51,7 @@ def build_parser() -> argparse.ArgumentParser:
         "list",
         "show",
         "refresh",
+        "refresh-manifest",
         "rewards",
         "unfollow",
         "refollow",
@@ -100,7 +101,10 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--project", default="default")
         if op in {"list", "refresh"}:
             _selection(p)
+        if op == "refresh-manifest":
+            p.add_argument("refresh_id", nargs="?", type=int)
         if op == "refresh":
+            p.add_argument("--manifest", action="store_true", help="Include refresh evidence")
             p.add_argument(
                 "--rewards",
                 dest="include_rewards",
@@ -198,6 +202,7 @@ def build_parser() -> argparse.ArgumentParser:
         if op == "affected":
             p.add_argument("--depth", type=int, help="1 to 3 hops (default 2)")
         if op == "rate-board":
+            p.add_argument("--refresh-id", type=int)
             p.add_argument("--project", help="Project to read (default: followed markets)")
             p.add_argument(
                 "--since", help="Compare with the latest snapshot at or before this ISO time"
@@ -265,6 +270,7 @@ def build_parser() -> argparse.ArgumentParser:
         p = packet_sub.add_parser(operation)
         _db(p)
         if operation == "build":
+            p.add_argument("--refresh-id", type=int)
             _selection(p)
             p.add_argument(
                 "--context", action="store_true", help="Build packet v2 (relationship context)"

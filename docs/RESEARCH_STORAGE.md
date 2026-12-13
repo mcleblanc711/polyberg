@@ -256,6 +256,43 @@ sidecars for use with the older binary. Retain the newer file separately.
 `tests/test_m1_004_rewards.py` exercises the copied schema-8 upgrade, rollback,
 restore, immutable depth, packet hashes, reads and write failures.
 
+## Schema 10 · Refresh manifests (M1-005)
+
+Migration 10 adds two immutable tables and a market snapshot index. Back
+up a populated schema-9 database before first open. The migration runs in
+one transaction. For rollback after a successful upgrade, close all clients,
+keep the upgraded file separately and restore the backup to a clean path
+without sidecars for the older binary. Existing observations and frozen
+packet bytes are unchanged. Older snapshots have no invented refresh ID.
+
+1. `refresh_runs` assigns a database-local ID and records the requested
+   selection, known identities and start time before collecting public data.
+2. Collection uses sequential public GETs outside the write transaction.
+   Parent event responses are reused within a run. Open interest batches
+   up to 20 conditions. Books, midpoint and last trade use separate reads
+   per identified asset. Optional reward reads allow four pages per market.
+   The shared allowance is 512 attempts including retries, with no new
+   request started after 180 seconds. A request already in flight can
+   finish later. Public clients use a 15-second socket timeout.
+3. There is at most one retry per read and eight per run. For HTTP 429
+   retry only with a parsed Retry-After of zero or one second. For 502,
+   503 or 504 use that delay or 250 ms without a parsed value. Reject
+   larger parsed delays. Timeouts and interrupted bodies are not retried.
+4. A second transaction publishes successful market snapshots, failed
+   attempts, updated relationships and the single `refresh_manifests` result
+   together. Replaying publication for that ID returns the stored result.
+   A separate refresh always gets a new ID. Older market observations
+   arriving late are marked superseded. Retrieval time determines the
+   latest snapshot, with snapshot ID breaking ties.
+
+The manifest distinguishes atomic publication from simultaneous observation.
+Each component records its own acquisition time where available. The raw
+book timestamp has no assumed unit. An unavailable component has no invented
+observation time. The immutable intent alone reads as `unfinished`.
+See [operator recovery](RESEARCH_WORKFLOW.md#check-one-refresh-across-the-board-and-packet)
+and `tests/test_m1_005_refresh.py` for interrupted writes, migration rollback,
+reopen, retry bounds and selection checks.
+
 ## Backups and upgrades
 
 For a consistent backup while the application is open, use SQLite's backup API or the `sqlite3 .backup` command. A simple file copy is suitable when all CLI and desktop processes using the database are closed. Keep backups and exported packets private according to the content of your own research notes.

@@ -33,10 +33,12 @@ from __future__ import annotations
 
 import json
 import re
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from polyberg.research.models import Identification, Quote, is_ended
+from polyberg.research.refresh import require_current
 from polyberg.research.workspace import Workspace
 
 BANKS: dict[str, str] = {
@@ -272,8 +274,23 @@ def rate_board(
     project: str | None = None,
     since: str | None = None,
     now: datetime | None = None,
+    *,
+    refresh_id: int | None = None,
 ) -> dict:
-    now = now or datetime.now(UTC)
+    # All membership, price and reference reads share the same SQLite snapshot.
+    with (
+        nullcontext()
+        if workspace.db.in_transaction
+        else workspace.store.transaction(read_only=True)
+    ):
+        if refresh_id is not None:
+            require_current(workspace.store, refresh_id, workspace.select(project=project))
+        return _rate_board(workspace, project, since, now or datetime.now(UTC))
+
+
+def _rate_board(
+    workspace: Workspace, project: str | None, since: str | None, now: datetime
+) -> dict:
     at = parse_since(since)
     titles = {e["event_id"]: json.loads(e["data"]).get("title", "")
               for e in workspace.store.all("SELECT event_id, data FROM events")}  # fmt: skip
