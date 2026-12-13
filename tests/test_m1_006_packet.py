@@ -3,14 +3,16 @@
 import json
 from datetime import timedelta
 from decimal import Decimal, localcontext
+from pathlib import Path
 
+import jsonschema
 import pytest
 from test_m1_005_refresh import run, seed
 from test_research import SENTINEL
 
 from polyberg import cli
 from polyberg.research.liquidity import metrics
-from polyberg.research.models import PACKET_V3, canonical
+from polyberg.research.models import PACKET_V3, ResearchPacketV3, canonical
 from polyberg.research.packets import freeze, load_frozen, render, verify_export
 from polyberg.research.public import _observed_book
 from polyberg.research.rates import rate_board
@@ -110,6 +112,16 @@ def test_frozen_boc_is_a_superset_of_v2(tmp_path, monkeypatch, capsys):
         assert rate_board(w, "rates", refresh_id=rid, now=f.now) == before
         assert len(f.calls) == calls
         p = v3.packet
+        schema = json.loads(
+            Path("schemas/research_packet_v3.schema.json").read_text(encoding="utf-8")
+        )
+        assert schema == ResearchPacketV3.model_json_schema()
+        validator = jsonschema.Draft202012Validator(schema)
+        data = p.model_dump(mode="json")
+        validator.validate(data)
+        data["evidence"]["100"]["outcomes"]["100:0"]["book"]["unexpected"] = True
+        with pytest.raises(jsonschema.ValidationError):
+            validator.validate(data)
         assert p.schema_version == PACKET_V3 and p.refresh_id == rid
         assert p.markets == v2.packet.markets == v1.packet.markets
         assert p.context == v2.packet.context and p.context.constraints
@@ -134,6 +146,8 @@ def test_frozen_boc_is_a_superset_of_v2(tmp_path, monkeypatch, capsys):
         assert SENTINEL not in original["canonical.json"]
         assert "20 shares" in original["shared.md"] and "4.5 cents" in original["shared.md"]
         assert "0.444 | 0.368" in original["shared.md"]
+        with pytest.raises(ValueError):
+            freeze(w, depth_shares="5", max_age_hours=float("inf"), **opts)
         with pytest.raises(ValueError, match="refresh-id"):
             freeze(w, project="rates", depth_shares="5")
         for bad in ("0", "-1", "1e3", "NaN", "0.0", "9" * 80):
@@ -206,6 +220,7 @@ def test_stale_missing_and_retained_sources(tmp_path, monkeypatch):
             m = v.packet.evidence["100"]
             assert m.rewards.status == ("failed" if requested else "unrequested")
             assert m.rewards.terms is None
+            assert "Minimum size unknown (shares)" in render(v)["shared.md"]
             o = m.outcomes["100:0"]
             assert o.book is o.derived is None and o.freshness == "missing"
             assert o.components["book"].status == "retained"

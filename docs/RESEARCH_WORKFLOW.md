@@ -324,7 +324,8 @@ The ID suffix is an outcome index. Check the label and asset in
   three at the second price. The notional is 2.22 and VWAP is 0.444.
   Sums use exact decimals. The final ratio rounds half-even to 18 significant
   digits. If the side is short, VWAP is absent. Duplicate prices, crossed
-  books or malformed levels suppress pricing on both sides. Values describe
+  books, absent side keys or malformed levels suppress pricing on both sides.
+  An explicit empty array still permits pricing the opposite side. Values describe
   the recorded display and cannot guarantee a fill.
 - `evidence[market_id].rewards` records collection result and status at
   generation. Check the source, date windows and asset for each rate.

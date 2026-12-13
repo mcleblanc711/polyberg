@@ -128,6 +128,12 @@ function Relationships({market}: {market: ResearchMarket}): JSX.Element {
     </article>)}</div>}
   </section>
 }
+export const packetLabels: Record<ResearchPacketResult['packet']['schema_version'], string> = {
+  polyberg_research_packet_v1: 'packet v1',
+  polyberg_research_packet_v2: 'packet v2 (with context)',
+  polyberg_research_packet_v3: 'packet v3 (depth and rewards)'
+}
+
 export function Exports({market}: {market: ResearchMarket}): JSX.Element {
   const {request, query, loading} = useResearch()
   const [scope, setScope] = useState('market')
@@ -142,7 +148,7 @@ export function Exports({market}: {market: ResearchMarket}): JSX.Element {
       {scope === 'event' && <button disabled={loading} onClick={() => attempt(() => request({operation: 'refresh', event: market.identification.event_id!}))}>Refresh every event contract</button>}</div>
     <label className="research-check"><input type="checkbox" checked={context} onChange={e => setContext(e.target.checked)} /> Include context (packet v2)</label>
     <small className="muted">Adds verified constraints, context relationships, specs and shared observables, related markets, catalysts, saved hedge studies and other venues, all from stored records. Off builds the v1 packet unchanged.</small>
-    {result && <><p className="success">Exported to {result.export?.directory}</p><small>Snapshot SHA-256: {result.snapshot_sha256}</small><p>Generated {when(result.packet.generated_at)} · {result.packet.schema_version === 'polyberg_research_packet_v2' ? 'packet v2 (with context)' : 'packet v1'}</p>
+    {result && <><p className="success">Exported to {result.export?.directory}</p><small>Snapshot SHA-256: {result.snapshot_sha256}</small><p>Generated {when(result.packet.generated_at)} · {packetLabels[result.packet.schema_version]}</p>
       <div className="research-row"><select aria-label="Packet format" value={format} onChange={e => {setFormat(e.target.value as typeof format); setCopied(false)}}>{Object.keys(result.contents).map(f => <option key={f}>{f}</option>)}</select>
         <button onClick={() => attempt(async () => {await window.pm.writeClipboard(result.contents[format]); setCopied(true)})}>{copied ? 'Copied' : 'Copy to clipboard'}</button>
         <button disabled={loading} onClick={() => attempt(async () => setResult(await request<ResearchPacketResult>({operation: 'render', packet_id: result.packet_id})))}>Render same snapshot</button></div>
