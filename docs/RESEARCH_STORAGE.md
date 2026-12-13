@@ -200,6 +200,62 @@ only in the newer database. There is no automatic downgrade. The offline check
 exercises a populated schema-7 copy, forced DDL rollback, upgrade, frozen packet
 hashes and renders, CLI/RPC reads, and restore from the closed backup.
 
+## Schema 9 · Market reward observations (M1-004)
+
+Migration 9 adds the append-only `market_rewards` table. Its primary key
+`snapshot_id` references `market_snapshots`. One optional JSON observation
+applies to the condition and token set in that snapshot's immutable identification.
+The adapter requires an exact asset-to-outcome mapping (case-insensitive labels)
+and matching condition before accepting terms. The first request URL includes
+the condition and sponsorship scope. Retrieval time is UTC at completion of
+the attempt. Network calls finish before the snapshot transaction. The quote,
+depth and reward records commit together. No credentials or raw payloads enter
+the database. Existing packets and desktop responses have no new fields.
+
+`Workspace.snapshot_rewards(snapshot_id)` evaluates freshness when read.
+It never copies another snapshot's rewards. An older or unrequested snapshot
+returns `unavailable`. Failures preserve their cause category (`unidentified`,
+`failed`, `missing`, `incomplete` or `malformed`) without response data.
+For an identified and fully paginated observation, status is local to the
+queried configuration scope.
+
+- **Active** requires a positive daily rate inside a window. Dates have no
+  verified boundary time or inclusivity rule. Exclude the boundary dates and
+  one calendar day on either side from positive conclusions.
+- **Inactive** means the matching market explicitly lists no configurations
+  or lists only configurations starting at least two UTC dates ahead. An
+  absent market, empty page or incomplete listing cannot establish this.
+- **Unknown** covers an observation from the future or remaining ambiguous
+  cases such as near-boundary dates, expired-only rows or zero rates.
+- **Stale** applies when the read exceeds the configured context age or the
+  UTC day changes, whichever comes first. Original terms and times remain
+  available as historical evidence.
+
+### Provider evidence and limits
+
+Checked 2026-12-13. The [condition endpoint](https://docs.polymarket.com/api-reference/rewards/get-raw-rewards-for-a-specific-market)
+covers present and future configurations. Refresh requests `sponsored=true`
+so the daily rate includes sponsored contributions per provider semantics.
+The adapter also accepts `sponsored=False` for a separate standard-scope read.
+It follows cursors to `LTE=` with a four-page cap and rejects repeated cursors,
+partial pages, conflicting thresholds and duplicate config identities. The
+[active catalog](https://docs.polymarket.com/api-reference/rewards/get-current-active-rewards-configurations)
+uses different sponsorship filtering. We do not scan it or infer absence from it.
+
+The [program](https://docs.polymarket.com/programs/liquidity-rewards) and
+[public display](https://polymarket.com/rewards) give the minimum in shares
+and the maximum distance from the size-adjusted midpoint in cents. The book's
+minimum and bid-ask spread have different meanings. Keep rates and totals in
+their reported asset, without assuming a currency or computing one from the
+other. The adapter uses the existing JSON numeric transport. It makes no
+claim about decimal text precision or individual eligibility.
+
+Back up before opening schema 8 with this build. For recovery, close all
+connections and restore the pre-upgrade backup to a clean path with no
+sidecars for use with the older binary. Retain the newer file separately.
+`tests/test_m1_004_rewards.py` exercises the copied schema-8 upgrade, rollback,
+restore, immutable depth, packet hashes, reads and write failures.
+
 ## Backups and upgrades
 
 For a consistent backup while the application is open, use SQLite's backup API or the `sqlite3 .backup` command. A simple file copy is suitable when all CLI and desktop processes using the database are closed. Keep backups and exported packets private according to the content of your own research notes.

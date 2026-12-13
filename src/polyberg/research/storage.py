@@ -357,6 +357,20 @@ CREATE TABLE outcome_depth (
 )
 
 
+MIGRATIONS.append(
+    (
+        9,
+        """
+CREATE TABLE market_rewards (
+ snapshot_id INTEGER PRIMARY KEY REFERENCES market_snapshots(snapshot_id),
+ data TEXT NOT NULL
+);
+"""
+        + _immutable(("market_rewards",)),
+    )
+)
+
+
 def _statements(script: str):
     statement = ""
     for character in script:

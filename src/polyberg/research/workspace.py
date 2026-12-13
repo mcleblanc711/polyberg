@@ -6,6 +6,7 @@ import json
 from datetime import UTC, datetime
 from typing import get_args
 
+from polyberg.research import rewards
 from polyberg.research.history import SPANS, fetch_series
 from polyberg.research.models import (
     RELATIONSHIP_CLASSES,
@@ -102,10 +103,15 @@ class Workspace:
         follow: bool = False,
         project: str = "default",
         started_at: str | None = None,
+        include_rewards: bool = False,
     ) -> list[str]:
         """Accept only validated allowlisted research models, never a raw API object."""
         discovery = Discovery.model_validate(discovery.model_dump())
         pid = self.project(project)
+        observations = [
+            rewards.collect(self.public.clob, market.identification) if include_rewards else None
+            for market in discovery.markets
+        ]
         with self.store.transaction():
             for event in discovery.events:
                 if not event.contracts and self.store.one(
@@ -124,8 +130,8 @@ class Workspace:
                         "UPDATE events SET neg_risk=?,neg_risk_augmented=? WHERE event_id=?",
                         (flags.neg_risk, flags.neg_risk_augmented, flags.event_id),
                     )
-            for market in discovery.markets:
-                self._save_market(market, follow, pid, started_at or market.retrieved_at)
+            for market, reward in zip(discovery.markets, observations, strict=True):
+                self._save_market(market, follow, pid, started_at or market.retrieved_at, reward)
             if discovery.markets:
                 # New rules can make a measurement spec stale. Its derived implications are
                 # withdrawn in this same transaction, so the two never disagree on disk.
@@ -134,7 +140,14 @@ class Workspace:
                 apply(self)
         return [m.identification.market_id for m in discovery.markets]
 
-    def _save_market(self, market: CollectedMarket, follow: bool, project_id: int, started: str):
+    def _save_market(
+        self,
+        market: CollectedMarket,
+        follow: bool,
+        project_id: int,
+        started: str,
+        reward: rewards.RewardObservation | None,
+    ):
         identity, at = market.identification, market.retrieved_at
         mid = identity.market_id
         self._retain_quotes(market)
@@ -212,6 +225,10 @@ class Workspace:
             self.db.execute(
                 "INSERT INTO outcome_depth VALUES (?,?,?)", (snapshot, outcome_id, canonical(book))
             )
+        if reward is not None:
+            self.db.execute(
+                "INSERT INTO market_rewards VALUES (?,?)", (snapshot, canonical(reward))
+            )
         if market.activity:
             self.db.execute(
                 "INSERT INTO market_activity VALUES (?,?,?)",
@@ -256,7 +273,7 @@ class Workspace:
                     "UPDATE markets SET last_attempt_at=? WHERE market_id=?", (started, market_id)
                 )
 
-    def refresh(self, market_ids: list[str]) -> dict:
+    def refresh(self, market_ids: list[str], *, include_rewards: bool = False) -> dict:
         for mid in market_ids:
             self.require(mid)
         collected, failed = [], []
@@ -276,10 +293,10 @@ class Workspace:
         # One batched open-interest read covers every successfully collected market.
         self.public.collect_open_interest([m for *_, d in collected for m in d.markets])
         for _, started, discovery in collected:
-            self.ingest(discovery, started_at=started)
+            self.ingest(discovery, started_at=started, include_rewards=include_rewards)
         return {"refreshed": [mid for mid, *_ in collected], "failed": failed}
 
-    def refresh_event(self, event_id: str) -> dict:
+    def refresh_event(self, event_id: str, *, include_rewards: bool = False) -> dict:
         started = utcnow()
         known = self.select(event=event_id)
         try:
@@ -291,7 +308,7 @@ class Workspace:
             for mid in known:
                 self.failure(f"event:{event_id}", started, mid)
             return {"refreshed": [], "failed": known}
-        ids = self.ingest(discovery, started_at=started)
+        ids = self.ingest(discovery, started_at=started, include_rewards=include_rewards)
         return {"refreshed": ids, "failed": []}
 
     def set_followed(self, market_id: str, followed: bool):
@@ -724,6 +741,28 @@ class Workspace:
     def fee_schedule(self, market_id: str) -> FeeSchedule:
         self.require(market_id)
         return self.public.fee_schedule(market_id)
+
+    def snapshot_rewards(self, snapshot_id: int, *, now: datetime | None = None) -> dict:
+        """Resolve freshness at read time using only this snapshot's reward attempt."""
+        row = self.store.one(
+            "SELECT s.identification,r.data FROM market_snapshots s "
+            "LEFT JOIN market_rewards r USING(snapshot_id) WHERE s.snapshot_id=?",
+            (snapshot_id,),
+        )
+        if row is None:
+            raise ValueError("Unknown market snapshot")
+        identity = Identification.model_validate_json(row["identification"])
+        observation = (
+            rewards.RewardObservation.model_validate_json(row["data"]) if row["data"] else None
+        )
+        return {
+            "snapshot_id": snapshot_id,
+            "identification": identity.model_dump(),
+            "status": observation.status(now or datetime.now(UTC))
+            if observation
+            else "unavailable",
+            "observation": observation.model_dump() if observation else None,
+        }
 
     def snapshot_depth(self, snapshot_id: int) -> SnapshotDepth:
         """Observed books only. Never join current assets or carry forward older depth."""

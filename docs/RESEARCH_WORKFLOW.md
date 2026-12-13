@@ -48,6 +48,33 @@ python -m polyberg.cli research rules MARKET_ID
 
 `refresh` without a selection updates followed, unarchived markets. Event refresh rechecks the complete child membership without refollowing previously unfollowed contracts. New children are saved as discovered research records. Public collection failure retains history and reports failed/partial retrievals. Every price component has its own retrieval time.
 
+### Public liquidity rewards
+
+Collect a configuration during a refresh, then inspect it locally with the
+same database selection. You can also use `--rewards` with an event, project
+or followed-market refresh.
+
+```sh
+python -m polyberg.cli research refresh --market MARKET_ID --rewards
+python -m polyberg.cli research rewards MARKET_ID
+```
+
+The second command reads the latest stored market snapshot without contacting
+a provider. A refresh without the flag leaves rewards unavailable for that
+snapshot. A failed reward request leaves its own status beside the new book.
+The refresh summary reports market refreshes. Inspect the reward result
+separately. A metadata failure can leave the last successful snapshot in place,
+so check its ID and the observation time.
+
+The response includes historical identification and the observation's UTC
+read time, source and sponsored setting. Terms give the minimum in shares,
+maximum qualifying distance from the adjusted midpoint in cents, and a list
+of configurations. Each has its own asset address, date window, daily rate
+and total. No rate implies an individual payout. See the
+[storage policy](RESEARCH_STORAGE.md#schema-9--market-reward-observations-m1-004)
+for status definitions and recovery.
+
+
 Statuses are `discovered`, `screening`, `researching`, `monitoring`, `rejected`, and `archived`. `unfollow MARKET_ID` removes the market from the default view while preserving history, notes and project memberships. `refollow`, `archive` and `unarchive` are explicit operations. `list --all` includes saved unfollowed/archived records. `history MARKET_ID` exposes workspace changes.
 
 ```bash
