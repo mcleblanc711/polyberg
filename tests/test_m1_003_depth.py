@@ -258,6 +258,7 @@ def test_copied_v7_rollback_upgrade_and_restore(tmp_path, monkeypatch, capsys):
     with closing(sqlite3.connect(work)) as db:
         assert db.execute("PRAGMA user_version").fetchone()[0] == 7
         assert not db.execute("SELECT 1 FROM sqlite_master WHERE name='outcome_depth'").fetchall()
+    monkeypatch.setattr(storage, "MIGRATIONS", storage.MIGRATIONS[:8])
     with Store(work) as store:
         w = Workspace(store, client())
         assert store.one("PRAGMA user_version")["user_version"] == 8
