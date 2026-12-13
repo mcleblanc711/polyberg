@@ -5,13 +5,17 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections import Counter
+from decimal import Decimal
 from urllib.parse import quote, unquote, urlencode, urlsplit
 
 from polyberg.collectors.polymarket_gamma import search_events
 from polyberg.http import HttpReadError, ReadOnlyHttpClient
 from polyberg.research.models import (
+    BookDepth,
     BookLevel,
     CollectedMarket,
+    DepthLevel,
     Discovery,
     Event,
     EventFlags,
@@ -58,7 +62,7 @@ def price(value: object) -> float | None:
     try:
         number = float(value)
         return number if math.isfinite(number) and 0 <= number <= 1 else None
-    except ValueError:
+    except (ValueError, OverflowError):
         return None
 
 
@@ -90,6 +94,81 @@ def book_levels(
         else:
             levels.append((p, number(level.get("size"), low=0)))
     return levels
+
+
+def _price_only(raw: dict) -> bool:
+    return (
+        isinstance(raw.get("bids"), list)
+        and isinstance(raw.get("asks"), list)
+        and bool(raw["bids"] or raw["asks"])
+        and all(
+            isinstance(row, dict) and "size" not in row
+            for side in ("bids", "asks")
+            for row in raw[side]
+        )
+    )
+
+
+def _depth_side(raw: object, side: str, warnings: list[str]) -> list[DepthLevel]:
+    if not isinstance(raw, list):
+        warnings.append(f"Missing or malformed {side}")
+        return []
+    levels = []
+    seen = set()
+    for row in raw:
+        try:
+            if not isinstance(row, dict):
+                raise ValueError
+            level = DepthLevel(price=string(row.get("price")), size=string(row.get("size")))
+        except ValueError:
+            message = f"Malformed {side} level omitted"
+            if message not in warnings:
+                warnings.append(message)
+            continue
+        value = Decimal(level.price)
+        if value in seen and f"Duplicate {side} price" not in warnings:
+            warnings.append(f"Duplicate {side} price")
+        seen.add(value)
+        levels.append(level)
+    return sorted(levels, key=lambda level: Decimal(level.price), reverse=side == "bids")
+
+
+def _observed_book(raw: object, asset: str, condition: str | None, url: str, at: str) -> BookDepth:
+    """Normalize only the public fields observed in this single /book response."""
+    if not isinstance(raw, dict) or raw.get("asset_id") != asset:
+        raise PublicDataError("Malformed or mismatched book asset")
+    if "market" in raw and (
+        not condition
+        or not isinstance(raw["market"], str)
+        or raw["market"].lower() != condition.lower()
+    ):
+        raise PublicDataError("Book condition mismatch")
+    if not any(isinstance(raw.get(side), list) for side in ("bids", "asks")):
+        raise PublicDataError("Malformed order book")
+    warnings = []
+    bids = _depth_side(raw.get("bids"), "bids", warnings)
+    asks = _depth_side(raw.get("asks"), "asks", warnings)
+    if not bids or not asks:
+        warnings.append("Incomplete order book")
+    elif Decimal(bids[0].price) > Decimal(asks[0].price):
+        warnings.append("Crossed order book")
+    tick = string(raw.get("tick_size"))
+    if "tick_size" in raw and (
+        not tick or not re.fullmatch(r"[0-9]*[.]?[0-9]+", tick) or not 0 < Decimal(tick) <= 1
+    ):
+        tick = None
+        warnings.append("Malformed tick size")
+    return BookDepth(
+        asset_id=asset,
+        retrieved_at=at,
+        source_url=url,
+        book_timestamp=string(raw.get("timestamp")),
+        book_hash=string(raw.get("hash")),
+        tick_size=tick,
+        bids=bids,
+        asks=asks,
+        warnings=warnings,
+    )
 
 
 def activity(raw: dict, at: str, source_api_url: str) -> MarketActivity:
@@ -446,33 +525,43 @@ class PublicClient:
         raise PublicDataError("No public match; use research search and select an explicit ID")
 
     def collect_quotes(self, market: CollectedMarket) -> CollectedMarket:
+        market.books.clear()
+        counts = Counter(o.asset_id for o in market.identification.outcomes)
         for outcome, quote_data in zip(market.identification.outcomes, market.quotes, strict=True):
             if not outcome.asset_id:
                 quote_data.warnings.append("Public outcome asset ID unavailable")
+                continue
+            if counts[outcome.asset_id] != 1:
+                quote_data.warnings.append("Ambiguous public outcome asset ID")
                 continue
             params = {"token_id": outcome.asset_id}
             book_url = f"{CLOB}/book?{urlencode(params)}"
             try:
                 raw = self.clob.get_json("/book", params=params)
-                if not isinstance(raw, dict):
-                    raise PublicDataError("Malformed book")
-                # Verify returned identity when supplied. Keep unknown payload fields out.
-                asset = string(raw.get("asset_id"))
-                if asset and asset != outcome.asset_id:
-                    raise PublicDataError("Book identity mismatch")
-                levels = [
-                    [p for p, _ in book_levels(raw.get(side), side, quote_data.warnings)]
-                    for side in ("bids", "asks")
-                ]
-                quote_data.best_bid = max(levels[0]) if levels[0] else None
-                quote_data.best_ask = min(levels[1]) if levels[1] else None
-                quote_data.book_timestamp = string(raw.get("timestamp"))
-                quote_data.book_retrieved_at = utcnow()
+                book = _observed_book(
+                    raw, outcome.asset_id, market.identification.condition_id, book_url, utcnow()
+                )
+                # Legacy price-only responses still supply quotes, never sized depth.
+                if _price_only(raw):
+                    bids = book_levels(raw["bids"], "bids", quote_data.warnings)
+                    asks = book_levels(raw["asks"], "asks", quote_data.warnings)
+                    quote_data.best_bid = max((p for p, _ in bids), default=None)
+                    quote_data.best_ask = min((p for p, _ in asks), default=None)
+                    if not bids or not asks:
+                        quote_data.warnings.append("Incomplete order book")
+                    elif quote_data.best_bid > quote_data.best_ask:
+                        quote_data.warnings.append("Crossed order book")
+                else:
+                    market.books[outcome.outcome_id] = book
+                    quote_data.best_bid = float(book.best_bid) if book.bids else None
+                    quote_data.best_ask = float(book.best_ask) if book.asks else None
+                    quote_data.warnings.extend(book.warnings)
+                quote_data.book_timestamp = book.book_timestamp
+                quote_data.book_retrieved_at = book.retrieved_at
                 quote_data.source_urls.append(book_url)
-                if quote_data.best_bid is None or quote_data.best_ask is None:
-                    quote_data.warnings.append("Incomplete order book")
-                elif quote_data.best_bid > quote_data.best_ask:
-                    quote_data.warnings.append("Crossed order book")
+            except PublicDataError:
+                quote_data.warnings.append("Malformed or mismatched order book")
+                quote_data.warnings.append("Public order book unavailable")
             except (RuntimeError, ValueError, OSError, TimeoutError):
                 quote_data.warnings.append("Public order book unavailable")
             for path, key, attr, time_attr in [

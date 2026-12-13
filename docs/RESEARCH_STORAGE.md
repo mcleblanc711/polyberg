@@ -145,6 +145,61 @@ Both tables are append-only (UPDATE and DELETE are refused by trigger). A value 
   - A digit-only cell above 5,000, of any width or zero padding, refuses the file as the capacity chart (tonnes). This applies to cells within the CSV reader's field-size limit (131,072 characters). A longer field, in either layout, is refused at its line as longer than that limit.
 - The test fixtures are synthetic files in both layouts (`tests/fixtures/portwatch/README.md`).
 
+## Schema 8 · Snapshot order books (M1-003)
+
+The owner confirmed M1-002 as N/A for the [offline BoC path](M1-001-baseline-audit.md)
+at `9cb723f`. The 15-market refresh, board and both frozen packet versions passed
+again in the linked worktree. The reported live issue remains unreproduced.
+
+Migration 8 adds one append-only table, `outcome_depth`. Its primary key
+`(snapshot_id, outcome_id)` references the same pair in `outcome_quotes`.
+The JSON in `data` contains one allowlisted book. Follow and refresh write it in
+the snapshot transaction from the existing book read. No raw payload is stored.
+The key identifies the observation even if the provider repeats a hash or time.
+
+Use `Workspace.snapshot_depth(snapshot_id)` for the historical event, market,
+condition and outcome mapping and a `books` entry per outcome ID. A value of
+`None` means unavailable, including older snapshots, price-only responses and
+failed reads. A retained quote never carries a ladder forward. An observed book
+with an empty side has an empty list and a null best price for that side. The
+live viewer still displays at most ten levels per side and writes nothing.
+Packet v1/v2, the board and existing CLI and desktop responses keep their shapes.
+
+### Public book contract and normalization
+
+The [GET /book reference](https://docs.polymarket.com/api-reference/market-data/get-order-book)
+checked 2026-12-13 identifies the requested token as the asset and the market as
+the condition ID. It documents a string timestamp. We retain it verbatim without
+inferring units. The local UTC retrieval time, request URL, optional provider hash
+and tick size travel with each book. This covers the returned arrays only.
+Upstream completeness, live BoC identifiers and live timestamp units were not
+verified. No live smoke was run.
+
+- Use the snapshot's v1 token or v2 position ID. Skip ambiguous asset mappings.
+  Require a matching response asset and check the condition when supplied.
+  Reject an unidentifiable book or a response without either side array.
+- Preserve fixed-point decimal text, including trailing zeros. Accept exact
+  integers too. Omit invalid levels with a warning (including floats already
+  decoded with possible precision loss, prices outside [0,1] or nonpositive
+  sizes). Tick size must be positive and at most one. Price-only arrays on a
+  legacy response can still supply quote extrema.
+- Sort bids descending and asks ascending using decimal arithmetic. Preserve
+  duplicate prices in response order with a warning, without aggregating them.
+  Retain crossed books with a warning and signed spread. Missing or malformed
+  sides are flagged. Spread and book midpoint require both sides. The separate
+  endpoint midpoint remains independent. Exact values are available on
+  `BookDepth`; the old quote fields remain floats.
+
+### Upgrade and recovery
+
+Back up before opening with schema 8. To restore schema 7, close all connections,
+keep the newer database separately, restore the backup to a clean path without
+sidecars and open that copy with the prior version. Later observations remain
+only in the newer database. There is no automatic downgrade. The offline check
+`.venv/bin/pytest -q tests/test_m1_001_baseline.py tests/test_m1_003_depth.py`
+exercises a populated schema-7 copy, forced DDL rollback, upgrade, frozen packet
+hashes and renders, CLI/RPC reads, and restore from the closed backup.
+
 ## Backups and upgrades
 
 For a consistent backup while the application is open, use SQLite's backup API or the `sqlite3 .backup` command. A simple file copy is suitable when all CLI and desktop processes using the database are closed. Keep backups and exported packets private according to the content of your own research notes.
