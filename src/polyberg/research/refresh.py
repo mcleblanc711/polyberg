@@ -172,7 +172,9 @@ def _start(
         expected = {}
         for mid in ids:
             row = w.require(mid)
-            expected[mid] = _identity(Identification.model_validate_json(row["identification"]))
+            identity = Identification.model_validate_json(row["identification"])
+            identity.event_id = row["event_id"]
+            expected[mid] = _identity(identity)
         if event:
             row = w.store.one("SELECT data FROM events WHERE event_id=?", (event,))
             if row:
@@ -203,6 +205,35 @@ def _collect(client: PublicClient, batch: Batch, request: dict):
     expected = request["expected"]
     targets = [event] if event else expected
     events, flags, found = {}, {}, {}
+    unavailable = set()
+
+    def confirm_parent(eid: str, market: CollectedMarket) -> None:
+        # Individual Gamma markets can omit events. Stored membership is
+        # only a lookup hint. Confirm it against this run's parent response.
+        if eid not in events and eid not in unavailable:
+            try:
+                response = api.resolve(f"event:{eid}")
+                if len(response.events) != 1 or response.events[0].event_id != eid:
+                    raise ValueError
+            except (ValueError, RuntimeError, OSError, OverflowError, RecursionError):
+                unavailable.add(eid)
+                batch.problems.append("Known parent event lookup failed")
+                return
+            events[eid] = response.events[0]
+            for item in response.event_flags:
+                flags[item.event_id] = item
+        parent = events.get(eid)
+        if parent and parent.retrieved_at:
+            child = market.identification
+            matches = [c for c in parent.contracts if c.market_id == child.market_id]
+            if len(matches) == 1:
+                if {**_identity(child), "event_id": eid} == _identity(matches[0]):
+                    child.event_id = eid
+                else:
+                    parent.warnings.append(
+                        "A child contract could not be identified during refresh"
+                    )
+
     for key in targets:
         try:
             result = api.resolve(f"event:{key}" if event else f"market:{key}")
@@ -232,6 +263,9 @@ def _collect(client: PublicClient, batch: Batch, request: dict):
             if not market.identification.outcomes:
                 batch.failures[mid] = "invalid_market"
                 continue
+            eid = expected.get(mid) and expected[mid]["event_id"]
+            if not event and eid and not market.identification.event_id:
+                confirm_parent(eid, market)
             if expected.get(mid) and _identity(market.identification) != expected[mid]:
                 market.warnings.append("Market identity or outcome mapping changed during refresh")
             found[mid] = market

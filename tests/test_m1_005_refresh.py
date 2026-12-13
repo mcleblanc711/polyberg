@@ -524,3 +524,32 @@ def test_late_metadata_failure_cannot_backdate_last_attempt(setup):
     late = refresh.commit(w, old)
     assert w.require("100")["last_attempt_at"] == latest_attempt
     assert late["markets"]["100"]["previous_snapshot_id"] == new["markets"]["100"]["snapshot_id"]
+
+
+def test_project_rechecks_membership_when_gamma_omits_parent(setup):
+    w, feed = setup
+    for event in feed.events.values():
+        for child in event["markets"]:
+            feed.faults["/markets/" + child["id"], None] = child
+    r = run(w, project="rates")
+    assert r["status"] == "complete"
+    assert set(r["events"]) == set(feed.events)
+    assert sum(p.startswith("/events/") for p, _, _ in feed.calls) == 3
+    assert r["markets"]["400"]["event_id"] == "804"
+    assert rate_board(w, "rates", refresh_id=r["refresh_id"])["banks"]
+    assert freeze(w, project="rates", refresh_id=r["refresh_id"]).packet.events
+
+    feed.faults["/events/801", None] = HttpReadError(SENTINEL)
+    failed = run(w, market="100")
+    assert failed["status"] == "partial" and failed["problems"]
+    with pytest.raises(ValueError, match="Refresh"):
+        freeze(w, market="100", refresh_id=failed["refresh_id"])
+    feed.faults.clear()
+    child = feed.events["801"]["markets"].pop(0)
+    feed.faults["/markets/100", None] = child
+    missing = run(w, market="100")
+    assert missing["expected"]["100"]["event_id"] == "801"
+    assert missing["markets"]["100"]["event_id"] is None
+    assert missing["events"]["801"]["status"] == "partial"
+    with pytest.raises(ValueError, match="Refresh"):
+        freeze(w, market="100", refresh_id=missing["refresh_id"])
