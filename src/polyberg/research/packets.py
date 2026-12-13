@@ -22,6 +22,7 @@ from polyberg.research.models import (
     parse_packet,
     utcnow,
 )
+from polyberg.research.refresh import require_current
 from polyberg.research.workspace import Workspace
 
 
@@ -77,6 +78,7 @@ def freeze(
     generated_at: str | None = None,
     max_age_hours: float | None = None,
     context: bool = False,
+    refresh_id: int | None = None,
 ) -> FrozenPacket:
     """Freeze the selection. ``context`` builds packet v2 (v1 plus the relationship context of
     the stored selected markets); without it the packet is v1, exactly as before M05."""
@@ -102,6 +104,8 @@ def freeze(
             if market_ids is not None
             else workspace.select(market=market, event=event, project=project)
         )
+        if refresh_id is not None:
+            require_current(workspace.store, refresh_id, ids)
         markets = [workspace.show(mid) for mid in sorted(set(ids))]
         event_ids = {m.identification.event_id for m in markets}
         events = [e for e in workspace.events() if e.event_id in event_ids or e.event_id == event]

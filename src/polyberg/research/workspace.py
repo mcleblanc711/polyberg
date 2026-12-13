@@ -6,6 +6,7 @@ import json
 from datetime import UTC, datetime
 from typing import get_args
 
+from polyberg.research import refresh as runs
 from polyberg.research import rewards
 from polyberg.research.history import SPANS, fetch_series
 from polyberg.research.models import (
@@ -113,23 +114,7 @@ class Workspace:
             for market in discovery.markets
         ]
         with self.store.transaction():
-            for event in discovery.events:
-                if not event.contracts and self.store.one(
-                    "SELECT 1 FROM events WHERE event_id=?", (event.event_id,)
-                ):
-                    continue  # Embedded market summaries cannot replace a full event retrieval.
-                self.db.execute(
-                    "INSERT INTO events(event_id,data) VALUES (?,?) "
-                    "ON CONFLICT(event_id) DO UPDATE SET data=excluded.data",
-                    (event.event_id, canonical(event)),
-                )
-            written = {e.event_id for e in discovery.events}
-            for flags in discovery.event_flags:
-                if flags.event_id in written:
-                    self.db.execute(
-                        "UPDATE events SET neg_risk=?,neg_risk_augmented=? WHERE event_id=?",
-                        (flags.neg_risk, flags.neg_risk_augmented, flags.event_id),
-                    )
+            self._save_events(discovery)
             for market, reward in zip(discovery.markets, observations, strict=True):
                 self._save_market(market, follow, pid, started_at or market.retrieved_at, reward)
             if discovery.markets:
@@ -139,6 +124,30 @@ class Workspace:
 
                 apply(self)
         return [m.identification.market_id for m in discovery.markets]
+
+    def _save_events(self, discovery: Discovery) -> set[str]:
+        written = set()
+        for event in discovery.events:
+            previous = self.store.one("SELECT data FROM events WHERE event_id=?", (event.event_id,))
+            if previous and (
+                not event.contracts
+                or runs.older(event.retrieved_at, json.loads(previous["data"]).get("retrieved_at"))
+            ):
+                continue
+            written.add(event.event_id)
+            self.db.execute(
+                "INSERT INTO events(event_id,data) VALUES (?,?) "
+                "ON CONFLICT(event_id) DO UPDATE SET data=excluded.data",
+                (event.event_id, canonical(event)),
+            )
+        for flags in discovery.event_flags:
+            if flags.event_id in written:
+                self.db.execute(
+                    "UPDATE events SET neg_risk=?,neg_risk_augmented=? WHERE event_id=?",
+                    (flags.neg_risk, flags.neg_risk_augmented, flags.event_id),
+                )
+
+        return written
 
     def _save_market(
         self,
@@ -239,6 +248,8 @@ class Workspace:
             (at, at, mid),
         )
 
+        return snapshot
+
     def follow(self, reference: str, project: str = "default") -> list[str]:
         self.project(project)  # Validate before network work.
         started = utcnow()
@@ -255,61 +266,52 @@ class Workspace:
     def failure(self, reference: str, started: str, market_id: str | None = None):
         # Reference is user input, not upstream exception content. Diagnostics are fixed.
         with self.store.transaction():
+            self._failure(reference, started, market_id)
+
+    def _failure(self, reference: str, started: str, market_id: str | None):
+        self.db.execute(
+            "INSERT INTO "
+            "refresh_attempts(market_id,reference,started_at,finished_at,status,message) "
+            "VALUES (?,?,?,?,?,?)",
+            (
+                market_id,
+                reference,
+                started,
+                utcnow(),
+                "failed",
+                "Public metadata refresh failed",
+            ),
+        )
+        if market_id and not runs.older(started, self.require(market_id)["last_attempt_at"]):
             self.db.execute(
-                "INSERT INTO "
-                "refresh_attempts(market_id,reference,started_at,finished_at,status,message) "
-                "VALUES (?,?,?,?,?,?)",
-                (
-                    market_id,
-                    reference,
-                    started,
-                    utcnow(),
-                    "failed",
-                    "Public metadata refresh failed",
-                ),
+                "UPDATE markets SET last_attempt_at=? WHERE market_id=?", (started, market_id)
             )
-            if market_id:
-                self.db.execute(
-                    "UPDATE markets SET last_attempt_at=? WHERE market_id=?", (started, market_id)
-                )
 
-    def refresh(self, market_ids: list[str], *, include_rewards: bool = False) -> dict:
-        for mid in market_ids:
-            self.require(mid)
-        collected, failed = [], []
-        for mid in market_ids:
-            started = utcnow()
-            try:
-                discovery = self.public.resolve(f"market:{mid}")
-                if {m.identification.market_id for m in discovery.markets} != {mid}:
-                    raise PublicDataError("Public identity changed")
-                for market in discovery.markets:
-                    self.public.collect_quotes(market)
-            except PublicDataError:
-                self.failure(f"market:{mid}", started, mid)
-                failed.append(mid)
-                continue
-            collected.append((mid, started, discovery))
-        # One batched open-interest read covers every successfully collected market.
-        self.public.collect_open_interest([m for *_, d in collected for m in d.markets])
-        for _, started, discovery in collected:
-            self.ingest(discovery, started_at=started, include_rewards=include_rewards)
-        return {"refreshed": [mid for mid, *_ in collected], "failed": failed}
+    def refresh(
+        self,
+        market_ids: list[str],
+        *,
+        include_rewards: bool = False,
+        manifest: bool = False,
+        project: str | None = None,
+    ) -> dict:
+        return runs.execute(
+            self, market_ids, project=project, include_rewards=include_rewards, manifest=manifest
+        )
 
-    def refresh_event(self, event_id: str, *, include_rewards: bool = False) -> dict:
-        started = utcnow()
-        known = self.select(event=event_id)
-        try:
-            discovery = self.public.resolve(f"event:{event_id}")
-            for market in discovery.markets:
-                self.public.collect_quotes(market)
-            self.public.collect_open_interest(discovery.markets)
-        except PublicDataError:
-            for mid in known:
-                self.failure(f"event:{event_id}", started, mid)
-            return {"refreshed": [], "failed": known}
-        ids = self.ingest(discovery, started_at=started, include_rewards=include_rewards)
-        return {"refreshed": ids, "failed": []}
+    def refresh_event(
+        self, event_id: str, *, include_rewards: bool = False, manifest: bool = False
+    ) -> dict:
+        return runs.execute(
+            self,
+            self.select(event=event_id),
+            event=event_id,
+            include_rewards=include_rewards,
+            manifest=manifest,
+        )
+
+    def refresh_manifest(self, refresh_id: int | None = None) -> dict:
+        return runs.read(self.store, refresh_id)
 
     def set_followed(self, market_id: str, followed: bool):
         self.require(market_id)
@@ -582,12 +584,11 @@ class Workspace:
         row = self.require(market_id)
         identity = Identification.model_validate_json(row["identification"])
         identity.event_id = row["event_id"]
-        snap = self.store.one(
-            "SELECT * FROM market_snapshots WHERE market_id=? ORDER BY snapshot_id DESC LIMIT 1",
-            (market_id,),
-        )
+        snap = runs.latest(self.store, market_id)
         snapshot, rules = None, None
         if snap:
+            identity = Identification.model_validate_json(snap["identification"])
+            identity.event_id = identity.event_id or row["event_id"]
             snapshot = Snapshot(
                 snapshot_id=snap["snapshot_id"],
                 retrieved_at=snap["retrieved_at"],
@@ -687,16 +688,22 @@ class Workspace:
 
     def _retain_quotes(self, market: CollectedMarket) -> None:
         """A failed component read keeps the last observed value and its original timestamp."""
-        previous = self.store.one(
-            "SELECT snapshot_id,identification FROM market_snapshots WHERE market_id=? "
-            "ORDER BY snapshot_id DESC LIMIT 1",
-            (market.identification.market_id,),
-        )
-        if not previous:
+        previous = runs.latest(self.store, market.identification.market_id)
+        if not previous or runs.older(market.retrieved_at, previous["retrieved_at"]):
             return
         identity = Identification.model_validate_json(previous["identification"])
-        assets = {o.outcome_id: o.asset_id for o in identity.outcomes}
-        current = {o.outcome_id: o.asset_id for o in market.identification.outcomes}
+        if (identity.condition_id, identity.protocol) != (
+            market.identification.condition_id,
+            market.identification.protocol,
+        ):
+            return
+        assets = {o.outcome_id: (o.asset_id, o.label) for o in identity.outcomes if o.asset_id}
+        current = {
+            o.outcome_id: (o.asset_id, o.label)
+            for o in market.identification.outcomes
+            if o.asset_id
+            and sum(x.asset_id == o.asset_id for x in market.identification.outcomes) == 1
+        }
         quotes = {
             q.outcome_id: q
             for q in [
@@ -715,7 +722,11 @@ class Workspace:
         ]
         for q in market.quotes:
             old = quotes.get(q.outcome_id)
-            if not old or assets.get(q.outcome_id) != current.get(q.outcome_id):
+            if (
+                not old
+                or not assets.get(q.outcome_id)
+                or assets.get(q.outcome_id) != current.get(q.outcome_id)
+            ):
                 continue
             for timestamp, fields in components:
                 if getattr(q, timestamp) is None and getattr(old, timestamp) is not None:

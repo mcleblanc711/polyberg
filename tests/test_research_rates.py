@@ -468,14 +468,21 @@ def test_a_refresh_between_reads_cannot_break_the_board(rates, monkeypatch):
 
     original = module._siblings
 
+    # A concurrent refresh uses a separate connection. WAL lets its commit
+    # finish before the board has returned from reading its snapshot.
+    rates.db.execute("PRAGMA journal_mode=WAL")
     def refreshed_first(workspace, event_id):
-        put(rates, boc_event("800", "July", JULY, "2031-07-15T00:00:00Z", base=920), T2)
+        with Store(rates.store.path) as writer:
+            put(Workspace(writer), boc_event("800", "July", JULY, "2031-07-15T00:00:00Z", base=920), T2)
         monkeypatch.setattr(module, "_siblings", original)
         return original(workspace, event_id)
 
     monkeypatch.setattr(module, "_siblings", refreshed_first)
     [boc] = rate_board(rates, "rates", now=NOW)["banks"]
     assert len(boc["meetings"]) + len(boc["other_markets"]) == 1
+    assert boc["other_markets"] and not boc["meetings"]
+    [current] = rate_board(rates, "rates", now=NOW)["banks"]
+    assert current["meetings"] and not current["other_markets"]
 
 
 @pytest.mark.parametrize(
