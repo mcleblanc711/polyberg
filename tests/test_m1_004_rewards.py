@@ -7,10 +7,12 @@ from contextlib import closing
 from datetime import datetime, timedelta
 
 import pytest
-from test_m1_003_depth import MID, YES, client
+from test_m1_002_http import truncated
+from test_m1_003_depth import MID, NO, YES, client
 from test_research import AT, SENTINEL, raw_market
 
 from polyberg import cli
+from polyberg.http import ReadOnlyHttpClient
 from polyberg.research import rewards, storage
 from polyberg.research.models import canonical
 from polyberg.research.packets import freeze, load_frozen, render
@@ -227,6 +229,33 @@ def test_refresh_failures_preserve_books_and_original_observation(tmp_path):
         with pytest.raises(sqlite3.IntegrityError, match="probe"):
             Workspace(store, api).refresh([MID], include_rewards=True)
         assert w.show(MID).snapshot.snapshot_id == new
+
+
+def test_truncated_reward_response_keeps_both_new_books(tmp_path, monkeypatch):
+    api = client("v2")
+    with Store(tmp_path / "truncated.db") as store:
+        w = Workspace(store, api)
+        w.follow("market:" + MID)
+        before = w.show(MID).snapshot.snapshot_id
+        original = api.clob.get_json
+        transport = ReadOnlyHttpClient("https://example.invalid", opener=truncated)
+
+        def read(path, params=None):
+            if path.startswith("/rewards/markets/"):
+                assert not store.db.in_transaction
+                return transport.get_json(path, params)
+            return original(path, params)
+
+        monkeypatch.setattr(api.clob, "get_json", read)
+        assert w.refresh([MID], include_rewards=True) == {"refreshed": [MID], "failed": []}
+        sid = w.show(MID).snapshot.snapshot_id
+        assert sid != before
+        books = w.snapshot_depth(sid).books
+        assert books[YES].bids and books[NO].bids
+        result = w.snapshot_rewards(sid, now=NOW)
+        assert result["status"] == "failed"
+        assert result["observation"]["terms"] is None
+        assert SENTINEL not in canonical(result)
 
 
 def test_upgrade_copy_restore_and_cli(tmp_path, monkeypatch, capsys):
