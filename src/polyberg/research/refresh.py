@@ -292,7 +292,7 @@ def _collect(client: PublicClient, batch: Batch, request: dict):
         }
         if (
             any(contracts.get(mid) != identity for mid, identity in selected.items())
-            or prior.difference(parent.expected_market_ids)
+            or prior.difference(selected)
             or len(parent.contracts) != len(parent.expected_market_ids)
             or any(mid in batch.failures for mid in parent.expected_market_ids)
         ):
