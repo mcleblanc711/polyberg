@@ -371,6 +371,23 @@ CREATE TABLE market_rewards (
 )
 
 
+MIGRATIONS.append(
+    (
+        10,
+        """
+CREATE TABLE refresh_runs (
+ refresh_id INTEGER PRIMARY KEY, request TEXT NOT NULL
+);
+CREATE TABLE refresh_manifests (
+ refresh_id INTEGER PRIMARY KEY REFERENCES refresh_runs(refresh_id), result TEXT NOT NULL
+);
+CREATE INDEX snapshots_by_market ON market_snapshots(market_id, snapshot_id);
+"""
+        + _immutable(("refresh_runs", "refresh_manifests")),
+    )
+)
+
+
 def _statements(script: str):
     statement = ""
     for character in script:
@@ -427,8 +444,8 @@ class Store:
             raise
 
     @contextmanager
-    def transaction(self):
-        self.db.execute("BEGIN IMMEDIATE")
+    def transaction(self, *, read_only: bool = False):
+        self.db.execute("BEGIN" if read_only else "BEGIN IMMEDIATE")
         try:
             yield
             self.db.execute("COMMIT")

@@ -72,7 +72,7 @@ def number(value: object, low: float | None = None, high: float | None = None) -
         return None
     try:
         result = float(value)
-    except ValueError:
+    except (ValueError, OverflowError):
         return None
     if not math.isfinite(result) or (low is not None and result < low):
         return None
@@ -328,7 +328,7 @@ def normalize_event(
             if not isinstance(child, dict):
                 raise PublicDataError("Malformed child contract")
             markets.append(normalize_market(child, at, eid, source_api_url, slug))
-        except PublicDataError:
+        except (ValueError, OverflowError, RecursionError):
             warnings.append("A child contract could not be identified; event collection incomplete")
     if not children:
         warnings.append("Child contracts unavailable; event collection incomplete")
@@ -570,6 +570,10 @@ class PublicClient:
             ]:
                 try:
                     raw = self.clob.get_json(path, params=params)
+                    if isinstance(raw, dict):
+                        for field in ("asset_id", "token_id"):
+                            if field in raw and raw[field] != outcome.asset_id:
+                                raise PublicDataError("Public price asset mismatch")
                     value = price(raw.get(key)) if isinstance(raw, dict) else None
                     if value is None:
                         raise PublicDataError("Public price unavailable")
@@ -601,12 +605,18 @@ class PublicClient:
                 rows = raw.get("data") if isinstance(raw, dict) else None
                 if not isinstance(rows, list):
                     raise PublicDataError("Malformed open interest")
+                seen = set()
                 for row in rows:
                     cid = string(row.get("condition_id")) if isinstance(row, dict) else None
                     value = number(row.get("value"), low=0) if cid else None
-                    if cid and value is not None:
-                        values[cid.lower()] = value
-            except (RuntimeError, ValueError, OSError, TimeoutError):
+                    if cid:
+                        cid = cid.lower()
+                        if cid in seen:
+                            values.pop(cid, None)
+                        elif value is not None:
+                            values[cid] = value
+                        seen.add(cid)
+            except (RuntimeError, ValueError, OSError, OverflowError, RecursionError):
                 values = None
             at, url = utcnow(), f"{DATA}/v2/oi?{urlencode(params)}"
             for cid in chunk:
