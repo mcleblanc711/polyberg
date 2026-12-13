@@ -150,6 +150,11 @@ def _price(side: DepthSide) -> str:
     return side.vwap if side.vwap is not None else side.status.replace("_", " ")
 
 
+def _amount(value: float) -> str:
+    text = _text(Decimal(str(value)))
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
 def markdown(packet: ResearchPacketV3) -> list[str]:
     lines = [
         "## Displayed liquidity and rewards",
@@ -158,8 +163,8 @@ def markdown(packet: ResearchPacketV3) -> list[str]:
         f"· {packet.started_at} to {packet.finished_at}",
         "",
         f"VWAP uses {packet.depth_shares} shares against displayed levels before fees. "
-        "Actual fills and queue position are unknown. Displayed shares at a price are the "
-        "visible size a new order would join. Rewards describe configuration only. "
+        "Displayed size at a price cannot establish queue rank or guarantee a fill. "
+        "Rewards describe configuration only. "
         "The canonical record below includes every returned level and source time.",
         "",
     ]
@@ -176,11 +181,13 @@ def markdown(packet: ResearchPacketV3) -> list[str]:
         if reward.terms:
             lines.extend(
                 [
-                    f"Recorded minimum {reward.terms.min_size_shares:g} shares · "
-                    f"maximum spread {reward.terms.max_spread_cents:g} cents",
+                    f"Recorded minimum {_amount(reward.terms.min_size_shares)} shares · "
+                    f"maximum spread {_amount(reward.terms.max_spread_cents)} cents",
                     "",
                 ]
             )
+        else:
+            lines.extend(["Minimum size unknown (shares) · maximum spread unknown (cents)", ""])
         lines.extend(
             [
                 "| Outcome ID | Book time | Freshness | Bid | Ask | Empty ticks inside spread | "
