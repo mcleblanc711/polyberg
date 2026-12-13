@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from http.client import HTTPException
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -88,6 +89,9 @@ class ReadOnlyHttpClient:
             ) from exc
         except URLError as exc:
             raise HttpReadError(f"Unable to read {url}: {exc.reason}") from exc
+        except HTTPException:
+            # Protocol errors can contain a partial body or an untrusted status line.
+            raise HttpReadError("HTTP protocol error while reading response") from None
         try:
             return json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
