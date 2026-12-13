@@ -51,6 +51,7 @@ def build_parser() -> argparse.ArgumentParser:
         "list",
         "show",
         "refresh",
+        "rewards",
         "unfollow",
         "refollow",
         "status",
@@ -99,6 +100,13 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--project", default="default")
         if op in {"list", "refresh"}:
             _selection(p)
+        if op == "refresh":
+            p.add_argument(
+                "--rewards",
+                dest="include_rewards",
+                action="store_true",
+                help="Collect public reward configuration with each snapshot",
+            )
         if op == "list":
             p.add_argument("--all", dest="all_markets", action="store_true")
             p.add_argument(
@@ -106,6 +114,7 @@ def build_parser() -> argparse.ArgumentParser:
             )
         if op in {
             "show",
+            "rewards",
             "unfollow",
             "refollow",
             "status",
