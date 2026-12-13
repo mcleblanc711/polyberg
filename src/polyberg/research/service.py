@@ -15,6 +15,7 @@ from polyberg.research.constraints import build_constraints, scenario_key, scena
 from polyberg.research.hedging import PrimaryInput, SizingInput, analyze_hedge
 from polyberg.research.measurement import SpecFields
 from polyberg.research.models import (
+    SHARE_PATTERN,
     HistorySpan,
     Orientation,
     RulesVersion,
@@ -115,6 +116,7 @@ class Request(StrictModel):
     source_url: str | None = None
     other_market: str | None = None
     packet_id: str | None = None
+    depth_shares: str | None = Field(default=None, pattern=SHARE_PATTERN)
     manifest: bool = False
     refresh_id: int | None = Field(default=None, ge=1, le=9223372036854775807)
     span: HistorySpan | None = None
@@ -156,6 +158,8 @@ class Request(StrictModel):
 
     @model_validator(mode="after")
     def selection(self):
+        if self.depth_shares is not None and self.operation != "packet":
+            raise ValueError("Depth requires a packet build")
         if self.manifest and self.operation != "refresh":
             raise ValueError("Inline manifest requires refresh")
         if self.refresh_id is not None and self.operation not in {
@@ -431,6 +435,7 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
                 market_ids=ids,
                 refresh_id=r.refresh_id,
                 context=r.context,
+                depth_shares=r.depth_shares,
             )
         result = frozen.model_dump()
         result["contents"] = render(frozen)
