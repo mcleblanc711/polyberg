@@ -342,6 +342,21 @@ CREATE VIEW observation_vintages AS
 )
 
 
+MIGRATIONS.append(
+    (
+        8,
+        """
+CREATE TABLE outcome_depth (
+ snapshot_id INTEGER NOT NULL, outcome_id TEXT NOT NULL, data TEXT NOT NULL,
+ PRIMARY KEY(snapshot_id, outcome_id),
+ FOREIGN KEY(snapshot_id, outcome_id) REFERENCES outcome_quotes(snapshot_id, outcome_id)
+);
+"""
+        + _immutable(("outcome_depth",)),
+    )
+)
+
+
 def _statements(script: str):
     statement = ""
     for character in script:

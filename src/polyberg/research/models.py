@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal, localcontext
 from typing import Literal
 
 from pydantic import (
@@ -357,6 +358,63 @@ class MarketActivity(StrictModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+class DepthLevel(StrictModel):
+    """Keep exact provider spelling, including trailing zeros."""
+
+    price: str = Field(pattern=r"^[0-9]*[.]?[0-9]+$")
+    size: str = Field(pattern=r"^[0-9]*[.]?[0-9]+$")
+
+    @model_validator(mode="after")
+    def valid_level(self):
+        if Decimal(self.price) > 1 or Decimal(self.size) <= 0:
+            raise ValueError("Invalid depth level")
+        return self
+
+
+class BookDepth(StrictModel):
+    asset_id: str
+    retrieved_at: str
+    source_url: str
+    book_timestamp: str | None
+    book_hash: str | None
+    tick_size: str | None
+    bids: list[DepthLevel]
+    asks: list[DepthLevel]
+    warnings: list[str]
+
+    @property
+    def best_bid(self) -> Decimal | None:
+        return Decimal(self.bids[0].price) if self.bids else None
+
+    @property
+    def best_ask(self) -> Decimal | None:
+        return Decimal(self.asks[0].price) if self.asks else None
+
+    @property
+    def spread(self) -> Decimal | None:
+        if self.bids and self.asks:
+            with localcontext(prec=self._precision()):
+                return self.best_ask - self.best_bid
+        return None
+
+    @property
+    def book_midpoint(self) -> Decimal | None:
+        if self.bids and self.asks:
+            with localcontext(prec=self._precision()):
+                return (self.best_bid + self.best_ask) / 2
+        return None
+
+    def _precision(self) -> int:
+        # Fixed-point prices in [0, 1], with room for a carry and a half tick.
+        return max(len(self.bids[0].price), len(self.asks[0].price)) + 2
+
+
+class SnapshotDepth(StrictModel):
+    snapshot_id: int
+    identification: Identification
+    books: dict[str, BookDepth | None]
+
+
 class CollectedMarket(StrictModel):
     identification: Identification
     retrieved_at: str
@@ -364,6 +422,30 @@ class CollectedMarket(StrictModel):
     rules: RulesInput | None
     activity: MarketActivity | None = None
     warnings: list[str] = Field(default_factory=list)
+    books: dict[str, BookDepth] = Field(default_factory=dict)
+
+    @model_serializer(mode="wrap")
+    def collected_fields(self, handler):
+        result = handler(self)
+        if not self.books:  # Preserve the discovery-only search and inspect responses.
+            result.pop("books", None)
+        return result
+
+    @model_validator(mode="after")
+    def book_identity(self):
+        assets = {o.outcome_id: o.asset_id for o in self.identification.outcomes}
+        quotes = {q.outcome_id: q for q in self.quotes}
+        for key, book in self.books.items():
+            quote = quotes.get(key)
+            if (
+                assets.get(key) != book.asset_id
+                or quote is None
+                or quote.book_retrieved_at != book.retrieved_at
+                or quote.book_timestamp != book.book_timestamp
+                or book.source_url not in quote.source_urls
+            ):
+                raise ValueError("Depth does not match the collected outcome quote")
+        return self
 
 
 class EventFlags(StrictModel):
