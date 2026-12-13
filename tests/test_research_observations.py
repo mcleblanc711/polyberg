@@ -241,6 +241,7 @@ def test_version_six_database_upgrades_to_seven(tmp_path, monkeypatch):
     with monkeypatch.context() as patch:
         patch.setattr(storage, "MIGRATIONS", storage.MIGRATIONS[:6])
         Store(path).close()
+    monkeypatch.setattr(storage, "MIGRATIONS", storage.MIGRATIONS[:7])
     with Store(path) as store:
         assert store.db.execute("PRAGMA user_version").fetchone()[0] == 7
         columns = {r["name"] for r in store.all("PRAGMA table_info(observations)")}
@@ -263,6 +264,7 @@ def test_a_failed_migration_seven_rolls_back_and_reopens(tmp_path, monkeypatch):
     assert probe.execute("PRAGMA user_version").fetchone()[0] == 6
     assert not probe.execute("SELECT name FROM sqlite_master WHERE name='observations'").fetchall()
     probe.close()
+    monkeypatch.setattr(storage, "MIGRATIONS", storage.MIGRATIONS[:7])
     with Store(path) as store:
         assert store.db.execute("PRAGMA user_version").fetchone()[0] == 7
 
