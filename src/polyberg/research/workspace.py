@@ -753,7 +753,9 @@ class Workspace:
         self.require(market_id)
         return self.public.fee_schedule(market_id)
 
-    def snapshot_rewards(self, snapshot_id: int, *, now: datetime | None = None) -> dict:
+    def snapshot_rewards(
+        self, snapshot_id: int, *, now: datetime | None = None, max_age_hours: float | None = None
+    ) -> dict:
         """Resolve freshness at read time using only this snapshot's reward attempt."""
         row = self.store.one(
             "SELECT s.identification,r.data FROM market_snapshots s "
@@ -769,7 +771,7 @@ class Workspace:
         return {
             "snapshot_id": snapshot_id,
             "identification": identity.model_dump(),
-            "status": observation.status(now or datetime.now(UTC))
+            "status": observation.status(now or datetime.now(UTC), max_age_hours=max_age_hours)
             if observation
             else "unavailable",
             "observation": observation.model_dump() if observation else None,
