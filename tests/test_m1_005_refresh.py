@@ -553,3 +553,19 @@ def test_project_rechecks_membership_when_gamma_omits_parent(setup):
     assert missing["events"]["801"]["status"] == "partial"
     with pytest.raises(ValueError, match="Refresh"):
         freeze(w, market="100", refresh_id=missing["refresh_id"])
+
+
+@pytest.mark.parametrize("first_lookup_fails", [False, True])
+def test_sibling_cannot_certify_an_unconfirmed_asset(setup, first_lookup_fails):
+    w, feed = setup
+    market = feed.events["801"]["markets"][0]
+    feed.faults["/markets/100", None] = {**market, "clobTokenIds": ["999", "10011"]}
+    if first_lookup_fails:
+        feed.faults["/events/801", None] = [HttpReadError(SENTINEL)]
+    r = run(w, project="rates")
+    assert r["status"] == "partial"
+    assert r["markets"]["100"]["event_id"] is None
+    assert r["markets"]["101"]["event_id"] == "801"
+    with pytest.raises(ValueError, match="Refresh"):
+        rate_board(w, "rates", refresh_id=r["refresh_id"])
+    assert r["events"]["801"]["status"] == "partial"
