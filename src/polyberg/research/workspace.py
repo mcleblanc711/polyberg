@@ -12,6 +12,7 @@ from polyberg.research.models import (
     SYMMETRIC,
     Annotation,
     AnnotationKind,
+    BookDepth,
     Category,
     CollectedMarket,
     Discovery,
@@ -34,6 +35,7 @@ from polyberg.research.models import (
     RulesInput,
     RulesVersion,
     Snapshot,
+    SnapshotDepth,
     Source,
     Status,
     canonical,
@@ -205,6 +207,10 @@ class Workspace:
         for q in market.quotes:
             self.db.execute(
                 "INSERT INTO outcome_quotes VALUES (?,?,?)", (snapshot, q.outcome_id, canonical(q))
+            )
+        for outcome_id, book in market.books.items():
+            self.db.execute(
+                "INSERT INTO outcome_depth VALUES (?,?,?)", (snapshot, outcome_id, canonical(book))
             )
         if market.activity:
             self.db.execute(
@@ -718,6 +724,26 @@ class Workspace:
     def fee_schedule(self, market_id: str) -> FeeSchedule:
         self.require(market_id)
         return self.public.fee_schedule(market_id)
+
+    def snapshot_depth(self, snapshot_id: int) -> SnapshotDepth:
+        """Observed books only. Never join current assets or carry forward older depth."""
+        row = self.store.one(
+            "SELECT identification FROM market_snapshots WHERE snapshot_id=?", (snapshot_id,)
+        )
+        if row is None:
+            raise ValueError("Unknown market snapshot")
+        identity = Identification.model_validate_json(row["identification"])
+        books = {
+            row["outcome_id"]: BookDepth.model_validate_json(row["data"])
+            for row in self.store.all(
+                "SELECT outcome_id,data FROM outcome_depth WHERE snapshot_id=?", (snapshot_id,)
+            )
+        }
+        return SnapshotDepth(
+            snapshot_id=snapshot_id,
+            identification=identity,
+            books={o.outcome_id: books.get(o.outcome_id) for o in identity.outcomes},
+        )
 
     def book(self, market_id: str) -> MarketBook:
         identity = Identification.model_validate_json(self.require(market_id)["identification"])
