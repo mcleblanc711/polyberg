@@ -52,6 +52,7 @@ class Request(StrictModel):
         "list",
         "show",
         "refresh",
+        "rewards",
         "unfollow",
         "refollow",
         "status",
@@ -101,6 +102,7 @@ class Request(StrictModel):
     project: str | None = None
     all_markets: bool = False
     include_closed: bool = False
+    include_rewards: bool = False
     status: str | None = None
     tags: list[str] = Field(default_factory=list)
     category: str | None = None
@@ -151,6 +153,8 @@ class Request(StrictModel):
 
     @model_validator(mode="after")
     def selection(self):
+        if self.include_rewards and self.operation != "refresh":
+            raise ValueError("Reward collection requires refresh")
         if (
             self.operation in {"list", "packet", "refresh"}
             and sum(bool(value) for value in [self.market, self.event, self.project]) > 1
@@ -305,10 +309,17 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
         return venue_links.preview(workspace, required(r.venue), required(r.external_id))
     if op == "venues":
         return venue_links.compare(workspace, required(mid), r.refetch)
+    if op == "rewards":
+        snapshot = workspace.show(required(mid)).snapshot
+        if snapshot is None:
+            raise ValueError("No market snapshot")
+        return workspace.snapshot_rewards(snapshot.snapshot_id)
     if op == "refresh":
         if r.event:
-            return workspace.refresh_event(r.event)
-        return workspace.refresh(workspace.select(market=mid, project=r.project))
+            return workspace.refresh_event(r.event, include_rewards=r.include_rewards)
+        return workspace.refresh(
+            workspace.select(market=mid, project=r.project), include_rewards=r.include_rewards
+        )
     if op in {"unfollow", "refollow"}:
         workspace.set_followed(required(mid), op == "refollow")
     elif op == "status":
