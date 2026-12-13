@@ -48,6 +48,42 @@ python -m polyberg.cli research rules MARKET_ID
 
 `refresh` without a selection updates followed, unarchived markets. Event refresh rechecks the complete child membership without refollowing previously unfollowed contracts. New children are saved as discovered research records. Public collection failure retains history and reports failed/partial retrievals. Every price component has its own retrieval time.
 
+### Check one refresh across the board and packet
+
+Use the same database and selection for each command. For example, with an
+existing project named `boc-path`, replace `42` with the returned
+`manifest.refresh_id`.
+
+```sh
+python -m polyberg.cli research refresh --project boc-path --manifest --rewards
+python -m polyberg.cli research refresh-manifest 42
+python -m polyberg.cli research rate-board --project boc-path --refresh-id 42
+python -m polyberg.cli packet build --project boc-path --refresh-id 42 --context
+```
+
+Every refresh saves a manifest. Without `--manifest` the summary still lists
+only refreshed and failed market IDs. A refreshed market can have missing
+components. Check the manifest status and compare `expected` with `markets`
+and `events`. A new event child may appear only in the result. For a retained
+quote, follow its component snapshot ID and retrieval time back to the
+original observation. Depth and rewards belong to individual snapshots.
+A manifest reports status at collection time. Recheck freshness before use.
+
+Both packet versions and the rate board accept `--refresh-id`. They reject
+unfinished runs, missing markets, incomplete event context, a changed
+selection or superseding snapshots. A partial run with all markets present
+can still have component warnings. The check pins the market evidence,
+not subsequent research notes or elapsed time. Read an older frozen packet
+with `packet render`.
+
+After interruption, run `research refresh-manifest` without an ID to inspect
+the most recently started run. An `unfinished` run may still be collecting.
+If the process stopped, its new observations were never published. For
+`partial` or `failed`, inspect `problems`, component statuses and previous
+snapshot IDs. After resolving the cause or waiting out throttling, repeat
+the original refresh for a new ID. No manual deletion or reset is needed.
+See [storage and request limits](RESEARCH_STORAGE.md#schema-10--refresh-manifests-m1-005).
+
 ### Public liquidity rewards
 
 Collect a configuration during a refresh, then inspect it locally with the

@@ -918,6 +918,9 @@ def test_r2_a_populated_schema_four_upgrade_keeps_user_implications(tmp_path, fa
         conn.execute("DROP TABLE observation_imports")
         conn.execute("DROP TABLE outcome_depth")  # migration 8
         conn.execute("DROP TABLE market_rewards")  # migration 9
+        conn.execute("DROP TABLE refresh_manifests")  # migration 10
+        conn.execute("DROP TABLE refresh_runs")
+        conn.execute("DROP INDEX snapshots_by_market")
     with Store(path) as store:
         assert store.db.execute("PRAGMA user_version").fetchone()[0] == storage.MIGRATIONS[-1][0]
         w = Workspace(store, PublicClient(fake, fake, fake))

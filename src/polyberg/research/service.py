@@ -52,6 +52,7 @@ class Request(StrictModel):
         "list",
         "show",
         "refresh",
+        "refresh_manifest",
         "rewards",
         "unfollow",
         "refollow",
@@ -114,6 +115,8 @@ class Request(StrictModel):
     source_url: str | None = None
     other_market: str | None = None
     packet_id: str | None = None
+    manifest: bool = False
+    refresh_id: int | None = Field(default=None, ge=1, le=9223372036854775807)
     span: HistorySpan | None = None
     refetch: bool = False
     venue: VenueName | None = None
@@ -153,6 +156,14 @@ class Request(StrictModel):
 
     @model_validator(mode="after")
     def selection(self):
+        if self.manifest and self.operation != "refresh":
+            raise ValueError("Inline manifest requires refresh")
+        if self.refresh_id is not None and self.operation not in {
+            "refresh_manifest",
+            "packet",
+            "rate_board",
+        }:
+            raise ValueError("Refresh ID requires a manifest, packet or rate board")
         if self.include_rewards and self.operation != "refresh":
             raise ValueError("Reward collection requires refresh")
         if (
@@ -282,7 +293,7 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
     if op == "hedge_studies":
         return {"studies": studies.studies(workspace, required(mid))}
     if op == "rate_board":
-        return rate_board(workspace, r.project, r.since)
+        return rate_board(workspace, r.project, r.since, refresh_id=r.refresh_id)
     if op == "affected":
         return affected(workspace, required(mid), r.depth)
     if op == "observations_import":
@@ -314,11 +325,18 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
         if snapshot is None:
             raise ValueError("No market snapshot")
         return workspace.snapshot_rewards(snapshot.snapshot_id)
+    if op == "refresh_manifest":
+        return workspace.refresh_manifest(r.refresh_id)
     if op == "refresh":
         if r.event:
-            return workspace.refresh_event(r.event, include_rewards=r.include_rewards)
+            return workspace.refresh_event(
+                r.event, include_rewards=r.include_rewards, manifest=r.manifest
+            )
         return workspace.refresh(
-            workspace.select(market=mid, project=r.project), include_rewards=r.include_rewards
+            workspace.select(market=mid, project=r.project),
+            include_rewards=r.include_rewards,
+            manifest=r.manifest,
+            project=r.project,
         )
     if op in {"unfollow", "refollow"}:
         workspace.set_followed(required(mid), op == "refollow")
@@ -411,6 +429,7 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
                 event=r.event,
                 project=r.project,
                 market_ids=ids,
+                refresh_id=r.refresh_id,
                 context=r.context,
             )
         result = frozen.model_dump()
