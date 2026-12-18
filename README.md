@@ -28,6 +28,9 @@
 covers the two decisions, which CPI releases can inform each one, the historical
 quotes and the next checks. The brief links to the frozen packet and offline tests.
 
+[December 18 Polymarket refresh](data/evidence/rates/2026-12-18-market-refresh/README.md)
+provides Fed and Bank of Canada Yes/No quotes and Fed price histories.
+
 ## Account-free market research
 
 The CLI and desktop now open a market-centric research workspace. Follow public contracts,
