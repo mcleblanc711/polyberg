@@ -1,0 +1,70 @@
+Research cutoff (packet generated_at) = 2026-12-18T04:38:14.087503+00:00
+
+Source log
+----------
+HTML hashes cover the response body after redirects, before parsing. The
+two Statistics Canada PDFs were read as web text at the recorded UTC
+observation time. Original PDF bytes were unavailable for hashing (the
+calendar download returned HTTP 403). No PDF is bundled. A later retrieval
+of a changing page need not match. Offline checks cover the frozen record,
+not the publisher's continuing availability or the truth of a claim.
+
+BoC rate decision, December 9, 2026
+https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/
+observed_at=2026-12-18T04:36:53.929717+00:00
+content_sha256=254752958a77564ed52968cbec4926503b7de9d1ae65f3854f977c55dab39cca
+
+BoC notice of December 23 deliberations
+https://www.bankofcanada.ca/2026/12/publication-summary-of-deliberations-december-23-2026/
+observed_at=2026-12-18T04:36:54.554428+00:00
+content_sha256=ecb9b60207f4afbfee75de566b00c2f1a5f42c8e4bd84da0b19de1e9f02dedcd
+
+Statistics Canada 2027 release calendar, page 4
+https://www150.statcan.gc.ca/n1/release-diffusion/2027-eng.pdf
+observed_at=2026-12-18T04:37:04Z
+content_sha256=unavailable
+
+BoC 2027 announcement schedule, July 27, 2026
+https://www.bankofcanada.ca/2026/07/bank-canada-publishes-2027-schedule-policy-interest-rate-announcements-other-major-publications/
+observed_at=2026-12-18T04:36:55.193257+00:00
+content_sha256=e657b81edd45e0788374b7e00b40906e32c81c5a9979ea6723ad91a78d304350
+
+Statistics Canada, November 2026 CPI
+https://www150.statcan.gc.ca/n1/daily-quotidien/261214/dq261214a-eng.htm
+observed_at=2026-12-18T04:36:55.615240+00:00
+content_sha256=4d82139a1c00006af7245729a460394b1062aaa3e28e893ef8c98f257cd1d4b2
+
+Statistics Canada, The Daily release times
+https://www.statcan.gc.ca/o1/en/about
+observed_at=2026-12-18T04:36:56.189241+00:00
+content_sha256=bd770d043abe40b6e1254884beb9d54343536649e5c94d7f1a1a29fb354702b0
+
+November 2026 CPI release timestamp, page 1
+https://www150.statcan.gc.ca/n1/daily-quotidien/261214/dq261214a-eng.pdf
+observed_at=2026-12-18T04:37:04Z
+content_sha256=unavailable
+
+Publication precision
+---------------------
+The Bank's Dec 9 statement and Jul 27 schedule give dates. The exact
+publication instants are unknown. The Dec 23 page is an advance notice.
+The CPI bulletin (page 1) gives 08:30 Eastern on Dec 14, to the minute.
+The official calendar and The Daily's release convention establish future
+schedules only. Null published_at means an exact time was not established.
+observed_at refers to this capture, not the first public availability.
+
+Market capture
+--------------
+Dec 13 public Gamma and CLOB data, read from a temporary SQLite backup.
+No provider refresh. Main 2e2e6b39b380bc58fdb51a382d5815efb4a1f8fc,
+Workspace.show snapshots 18, 23 and 24. Added sourced observations and
+catalysts, a hypothesis and a question to the disposable copy. No user
+verification was recorded. Cross-meeting notes appear once, under the
+first relevant meeting, with the March 15 exclusion under March hold.
+
+freeze(market_ids=["6404208", "6404259", "6404260"], max_age_hours=36.0)
+used the actual UTC generation time. export_packet and verify_export ran
+locally. Only canonical.json and manifest.json are retained from the export.
+The packet preserves both outcomes, event membership, rules observations
+and all quote components. Each book URL and retrieval time belongs to its
+own outcome. Provider book_timestamp is raw. No units are inferred.

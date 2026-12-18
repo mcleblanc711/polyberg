@@ -1,0 +1,11 @@
+{
+  "files": {
+    "canonical.json": "3bb8bb3304264bc5d8bf39fe04fcf1b2d5152a3e75343c87dba9ffbc671060c1",
+    "claude.md": "9cdfbfa48ca0c54221190607a92c2ba4f727fdef9782ec0a2f5533238eeab7b1",
+    "gpt.md": "defb0a6770ff06743ef2df2b3c9d14fb12a2bb6411d05374c467dd44ac86dc3f",
+    "shared.md": "700819357e4f1bfdfff945740ae5bd048ff3313de77a2fb9c1568979426a2303"
+  },
+  "packet_id": "3bb8bb3304264bc5d8bf39fe04fcf1b2d5152a3e75343c87dba9ffbc671060c1",
+  "schema_version": "polyberg_research_export_v1",
+  "snapshot_sha256": "3bb8bb3304264bc5d8bf39fe04fcf1b2d5152a3e75343c87dba9ffbc671060c1"
+}

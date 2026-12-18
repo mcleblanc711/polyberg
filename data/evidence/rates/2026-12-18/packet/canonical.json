@@ -1,0 +1,908 @@
+{
+  "events": [
+    {
+      "api_url": "https://gamma-api.polymarket.com/events/1280517",
+      "contracts": [
+        {
+          "api_url": "https://gamma-api.polymarket.com/markets/6404206",
+          "condition_id": "0x35c5cdc90f88d6604edd7cb8075791d385f1b98ca01a367718b21a1e79e11a82",
+          "event_id": "1280517",
+          "lifecycle": "active",
+          "market_id": "6404206",
+          "outcomes": [
+            {
+              "asset_id": "82567558108101605114304417459556327463764604316988985671128549236061040579537",
+              "index": 0,
+              "label": "Yes",
+              "outcome_id": "6404206:0",
+              "position_id": null,
+              "token_id": "82567558108101605114304417459556327463764604316988985671128549236061040579537"
+            },
+            {
+              "asset_id": "74094872647320104477215818802386373216511508261457666108278567726016322185661",
+              "index": 1,
+              "label": "No",
+              "outcome_id": "6404206:1",
+              "position_id": null,
+              "token_id": "74094872647320104477215818802386373216511508261457666108278567726016322185661"
+            }
+          ],
+          "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-50-bps-at-the-january-2027-interest-rate-announcement",
+          "protocol": "v1",
+          "question": "Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the January interest rate announcement?",
+          "question_id": "0xc9a4516bac2198315ecf99f502cc432d622c3eb383e475f3bd964325d5f15900",
+          "slug": "will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-50-bps-at-the-january-2027-interest-rate-announcement",
+          "trading_end": "2027-01-27T23:59:00Z",
+          "trading_start": "2026-10-30T00:18:32Z"
+        },
+        {
+          "api_url": "https://gamma-api.polymarket.com/markets/6404207",
+          "condition_id": "0xa3761134019e30bf335cba3cc45faeecb1a9ada92d2561dbfbdbf10bb3350e21",
+          "event_id": "1280517",
+          "lifecycle": "active",
+          "market_id": "6404207",
+          "outcomes": [
+            {
+              "asset_id": "49541280921262935242163584025976383192998798073456408254776189067232201128292",
+              "index": 0,
+              "label": "Yes",
+              "outcome_id": "6404207:0",
+              "position_id": null,
+              "token_id": "49541280921262935242163584025976383192998798073456408254776189067232201128292"
+            },
+            {
+              "asset_id": "73934685666266878845296955879937832922599018187715807064344194275685361027575",
+              "index": 1,
+              "label": "No",
+              "outcome_id": "6404207:1",
+              "position_id": null,
+              "token_id": "73934685666266878845296955879937832922599018187715807064344194275685361027575"
+            }
+          ],
+          "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-25-bps-at-the-january-2027-interest-rate-announcement",
+          "protocol": "v1",
+          "question": "Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the January interest rate announcement?",
+          "question_id": "0xc9a4516bac2198315ecf99f502cc432d622c3eb383e475f3bd964325d5f15901",
+          "slug": "will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-25-bps-at-the-january-2027-interest-rate-announcement",
+          "trading_end": "2027-01-27T23:59:00Z",
+          "trading_start": "2026-10-30T00:18:32Z"
+        },
+        {
+          "api_url": "https://gamma-api.polymarket.com/markets/6404208",
+          "condition_id": "0x77a84b4262b83e376c3a3cff48b7da5e751c5ccaf6512cfda55caae325d30527",
+          "event_id": "1280517",
+          "lifecycle": "active",
+          "market_id": "6404208",
+          "outcomes": [
+            {
+              "asset_id": "97906700147471124076085445599233614785816758078687796548110188170215356642503",
+              "index": 0,
+              "label": "Yes",
+              "outcome_id": "6404208:0",
+              "position_id": null,
+              "token_id": "97906700147471124076085445599233614785816758078687796548110188170215356642503"
+            },
+            {
+              "asset_id": "42676524878629131700343801081989684989186536456327180831867401940861012598028",
+              "index": 1,
+              "label": "No",
+              "outcome_id": "6404208:1",
+              "position_id": null,
+              "token_id": "42676524878629131700343801081989684989186536456327180831867401940861012598028"
+            }
+          ],
+          "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-january-2027-interest-rate-announcement",
+          "protocol": "v1",
+          "question": "Will the Bank of Canada make no change to the target for the overnight rate at the January interest rate announcement?",
+          "question_id": "0xc9a4516bac2198315ecf99f502cc432d622c3eb383e475f3bd964325d5f15902",
+          "slug": "will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-january-2027-interest-rate-announcement",
+          "trading_end": "2027-01-27T23:59:00Z",
+          "trading_start": "2026-10-30T00:18:32Z"
+        },
+        {
+          "api_url": "https://gamma-api.polymarket.com/markets/6404209",
+          "condition_id": "0x56a4aa076b8e887195d8bbc44504e00faf992c567912fbf3ca072d4f8fc06b41",
+          "event_id": "1280517",
+          "lifecycle": "active",
+          "market_id": "6404209",
+          "outcomes": [
+            {
+              "asset_id": "92805880922576929587421034285547882082053726335915255451766957954370177269775",
+              "index": 0,
+              "label": "Yes",
+              "outcome_id": "6404209:0",
+              "position_id": null,
+              "token_id": "92805880922576929587421034285547882082053726335915255451766957954370177269775"
+            },
+            {
+              "asset_id": "80643517049155997112983546392956214475007014346247842899671573481496156432454",
+              "index": 1,
+              "label": "No",
+              "outcome_id": "6404209:1",
+              "position_id": null,
+              "token_id": "80643517049155997112983546392956214475007014346247842899671573481496156432454"
+            }
+          ],
+          "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-25-bps-at-the-january-2027-interest-rate-announcement",
+          "protocol": "v1",
+          "question": "Will the Bank of Canada increase the target for the overnight rate by 25 bps at the January interest rate announcement?",
+          "question_id": "0xc9a4516bac2198315ecf99f502cc432d622c3eb383e475f3bd964325d5f15903",
+          "slug": "will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-25-bps-at-the-january-2027-interest-rate-announcement",
+          "trading_end": "2027-01-27T23:59:00Z",
+          "trading_start": "2026-10-30T00:18:32Z"
+        },
+        {
+          "api_url": "https://gamma-api.polymarket.com/markets/6404210",
+          "condition_id": "0x004fb447ed4dac4ba2c9f49a59de27e577908a1d7bfe53568bf451eb681e07bf",
+          "event_id": "1280517",
+          "lifecycle": "active",
+          "market_id": "6404210",
+          "outcomes": [
+            {
+              "asset_id": "60780349835659494529168939852657905782841423069744545576835616935613824267022",
+              "index": 0,
+              "label": "Yes",
+              "outcome_id": "6404210:0",
+              "position_id": null,
+              "token_id": "60780349835659494529168939852657905782841423069744545576835616935613824267022"
+            },
+            {
+              "asset_id": "12060905290918755872516576571607213979793590948169300292360565999946036650655",
+              "index": 1,
+              "label": "No",
+              "outcome_id": "6404210:1",
+              "position_id": null,
+              "token_id": "12060905290918755872516576571607213979793590948169300292360565999946036650655"
+            }
+          ],
+          "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-50-bps-at-the-january-2027-interest-rate-announcement",
+          "protocol": "v1",
+          "question": "Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the January interest rate announcement?",
+          "question_id": "0xc9a4516bac2198315ecf99f502cc432d622c3eb383e475f3bd964325d5f15904",
+          "slug": "will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-50-bps-at-the-january-2027-interest-rate-announcement",
+          "trading_end": "2027-01-27T23:59:00Z",
+          "trading_start": "2026-10-30T00:18:32Z"
+        }
+      ],
+      "description": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the January 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its January 2027 interest rate announcement, scheduled for January 27, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its January 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+      "event_id": "1280517",
+      "expected_market_ids": [
+        "6404206",
+        "6404207",
+        "6404208",
+        "6404209",
+        "6404210"
+      ],
+      "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027",
+      "retrieved_at": "2026-12-13T21:37:35.657173+00:00",
+      "slug": "bank-of-canada-decision-in-january-2027",
+      "title": "Bank of Canada Decision in January?",
+      "warnings": [
+        "Event metadata: stale (older than 36 hours)"
+      ]
+    },
+    {
+      "api_url": "https://gamma-api.polymarket.com/events/1280528",
+      "contracts": [
+        {
+          "api_url": "https://gamma-api.polymarket.com/markets/6404257",
+          "condition_id": "0x824b94096e62c119a8fad6191bb5feaa0d31f9ddd8ba6688ece31d477325df1e",
+          "event_id": "1280528",
+          "lifecycle": "active",
+          "market_id": "6404257",
+          "outcomes": [
+            {
+              "asset_id": "109524951103575336564843609607040786283403483837004177102897508651361863995039",
+              "index": 0,
+              "label": "Yes",
+              "outcome_id": "6404257:0",
+              "position_id": null,
+              "token_id": "109524951103575336564843609607040786283403483837004177102897508651361863995039"
+            },
+            {
+              "asset_id": "78966254239333549740524721052873894670091810051188048121635236329186949918073",
+              "index": 1,
+              "label": "No",
+              "outcome_id": "6404257:1",
+              "position_id": null,
+              "token_id": "78966254239333549740524721052873894670091810051188048121635236329186949918073"
+            }
+          ],
+          "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-50-bps-at-the-march-2027-interest-rate-announcement",
+          "protocol": "v1",
+          "question": "Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the March interest rate announcement?",
+          "question_id": "0x556a2e72199b0fed70b6f4afed3ddf9163f8475b9e683c5e5a907ef11e20bc00",
+          "slug": "will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-50-bps-at-the-march-2027-interest-rate-announcement",
+          "trading_end": "2027-03-03T23:59:00Z",
+          "trading_start": "2026-10-30T00:22:18Z"
+        },
+        {
+          "api_url": "https://gamma-api.polymarket.com/markets/6404258",
+          "condition_id": "0x292b8c533eb75419e404f461b282eccfec876e6c945d24ee4e6fb38f61cc9f6b",
+          "event_id": "1280528",
+          "lifecycle": "active",
+          "market_id": "6404258",
+          "outcomes": [
+            {
+              "asset_id": "103192168492341215605299296489110281608928362559006183179574755270470542176435",
+              "index": 0,
+              "label": "Yes",
+              "outcome_id": "6404258:0",
+              "position_id": null,
+              "token_id": "103192168492341215605299296489110281608928362559006183179574755270470542176435"
+            },
+            {
+              "asset_id": "70976779683901199296973708061987491445610977883261846999223515227368773803290",
+              "index": 1,
+              "label": "No",
+              "outcome_id": "6404258:1",
+              "position_id": null,
+              "token_id": "70976779683901199296973708061987491445610977883261846999223515227368773803290"
+            }
+          ],
+          "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-25-bps-at-the-march-2027-interest-rate-announcement",
+          "protocol": "v1",
+          "question": "Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the March interest rate announcement?",
+          "question_id": "0x556a2e72199b0fed70b6f4afed3ddf9163f8475b9e683c5e5a907ef11e20bc01",
+          "slug": "will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-25-bps-at-the-march-2027-interest-rate-announcement",
+          "trading_end": "2027-03-03T23:59:00Z",
+          "trading_start": "2026-10-30T00:22:18Z"
+        },
+        {
+          "api_url": "https://gamma-api.polymarket.com/markets/6404259",
+          "condition_id": "0x11c6fda647c3f176b5778d59f61a0d244b69ece6f7d00291e79e8f1982518d17",
+          "event_id": "1280528",
+          "lifecycle": "active",
+          "market_id": "6404259",
+          "outcomes": [
+            {
+              "asset_id": "40939840454548797068004900011476481987452869484963555686398472680219127974287",
+              "index": 0,
+              "label": "Yes",
+              "outcome_id": "6404259:0",
+              "position_id": null,
+              "token_id": "40939840454548797068004900011476481987452869484963555686398472680219127974287"
+            },
+            {
+              "asset_id": "10829432573688852220740156767633725733730226385106546906331939842887155044977",
+              "index": 1,
+              "label": "No",
+              "outcome_id": "6404259:1",
+              "position_id": null,
+              "token_id": "10829432573688852220740156767633725733730226385106546906331939842887155044977"
+            }
+          ],
+          "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-march-2027-interest-rate-announcement",
+          "protocol": "v1",
+          "question": "Will the Bank of Canada make no change to the target for the overnight rate at the March interest rate announcement?",
+          "question_id": "0x556a2e72199b0fed70b6f4afed3ddf9163f8475b9e683c5e5a907ef11e20bc02",
+          "slug": "will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-march-2027-interest-rate-announcement",
+          "trading_end": "2027-03-03T23:59:00Z",
+          "trading_start": "2026-10-30T00:22:18Z"
+        },
+        {
+          "api_url": "https://gamma-api.polymarket.com/markets/6404260",
+          "condition_id": "0x116ff2653ac3565fc578ee4f82adb7dafc7d8fb67161354b5161c1e5c289835c",
+          "event_id": "1280528",
+          "lifecycle": "active",
+          "market_id": "6404260",
+          "outcomes": [
+            {
+              "asset_id": "101210403458319639399459640081921095937232967627076895647435906424799820875785",
+              "index": 0,
+              "label": "Yes",
+              "outcome_id": "6404260:0",
+              "position_id": null,
+              "token_id": "101210403458319639399459640081921095937232967627076895647435906424799820875785"
+            },
+            {
+              "asset_id": "10803905336273767241358813066916466898099140602094295521063910195994542051167",
+              "index": 1,
+              "label": "No",
+              "outcome_id": "6404260:1",
+              "position_id": null,
+              "token_id": "10803905336273767241358813066916466898099140602094295521063910195994542051167"
+            }
+          ],
+          "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-25-bps-at-the-march-2027-interest-rate-announcement",
+          "protocol": "v1",
+          "question": "Will the Bank of Canada increase the target for the overnight rate by 25 bps at the March interest rate announcement?",
+          "question_id": "0x556a2e72199b0fed70b6f4afed3ddf9163f8475b9e683c5e5a907ef11e20bc03",
+          "slug": "will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-25-bps-at-the-march-2027-interest-rate-announcement",
+          "trading_end": "2027-03-03T23:59:00Z",
+          "trading_start": "2026-10-30T00:22:18Z"
+        },
+        {
+          "api_url": "https://gamma-api.polymarket.com/markets/6404261",
+          "condition_id": "0xe8327ebfac50c269a5ca0a63a14c1290ed682547ddebad2d9f58e23ba39eed07",
+          "event_id": "1280528",
+          "lifecycle": "active",
+          "market_id": "6404261",
+          "outcomes": [
+            {
+              "asset_id": "112879466847997607926318951317194862049974569714605275764703201863576988147921",
+              "index": 0,
+              "label": "Yes",
+              "outcome_id": "6404261:0",
+              "position_id": null,
+              "token_id": "112879466847997607926318951317194862049974569714605275764703201863576988147921"
+            },
+            {
+              "asset_id": "14580058060468507788923135086992954878423588746994333469220728699046819212975",
+              "index": 1,
+              "label": "No",
+              "outcome_id": "6404261:1",
+              "position_id": null,
+              "token_id": "14580058060468507788923135086992954878423588746994333469220728699046819212975"
+            }
+          ],
+          "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-50-bps-at-the-march-2027-interest-rate-announcement",
+          "protocol": "v1",
+          "question": "Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the March interest rate announcement?",
+          "question_id": "0x556a2e72199b0fed70b6f4afed3ddf9163f8475b9e683c5e5a907ef11e20bc04",
+          "slug": "will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-50-bps-at-the-march-2027-interest-rate-announcement",
+          "trading_end": "2027-03-03T23:59:00Z",
+          "trading_start": "2026-10-30T00:22:18Z"
+        }
+      ],
+      "description": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the March 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its March 2027 interest rate announcement, scheduled for March 3, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its March 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+      "event_id": "1280528",
+      "expected_market_ids": [
+        "6404257",
+        "6404258",
+        "6404259",
+        "6404260",
+        "6404261"
+      ],
+      "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027",
+      "retrieved_at": "2026-12-13T21:37:37.004496+00:00",
+      "slug": "bank-of-canada-decision-in-march-2027",
+      "title": "Bank of Canada Decision in March?",
+      "warnings": [
+        "Event metadata: stale (older than 36 hours)"
+      ]
+    }
+  ],
+  "generated_at": "2026-12-18T04:38:14.087503+00:00",
+  "markets": [
+    {
+      "annotations_for_review": [],
+      "entries": [
+        {
+          "category": "observation",
+          "created_at": "2026-12-18T04:38:14.084910+00:00",
+          "entry_id": 1,
+          "sources": [
+            {
+              "observed_at": "2026-12-18T04:36:53.929717+00:00",
+              "published_at": null,
+              "title": "BoC rate decision, December 9, 2026",
+              "url": "https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/"
+            },
+            {
+              "observed_at": "2026-12-18T04:36:55.193257+00:00",
+              "published_at": null,
+              "title": "BoC 2027 announcement schedule, July 27, 2026",
+              "url": "https://www.bankofcanada.ca/2026/07/bank-canada-publishes-2027-schedule-policy-interest-rate-announcements-other-major-publications/"
+            }
+          ],
+          "text": "2026-12-09 BoC decision (scheduled 14:45 UTC). The Bank raised the overnight target by 25 bp to 2.75%. The statement is dated December 9, with no verified publication minute. This is the starting level for the January and March analysis.",
+          "verified_at": null
+        },
+        {
+          "category": "observation",
+          "created_at": "2026-12-18T04:38:14.085367+00:00",
+          "entry_id": 2,
+          "sources": [
+            {
+              "observed_at": "2026-12-18T04:36:55.615240+00:00",
+              "published_at": "2026-12-14T13:30:00Z",
+              "title": "Statistics Canada, November 2026 CPI",
+              "url": "https://www150.statcan.gc.ca/n1/daily-quotidien/261214/dq261214a-eng.htm"
+            },
+            {
+              "observed_at": "2026-12-18T04:37:04Z",
+              "published_at": "2026-12-14T13:30:00Z",
+              "title": "November 2026 CPI release timestamp, page 1",
+              "url": "https://www150.statcan.gc.ca/n1/daily-quotidien/261214/dq261214a-eng.pdf"
+            },
+            {
+              "observed_at": "2026-12-18T04:36:56.189241+00:00",
+              "published_at": null,
+              "title": "Statistics Canada, The Daily release times",
+              "url": "https://www.statcan.gc.ca/o1/en/about"
+            }
+          ],
+          "text": "2026-12-14 13:30 UTC, scheduled and published. Canadian all-items CPI rose 2.4% year over year in November 2026, after 3.1% in October. Gasoline accounts for much of the slowdown. This informs January and March.",
+          "verified_at": null
+        },
+        {
+          "category": "catalyst",
+          "created_at": "2026-12-18T04:38:14.085658+00:00",
+          "entry_id": 3,
+          "sources": [
+            {
+              "observed_at": "2026-12-18T04:36:54.554428+00:00",
+              "published_at": null,
+              "title": "BoC notice of December 23 deliberations",
+              "url": "https://www.bankofcanada.ca/2026/12/publication-summary-of-deliberations-december-23-2026/"
+            }
+          ],
+          "text": "2026-12-23 18:30 UTC scheduled. Deliberations for the December 9 decision inform January and March. The Council met before the December 14 CPI release.",
+          "verified_at": null
+        },
+        {
+          "category": "catalyst",
+          "created_at": "2026-12-18T04:38:14.085938+00:00",
+          "entry_id": 4,
+          "sources": [
+            {
+              "observed_at": "2026-12-18T04:36:56.189241+00:00",
+              "published_at": null,
+              "title": "Statistics Canada, The Daily release times",
+              "url": "https://www.statcan.gc.ca/o1/en/about"
+            },
+            {
+              "observed_at": "2026-12-18T04:37:04Z",
+              "published_at": null,
+              "title": "Statistics Canada 2027 release calendar, page 4",
+              "url": "https://www150.statcan.gc.ca/n1/release-diffusion/2027-eng.pdf"
+            }
+          ],
+          "text": "2027-01-18 13:30 UTC scheduled. December 2026 CPI informs January and March.",
+          "verified_at": null
+        },
+        {
+          "category": "catalyst",
+          "created_at": "2026-12-18T04:38:14.086290+00:00",
+          "entry_id": 5,
+          "sources": [
+            {
+              "observed_at": "2026-12-18T04:36:55.193257+00:00",
+              "published_at": null,
+              "title": "BoC 2027 announcement schedule, July 27, 2026",
+              "url": "https://www.bankofcanada.ca/2026/07/bank-canada-publishes-2027-schedule-policy-interest-rate-announcements-other-major-publications/"
+            }
+          ],
+          "text": "2027-01-27 14:45 UTC scheduled. The BoC decision supplies January resolution evidence. The decision and Monetary Policy Report inform March.",
+          "verified_at": null
+        }
+      ],
+      "followed": true,
+      "identification": {
+        "api_url": "https://gamma-api.polymarket.com/markets/6404208",
+        "condition_id": "0x77a84b4262b83e376c3a3cff48b7da5e751c5ccaf6512cfda55caae325d30527",
+        "event_id": "1280517",
+        "lifecycle": "active",
+        "market_id": "6404208",
+        "outcomes": [
+          {
+            "asset_id": "97906700147471124076085445599233614785816758078687796548110188170215356642503",
+            "index": 0,
+            "label": "Yes",
+            "outcome_id": "6404208:0",
+            "position_id": null,
+            "token_id": "97906700147471124076085445599233614785816758078687796548110188170215356642503"
+          },
+          {
+            "asset_id": "42676524878629131700343801081989684989186536456327180831867401940861012598028",
+            "index": 1,
+            "label": "No",
+            "outcome_id": "6404208:1",
+            "position_id": null,
+            "token_id": "42676524878629131700343801081989684989186536456327180831867401940861012598028"
+          }
+        ],
+        "page_url": "https://polymarket.com/event/will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-january-2027-interest-rate-announcement",
+        "protocol": "v1",
+        "question": "Will the Bank of Canada make no change to the target for the overnight rate at the January interest rate announcement?",
+        "question_id": "0xc9a4516bac2198315ecf99f502cc432d622c3eb383e475f3bd964325d5f15902",
+        "slug": "will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-january-2027-interest-rate-announcement",
+        "trading_end": "2027-01-27T23:59:00Z",
+        "trading_start": "2026-10-30T00:18:32Z"
+      },
+      "last_attempt_at": "2026-12-13T21:37:36.165576+00:00",
+      "last_success_at": "2026-12-13T21:37:36.165576+00:00",
+      "projects": [
+        "boc-path"
+      ],
+      "relationships": [],
+      "rules": {
+        "annotations": [],
+        "api_url": "https://gamma-api.polymarket.com/markets/6404208",
+        "first_retrieved_at": "2026-12-13T21:37:36.165576+00:00",
+        "observations": [
+          "2026-12-13T21:37:36.165576+00:00"
+        ],
+        "page_url": "https://polymarket.com/event/will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-january-2027-interest-rate-announcement",
+        "resolution_source": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates",
+        "resolution_status": null,
+        "rules_version_id": 18,
+        "text": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the January 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its January 2027 interest rate announcement, scheduled for January 27, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its January 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+        "text_sha256": "dbffff6cbbe474b11c2f28b7e72ac841c233393f3d0c2649da9a9468878b6219"
+      },
+      "snapshot": {
+        "quotes": [
+          {
+            "best_ask": 0.79,
+            "best_bid": 0.78,
+            "book_retrieved_at": "2026-12-13T21:37:42.645659+00:00",
+            "book_timestamp": "1797197858298",
+            "displayed_at": "2026-12-13T21:37:36.165576+00:00",
+            "displayed_price": 0.785,
+            "last_trade": 0.78,
+            "last_trade_retrieved_at": "2026-12-13T21:37:43.160805+00:00",
+            "midpoint": 0.785,
+            "midpoint_retrieved_at": "2026-12-13T21:37:42.908029+00:00",
+            "outcome_id": "6404208:0",
+            "source_urls": [
+              "https://gamma-api.polymarket.com/markets/6404208",
+              "https://clob.polymarket.com/book?token_id=97906700147471124076085445599233614785816758078687796548110188170215356642503",
+              "https://clob.polymarket.com/midpoint?token_id=97906700147471124076085445599233614785816758078687796548110188170215356642503",
+              "https://clob.polymarket.com/last-trade-price?token_id=97906700147471124076085445599233614785816758078687796548110188170215356642503"
+            ],
+            "warnings": []
+          },
+          {
+            "best_ask": 0.22,
+            "best_bid": 0.21,
+            "book_retrieved_at": "2026-12-13T21:37:43.412026+00:00",
+            "book_timestamp": "1797197858298",
+            "displayed_at": "2026-12-13T21:37:36.165576+00:00",
+            "displayed_price": 0.215,
+            "last_trade": 0.22,
+            "last_trade_retrieved_at": "2026-12-13T21:37:43.897007+00:00",
+            "midpoint": 0.215,
+            "midpoint_retrieved_at": "2026-12-13T21:37:43.651038+00:00",
+            "outcome_id": "6404208:1",
+            "source_urls": [
+              "https://gamma-api.polymarket.com/markets/6404208",
+              "https://clob.polymarket.com/book?token_id=42676524878629131700343801081989684989186536456327180831867401940861012598028",
+              "https://clob.polymarket.com/midpoint?token_id=42676524878629131700343801081989684989186536456327180831867401940861012598028",
+              "https://clob.polymarket.com/last-trade-price?token_id=42676524878629131700343801081989684989186536456327180831867401940861012598028"
+            ],
+            "warnings": []
+          }
+        ],
+        "retrieved_at": "2026-12-13T21:37:36.165576+00:00",
+        "rules_version_id": 18,
+        "snapshot_id": 18,
+        "warnings": []
+      },
+      "status": "discovered",
+      "tags": [],
+      "warnings": [
+        "Metadata: stale (older than 36 hours)",
+        "Outcome 6404208:0 book: stale (older than 36 hours)",
+        "Outcome 6404208:0 displayed price: stale (older than 36 hours)",
+        "Outcome 6404208:0 last trade: stale (older than 36 hours)",
+        "Outcome 6404208:0 midpoint: stale (older than 36 hours)",
+        "Outcome 6404208:1 book: stale (older than 36 hours)",
+        "Outcome 6404208:1 displayed price: stale (older than 36 hours)",
+        "Outcome 6404208:1 last trade: stale (older than 36 hours)",
+        "Outcome 6404208:1 midpoint: stale (older than 36 hours)",
+        "Rules: stale (older than 36 hours)"
+      ]
+    },
+    {
+      "annotations_for_review": [],
+      "entries": [
+        {
+          "category": "catalyst",
+          "created_at": "2026-12-18T04:38:14.086511+00:00",
+          "entry_id": 6,
+          "sources": [
+            {
+              "observed_at": "2026-12-18T04:36:56.189241+00:00",
+              "published_at": null,
+              "title": "Statistics Canada, The Daily release times",
+              "url": "https://www.statcan.gc.ca/o1/en/about"
+            },
+            {
+              "observed_at": "2026-12-18T04:37:04Z",
+              "published_at": null,
+              "title": "Statistics Canada 2027 release calendar, page 4",
+              "url": "https://www150.statcan.gc.ca/n1/release-diffusion/2027-eng.pdf"
+            }
+          ],
+          "text": "2027-02-16 13:30 UTC scheduled. January 2027 CPI informs March only.",
+          "verified_at": null
+        },
+        {
+          "category": "catalyst",
+          "created_at": "2026-12-18T04:38:14.086745+00:00",
+          "entry_id": 7,
+          "sources": [
+            {
+              "observed_at": "2026-12-18T04:36:55.193257+00:00",
+              "published_at": null,
+              "title": "BoC 2027 announcement schedule, July 27, 2026",
+              "url": "https://www.bankofcanada.ca/2026/07/bank-canada-publishes-2027-schedule-policy-interest-rate-announcements-other-major-publications/"
+            }
+          ],
+          "text": "2027-03-03 14:45 UTC scheduled. The BoC decision supplies March resolution evidence.",
+          "verified_at": null
+        },
+        {
+          "category": "catalyst",
+          "created_at": "2026-12-18T04:38:14.086959+00:00",
+          "entry_id": 8,
+          "sources": [
+            {
+              "observed_at": "2026-12-18T04:36:56.189241+00:00",
+              "published_at": null,
+              "title": "Statistics Canada, The Daily release times",
+              "url": "https://www.statcan.gc.ca/o1/en/about"
+            },
+            {
+              "observed_at": "2026-12-18T04:37:04Z",
+              "published_at": null,
+              "title": "Statistics Canada 2027 release calendar, page 4",
+              "url": "https://www150.statcan.gc.ca/n1/release-diffusion/2027-eng.pdf"
+            }
+          ],
+          "text": "2027-03-15 12:30 UTC scheduled. February 2027 CPI arrives after both decisions. Exclude it from the pre-March 3 view.",
+          "verified_at": null
+        }
+      ],
+      "followed": true,
+      "identification": {
+        "api_url": "https://gamma-api.polymarket.com/markets/6404259",
+        "condition_id": "0x11c6fda647c3f176b5778d59f61a0d244b69ece6f7d00291e79e8f1982518d17",
+        "event_id": "1280528",
+        "lifecycle": "active",
+        "market_id": "6404259",
+        "outcomes": [
+          {
+            "asset_id": "40939840454548797068004900011476481987452869484963555686398472680219127974287",
+            "index": 0,
+            "label": "Yes",
+            "outcome_id": "6404259:0",
+            "position_id": null,
+            "token_id": "40939840454548797068004900011476481987452869484963555686398472680219127974287"
+          },
+          {
+            "asset_id": "10829432573688852220740156767633725733730226385106546906331939842887155044977",
+            "index": 1,
+            "label": "No",
+            "outcome_id": "6404259:1",
+            "position_id": null,
+            "token_id": "10829432573688852220740156767633725733730226385106546906331939842887155044977"
+          }
+        ],
+        "page_url": "https://polymarket.com/event/will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-march-2027-interest-rate-announcement",
+        "protocol": "v1",
+        "question": "Will the Bank of Canada make no change to the target for the overnight rate at the March interest rate announcement?",
+        "question_id": "0x556a2e72199b0fed70b6f4afed3ddf9163f8475b9e683c5e5a907ef11e20bc02",
+        "slug": "will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-march-2027-interest-rate-announcement",
+        "trading_end": "2027-03-03T23:59:00Z",
+        "trading_start": "2026-10-30T00:22:18Z"
+      },
+      "last_attempt_at": "2026-12-13T21:37:37.577540+00:00",
+      "last_success_at": "2026-12-13T21:37:37.577540+00:00",
+      "projects": [
+        "boc-path"
+      ],
+      "relationships": [],
+      "rules": {
+        "annotations": [],
+        "api_url": "https://gamma-api.polymarket.com/markets/6404259",
+        "first_retrieved_at": "2026-12-13T21:37:37.577540+00:00",
+        "observations": [
+          "2026-12-13T21:37:37.577540+00:00"
+        ],
+        "page_url": "https://polymarket.com/event/will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-march-2027-interest-rate-announcement",
+        "resolution_source": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates",
+        "resolution_status": null,
+        "rules_version_id": 23,
+        "text": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the March 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its March 2027 interest rate announcement, scheduled for March 3, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its March 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+        "text_sha256": "f927678d69e354a727f0be79ced2356b56d2cb88482ba96dc16b5d6425611484"
+      },
+      "snapshot": {
+        "quotes": [
+          {
+            "best_ask": 0.55,
+            "best_bid": 0.52,
+            "book_retrieved_at": "2026-12-13T21:37:50.106796+00:00",
+            "book_timestamp": "1797197866393",
+            "displayed_at": "2026-12-13T21:37:37.577540+00:00",
+            "displayed_price": 0.535,
+            "last_trade": 0.53,
+            "last_trade_retrieved_at": "2026-12-13T21:37:50.591058+00:00",
+            "midpoint": 0.535,
+            "midpoint_retrieved_at": "2026-12-13T21:37:50.347432+00:00",
+            "outcome_id": "6404259:0",
+            "source_urls": [
+              "https://gamma-api.polymarket.com/markets/6404259",
+              "https://clob.polymarket.com/book?token_id=40939840454548797068004900011476481987452869484963555686398472680219127974287",
+              "https://clob.polymarket.com/midpoint?token_id=40939840454548797068004900011476481987452869484963555686398472680219127974287",
+              "https://clob.polymarket.com/last-trade-price?token_id=40939840454548797068004900011476481987452869484963555686398472680219127974287"
+            ],
+            "warnings": []
+          },
+          {
+            "best_ask": 0.48,
+            "best_bid": 0.45,
+            "book_retrieved_at": "2026-12-13T21:37:50.830422+00:00",
+            "book_timestamp": "1797197866393",
+            "displayed_at": "2026-12-13T21:37:37.577540+00:00",
+            "displayed_price": 0.465,
+            "last_trade": 0.42,
+            "last_trade_retrieved_at": "2026-12-13T21:37:51.327573+00:00",
+            "midpoint": 0.465,
+            "midpoint_retrieved_at": "2026-12-13T21:37:51.074538+00:00",
+            "outcome_id": "6404259:1",
+            "source_urls": [
+              "https://gamma-api.polymarket.com/markets/6404259",
+              "https://clob.polymarket.com/book?token_id=10829432573688852220740156767633725733730226385106546906331939842887155044977",
+              "https://clob.polymarket.com/midpoint?token_id=10829432573688852220740156767633725733730226385106546906331939842887155044977",
+              "https://clob.polymarket.com/last-trade-price?token_id=10829432573688852220740156767633725733730226385106546906331939842887155044977"
+            ],
+            "warnings": []
+          }
+        ],
+        "retrieved_at": "2026-12-13T21:37:37.577540+00:00",
+        "rules_version_id": 23,
+        "snapshot_id": 23,
+        "warnings": []
+      },
+      "status": "discovered",
+      "tags": [],
+      "warnings": [
+        "Metadata: stale (older than 36 hours)",
+        "Outcome 6404259:0 book: stale (older than 36 hours)",
+        "Outcome 6404259:0 displayed price: stale (older than 36 hours)",
+        "Outcome 6404259:0 last trade: stale (older than 36 hours)",
+        "Outcome 6404259:0 midpoint: stale (older than 36 hours)",
+        "Outcome 6404259:1 book: stale (older than 36 hours)",
+        "Outcome 6404259:1 displayed price: stale (older than 36 hours)",
+        "Outcome 6404259:1 last trade: stale (older than 36 hours)",
+        "Outcome 6404259:1 midpoint: stale (older than 36 hours)",
+        "Rules: stale (older than 36 hours)"
+      ]
+    },
+    {
+      "annotations_for_review": [],
+      "entries": [
+        {
+          "category": "hypothesis",
+          "created_at": "2026-12-18T04:38:14.087176+00:00",
+          "entry_id": 9,
+          "sources": [],
+          "text": "A January hold leaves a March hike possible. Look for persistence beyond gasoline in December and January CPI, then compare the new evidence with January guidance. Broad easing would weaken the hike case.",
+          "verified_at": null
+        },
+        {
+          "category": "question",
+          "created_at": "2026-12-18T04:38:14.087365+00:00",
+          "entry_id": 10,
+          "sources": [],
+          "text": "Do comparable CLOB books for January hold, March hold and March +25 bracket the same release? Only December 13 books are included. December 14 CPI reaction unmeasured.",
+          "verified_at": null
+        }
+      ],
+      "followed": true,
+      "identification": {
+        "api_url": "https://gamma-api.polymarket.com/markets/6404260",
+        "condition_id": "0x116ff2653ac3565fc578ee4f82adb7dafc7d8fb67161354b5161c1e5c289835c",
+        "event_id": "1280528",
+        "lifecycle": "active",
+        "market_id": "6404260",
+        "outcomes": [
+          {
+            "asset_id": "101210403458319639399459640081921095937232967627076895647435906424799820875785",
+            "index": 0,
+            "label": "Yes",
+            "outcome_id": "6404260:0",
+            "position_id": null,
+            "token_id": "101210403458319639399459640081921095937232967627076895647435906424799820875785"
+          },
+          {
+            "asset_id": "10803905336273767241358813066916466898099140602094295521063910195994542051167",
+            "index": 1,
+            "label": "No",
+            "outcome_id": "6404260:1",
+            "position_id": null,
+            "token_id": "10803905336273767241358813066916466898099140602094295521063910195994542051167"
+          }
+        ],
+        "page_url": "https://polymarket.com/event/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-25-bps-at-the-march-2027-interest-rate-announcement",
+        "protocol": "v1",
+        "question": "Will the Bank of Canada increase the target for the overnight rate by 25 bps at the March interest rate announcement?",
+        "question_id": "0x556a2e72199b0fed70b6f4afed3ddf9163f8475b9e683c5e5a907ef11e20bc03",
+        "slug": "will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-25-bps-at-the-march-2027-interest-rate-announcement",
+        "trading_end": "2027-03-03T23:59:00Z",
+        "trading_start": "2026-10-30T00:22:18Z"
+      },
+      "last_attempt_at": "2026-12-13T21:37:37.828938+00:00",
+      "last_success_at": "2026-12-13T21:37:37.828938+00:00",
+      "projects": [
+        "boc-path"
+      ],
+      "relationships": [],
+      "rules": {
+        "annotations": [],
+        "api_url": "https://gamma-api.polymarket.com/markets/6404260",
+        "first_retrieved_at": "2026-12-13T21:37:37.828938+00:00",
+        "observations": [
+          "2026-12-13T21:37:37.828938+00:00"
+        ],
+        "page_url": "https://polymarket.com/event/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-25-bps-at-the-march-2027-interest-rate-announcement",
+        "resolution_source": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates",
+        "resolution_status": null,
+        "rules_version_id": 24,
+        "text": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the March 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its March 2027 interest rate announcement, scheduled for March 3, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its March 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+        "text_sha256": "f927678d69e354a727f0be79ced2356b56d2cb88482ba96dc16b5d6425611484"
+      },
+      "snapshot": {
+        "quotes": [
+          {
+            "best_ask": 0.4,
+            "best_bid": 0.39,
+            "book_retrieved_at": "2026-12-13T21:37:51.565102+00:00",
+            "book_timestamp": "1797197866420",
+            "displayed_at": "2026-12-13T21:37:37.828938+00:00",
+            "displayed_price": 0.395,
+            "last_trade": 0.39,
+            "last_trade_retrieved_at": "2026-12-13T21:37:52.091325+00:00",
+            "midpoint": 0.395,
+            "midpoint_retrieved_at": "2026-12-13T21:37:51.848682+00:00",
+            "outcome_id": "6404260:0",
+            "source_urls": [
+              "https://gamma-api.polymarket.com/markets/6404260",
+              "https://clob.polymarket.com/book?token_id=101210403458319639399459640081921095937232967627076895647435906424799820875785",
+              "https://clob.polymarket.com/midpoint?token_id=101210403458319639399459640081921095937232967627076895647435906424799820875785",
+              "https://clob.polymarket.com/last-trade-price?token_id=101210403458319639399459640081921095937232967627076895647435906424799820875785"
+            ],
+            "warnings": []
+          },
+          {
+            "best_ask": 0.61,
+            "best_bid": 0.6,
+            "book_retrieved_at": "2026-12-13T21:37:52.332953+00:00",
+            "book_timestamp": "1797197866420",
+            "displayed_at": "2026-12-13T21:37:37.828938+00:00",
+            "displayed_price": 0.605,
+            "last_trade": 0.6,
+            "last_trade_retrieved_at": "2026-12-13T21:37:52.799655+00:00",
+            "midpoint": 0.605,
+            "midpoint_retrieved_at": "2026-12-13T21:37:52.567299+00:00",
+            "outcome_id": "6404260:1",
+            "source_urls": [
+              "https://gamma-api.polymarket.com/markets/6404260",
+              "https://clob.polymarket.com/book?token_id=10803905336273767241358813066916466898099140602094295521063910195994542051167",
+              "https://clob.polymarket.com/midpoint?token_id=10803905336273767241358813066916466898099140602094295521063910195994542051167",
+              "https://clob.polymarket.com/last-trade-price?token_id=10803905336273767241358813066916466898099140602094295521063910195994542051167"
+            ],
+            "warnings": []
+          }
+        ],
+        "retrieved_at": "2026-12-13T21:37:37.828938+00:00",
+        "rules_version_id": 24,
+        "snapshot_id": 24,
+        "warnings": []
+      },
+      "status": "discovered",
+      "tags": [],
+      "warnings": [
+        "Metadata: stale (older than 36 hours)",
+        "Outcome 6404260:0 book: stale (older than 36 hours)",
+        "Outcome 6404260:0 displayed price: stale (older than 36 hours)",
+        "Outcome 6404260:0 last trade: stale (older than 36 hours)",
+        "Outcome 6404260:0 midpoint: stale (older than 36 hours)",
+        "Outcome 6404260:1 book: stale (older than 36 hours)",
+        "Outcome 6404260:1 displayed price: stale (older than 36 hours)",
+        "Outcome 6404260:1 last trade: stale (older than 36 hours)",
+        "Outcome 6404260:1 midpoint: stale (older than 36 hours)",
+        "Rules: stale (older than 36 hours)"
+      ]
+    }
+  ],
+  "max_age_hours": 36.0,
+  "schema_version": "polyberg_research_packet_v1",
+  "selection": "comparison:6404208,6404259,6404260",
+  "warnings": [
+    "Event 1280517: Event metadata: stale (older than 36 hours)",
+    "Event 1280528: Event metadata: stale (older than 36 hours)"
+  ]
+}
