@@ -22,6 +22,12 @@
 > isolated single-order cancellation path; the interactive and GUI workflows
 > gate it per action.
 
+## Rates research
+
+[Bank of Canada · January → March 2027](data/evidence/rates/2026-12-18/README.md)
+covers the two decisions, which CPI releases can inform each one, the historical
+quotes and the next checks. The brief links to the frozen packet and offline tests.
+
 ## Account-free market research
 
 The CLI and desktop now open a market-centric research workspace. Follow public contracts,
