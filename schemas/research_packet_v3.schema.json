@@ -1,0 +1,3490 @@
+{
+  "$defs": {
+    "Annotation": {
+      "additionalProperties": false,
+      "properties": {
+        "annotation_id": {
+          "title": "Annotation Id",
+          "type": "integer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "conditions",
+            "oracle",
+            "resolution_source",
+            "fallback",
+            "ambiguity",
+            "dispute",
+            "measurement_period",
+            "resolution_deadline"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "needs_review": {
+          "default": false,
+          "title": "Needs Review",
+          "type": "boolean"
+        },
+        "rules_version_id": {
+          "title": "Rules Version Id",
+          "type": "integer"
+        },
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "annotation_id",
+        "kind",
+        "text",
+        "source_url",
+        "created_at",
+        "rules_version_id"
+      ],
+      "title": "Annotation",
+      "type": "object"
+    },
+    "BookDepth": {
+      "additionalProperties": false,
+      "properties": {
+        "asks": {
+          "items": {
+            "$ref": "#/$defs/DepthLevel"
+          },
+          "title": "Asks",
+          "type": "array"
+        },
+        "asset_id": {
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "bids": {
+          "items": {
+            "$ref": "#/$defs/DepthLevel"
+          },
+          "title": "Bids",
+          "type": "array"
+        },
+        "book_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Book Hash"
+        },
+        "book_timestamp": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Book Timestamp"
+        },
+        "retrieved_at": {
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "tick_size": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tick Size"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "asset_id",
+        "retrieved_at",
+        "source_url",
+        "book_timestamp",
+        "book_hash",
+        "tick_size",
+        "bids",
+        "asks",
+        "warnings"
+      ],
+      "title": "BookDepth",
+      "type": "object"
+    },
+    "Catalyst": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "entry_id": {
+          "title": "Entry Id",
+          "type": "integer"
+        },
+        "market_id": {
+          "title": "Market Id",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "verified_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified At"
+        }
+      },
+      "required": [
+        "market_id",
+        "entry_id",
+        "text",
+        "created_at",
+        "sources"
+      ],
+      "title": "Catalyst",
+      "type": "object"
+    },
+    "ComponentOrigin": {
+      "additionalProperties": false,
+      "properties": {
+        "provider_timestamp": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Provider Timestamp"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Retrieved At"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Snapshot Id"
+        },
+        "status": {
+          "enum": [
+            "observed",
+            "partial",
+            "unavailable",
+            "retained"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "snapshot_id",
+        "retrieved_at"
+      ],
+      "title": "ComponentOrigin",
+      "type": "object"
+    },
+    "ContextConstraint": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "members": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Members",
+          "type": "array"
+        },
+        "provenance": {
+          "title": "Provenance",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "members",
+        "provenance"
+      ],
+      "title": "ContextConstraint",
+      "type": "object"
+    },
+    "ContextObservable": {
+      "additionalProperties": false,
+      "properties": {
+        "markets": {
+          "items": {
+            "$ref": "#/$defs/ObservableMember"
+          },
+          "title": "Markets",
+          "type": "array"
+        },
+        "observable_key": {
+          "title": "Observable Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "observable_key",
+        "markets"
+      ],
+      "title": "ContextObservable",
+      "type": "object"
+    },
+    "ContextObserved": {
+      "additionalProperties": false,
+      "description": "A selected market's verified spec read against stored observations (M06).",
+      "properties": {
+        "latest": {
+          "items": {
+            "$ref": "#/$defs/ObservedPoint"
+          },
+          "title": "Latest",
+          "type": "array"
+        },
+        "market_id": {
+          "title": "Market Id",
+          "type": "string"
+        },
+        "readout": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservedReadout"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "spec_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Spec Id"
+        }
+      },
+      "required": [
+        "market_id",
+        "spec_id",
+        "readout",
+        "reason",
+        "latest"
+      ],
+      "title": "ContextObserved",
+      "type": "object"
+    },
+    "ContextRelationshipItem": {
+      "additionalProperties": false,
+      "properties": {
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        },
+        "from_market": {
+          "title": "From Market",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "related",
+            "same_topic",
+            "correlated",
+            "mutually_exclusive",
+            "exhaustive",
+            "complementary",
+            "overlapping",
+            "alternative_deadline",
+            "same_measurement",
+            "implication",
+            "causal",
+            "prerequisite"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "relationship_class": {
+          "enum": [
+            "deterministic",
+            "probabilistic",
+            "hypothesis",
+            "context"
+          ],
+          "title": "Relationship Class",
+          "type": "string"
+        },
+        "relationship_id": {
+          "title": "Relationship Id",
+          "type": "integer"
+        },
+        "source_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Url"
+        },
+        "to_market": {
+          "title": "To Market",
+          "type": "string"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "relationship_id",
+        "from_market",
+        "to_market",
+        "kind",
+        "relationship_class",
+        "verified",
+        "explanation",
+        "reason"
+      ],
+      "title": "ContextRelationshipItem",
+      "type": "object"
+    },
+    "ContextRelationships": {
+      "additionalProperties": false,
+      "description": "Relationships that do not constrain, by class. ``deterministic`` holds only those that\nare unverified or involve a market that is not Yes/No.",
+      "properties": {
+        "context": {
+          "items": {
+            "$ref": "#/$defs/ContextRelationshipItem"
+          },
+          "title": "Context",
+          "type": "array"
+        },
+        "deterministic": {
+          "items": {
+            "$ref": "#/$defs/ContextRelationshipItem"
+          },
+          "title": "Deterministic",
+          "type": "array"
+        },
+        "hypothesis": {
+          "items": {
+            "$ref": "#/$defs/ContextRelationshipItem"
+          },
+          "title": "Hypothesis",
+          "type": "array"
+        },
+        "probabilistic": {
+          "items": {
+            "$ref": "#/$defs/ContextRelationshipItem"
+          },
+          "title": "Probabilistic",
+          "type": "array"
+        }
+      },
+      "required": [
+        "deterministic",
+        "probabilistic",
+        "hypothesis",
+        "context"
+      ],
+      "title": "ContextRelationships",
+      "type": "object"
+    },
+    "ContextSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "aggregation": {
+          "title": "Aggregation",
+          "type": "string"
+        },
+        "band_high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Band High"
+        },
+        "band_low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Band Low"
+        },
+        "effective": {
+          "enum": [
+            "proposed",
+            "verified",
+            "rejected",
+            "stale"
+          ],
+          "title": "Effective",
+          "type": "string"
+        },
+        "market_id": {
+          "title": "Market Id",
+          "type": "string"
+        },
+        "observable_key": {
+          "title": "Observable Key",
+          "type": "string"
+        },
+        "operator": {
+          "title": "Operator",
+          "type": "string"
+        },
+        "revision_policy": {
+          "title": "Revision Policy",
+          "type": "string"
+        },
+        "rolling_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rolling Days"
+        },
+        "rounding": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rounding"
+        },
+        "rule_quote": {
+          "title": "Rule Quote",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "spec_id": {
+          "title": "Spec Id",
+          "type": "integer"
+        },
+        "stale": {
+          "title": "Stale",
+          "type": "boolean"
+        },
+        "stale_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stale Reason"
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "verified",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold"
+        },
+        "vessel_scope": {
+          "title": "Vessel Scope",
+          "type": "string"
+        },
+        "window_end": {
+          "title": "Window End",
+          "type": "string"
+        },
+        "window_start": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window Start"
+        }
+      },
+      "required": [
+        "market_id",
+        "spec_id",
+        "observable_key",
+        "aggregation",
+        "window_end",
+        "operator",
+        "revision_policy",
+        "vessel_scope",
+        "rule_quote",
+        "source",
+        "status",
+        "effective",
+        "stale"
+      ],
+      "title": "ContextSpec",
+      "type": "object"
+    },
+    "ContextVenue": {
+      "additionalProperties": false,
+      "description": "A confirmed link to another venue (``comparison.link``) and its latest cached comparison,\nwith the venue's verbatim rules and whether they changed since the link was confirmed.\nInformation only: Polymarket remains the sole trading venue.",
+      "properties": {
+        "comparison": {
+          "$ref": "#/$defs/VenueComparison"
+        },
+        "information_only": {
+          "const": true,
+          "default": true,
+          "title": "Information Only",
+          "type": "boolean"
+        },
+        "market_id": {
+          "title": "Market Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "market_id",
+        "comparison"
+      ],
+      "title": "ContextVenue",
+      "type": "object"
+    },
+    "DepthLevel": {
+      "additionalProperties": false,
+      "description": "Keep exact provider spelling, including trailing zeros.",
+      "properties": {
+        "price": {
+          "pattern": "^[0-9]*[.]?[0-9]+$",
+          "title": "Price",
+          "type": "string"
+        },
+        "size": {
+          "pattern": "^[0-9]*[.]?[0-9]+$",
+          "title": "Size",
+          "type": "string"
+        }
+      },
+      "required": [
+        "price",
+        "size"
+      ],
+      "title": "DepthLevel",
+      "type": "object"
+    },
+    "DepthMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "best_ask": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Best Ask"
+        },
+        "best_bid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Best Bid"
+        },
+        "buy_from_asks": {
+          "$ref": "#/$defs/DepthSide"
+        },
+        "empty_ticks_inside_spread": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Empty Ticks Inside Spread"
+        },
+        "sell_into_bids": {
+          "$ref": "#/$defs/DepthSide"
+        }
+      },
+      "required": [
+        "best_bid",
+        "best_ask",
+        "empty_ticks_inside_spread",
+        "sell_into_bids",
+        "buy_from_asks"
+      ],
+      "title": "DepthMetrics",
+      "type": "object"
+    },
+    "DepthSide": {
+      "additionalProperties": false,
+      "properties": {
+        "levels": {
+          "items": {
+            "$ref": "#/$defs/LadderRow"
+          },
+          "title": "Levels",
+          "type": "array"
+        },
+        "notional": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Notional"
+        },
+        "status": {
+          "enum": [
+            "priced",
+            "insufficient_depth",
+            "unreliable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "vwap": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Vwap"
+        }
+      },
+      "required": [
+        "levels",
+        "status",
+        "vwap",
+        "notional"
+      ],
+      "title": "DepthSide",
+      "type": "object"
+    },
+    "Entry": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "observation",
+            "evidence_summary",
+            "question",
+            "catalyst",
+            "hypothesis",
+            "scenario",
+            "contradiction",
+            "model_interpretation"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "entry_id": {
+          "title": "Entry Id",
+          "type": "integer"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "verified_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified At"
+        }
+      },
+      "required": [
+        "entry_id",
+        "category",
+        "text",
+        "created_at"
+      ],
+      "title": "Entry",
+      "type": "object"
+    },
+    "Event": {
+      "additionalProperties": false,
+      "properties": {
+        "api_url": {
+          "title": "Api Url",
+          "type": "string"
+        },
+        "contracts": {
+          "items": {
+            "$ref": "#/$defs/Identification"
+          },
+          "title": "Contracts",
+          "type": "array"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "event_id": {
+          "title": "Event Id",
+          "type": "string"
+        },
+        "expected_market_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Expected Market Ids",
+          "type": "array"
+        },
+        "page_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Url"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        },
+        "slug": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Slug"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "event_id",
+        "title",
+        "api_url"
+      ],
+      "title": "Event",
+      "type": "object"
+    },
+    "ExternalMarket": {
+      "additionalProperties": false,
+      "properties": {
+        "api_url": {
+          "title": "Api Url",
+          "type": "string"
+        },
+        "close_time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Close Time"
+        },
+        "data_source": {
+          "title": "Data Source",
+          "type": "string"
+        },
+        "delay_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delay Note"
+        },
+        "external_id": {
+          "title": "External Id",
+          "type": "string"
+        },
+        "market_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Market Type"
+        },
+        "mirror_hint": {
+          "default": false,
+          "title": "Mirror Hint",
+          "type": "boolean"
+        },
+        "money_kind": {
+          "enum": [
+            "real",
+            "play",
+            "forecast"
+          ],
+          "title": "Money Kind",
+          "type": "string"
+        },
+        "outcomes": {
+          "items": {
+            "$ref": "#/$defs/ExternalOutcome"
+          },
+          "title": "Outcomes",
+          "type": "array"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "closed",
+            "resolved",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "venue": {
+          "enum": [
+            "kalshi",
+            "manifold"
+          ],
+          "title": "Venue",
+          "type": "string"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "venue",
+        "external_id",
+        "title",
+        "api_url",
+        "status",
+        "money_kind",
+        "data_source",
+        "outcomes"
+      ],
+      "title": "ExternalMarket",
+      "type": "object"
+    },
+    "ExternalOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label"
+      ],
+      "title": "ExternalOutcome",
+      "type": "object"
+    },
+    "ExternalQuote": {
+      "additionalProperties": false,
+      "properties": {
+        "best_ask": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Best Ask"
+        },
+        "best_bid": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Best Bid"
+        },
+        "forecasters": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Forecasters"
+        },
+        "open_interest": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Open Interest"
+        },
+        "open_interest_unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Open Interest Unit"
+        },
+        "outcome_key": {
+          "title": "Outcome Key",
+          "type": "string"
+        },
+        "price_kind": {
+          "enum": [
+            "last_trade",
+            "midpoint",
+            "play_money_probability",
+            "community_forecast"
+          ],
+          "title": "Price Kind",
+          "type": "string"
+        },
+        "probability": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Probability"
+        },
+        "traders": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Traders"
+        },
+        "upstream_as_of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Upstream As Of"
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volume"
+        },
+        "volume_24h": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volume 24H"
+        },
+        "volume_unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volume Unit"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "outcome_key",
+        "price_kind"
+      ],
+      "title": "ExternalQuote",
+      "type": "object"
+    },
+    "ExternalRules": {
+      "additionalProperties": false,
+      "description": "Verbatim resolution text as the venue words it; nothing is inferred or rewritten.",
+      "properties": {
+        "primary": {
+          "title": "Primary",
+          "type": "string"
+        },
+        "primary_sha256": {
+          "title": "Primary Sha256",
+          "type": "string"
+        },
+        "secondary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Secondary"
+        },
+        "secondary_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Secondary Sha256"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/ExternalSource"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "terms_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Terms Url"
+        }
+      },
+      "required": [
+        "primary",
+        "primary_sha256"
+      ],
+      "title": "ExternalRules",
+      "type": "object"
+    },
+    "ExternalSource": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url"
+      ],
+      "title": "ExternalSource",
+      "type": "object"
+    },
+    "Identification": {
+      "additionalProperties": false,
+      "properties": {
+        "api_url": {
+          "title": "Api Url",
+          "type": "string"
+        },
+        "condition_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Condition Id"
+        },
+        "event_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Id"
+        },
+        "lifecycle": {
+          "default": "unknown",
+          "enum": [
+            "active",
+            "closed",
+            "archived",
+            "inactive",
+            "unknown"
+          ],
+          "title": "Lifecycle",
+          "type": "string"
+        },
+        "market_id": {
+          "title": "Market Id",
+          "type": "string"
+        },
+        "outcomes": {
+          "items": {
+            "$ref": "#/$defs/Outcome"
+          },
+          "title": "Outcomes",
+          "type": "array"
+        },
+        "page_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Url"
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Protocol"
+        },
+        "question": {
+          "title": "Question",
+          "type": "string"
+        },
+        "question_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Question Id"
+        },
+        "slug": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Slug"
+        },
+        "trading_end": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trading End"
+        },
+        "trading_start": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trading Start"
+        }
+      },
+      "required": [
+        "market_id",
+        "question",
+        "api_url"
+      ],
+      "title": "Identification",
+      "type": "object"
+    },
+    "LadderRow": {
+      "additionalProperties": false,
+      "properties": {
+        "cumulative_notional": {
+          "title": "Cumulative Notional",
+          "type": "string"
+        },
+        "cumulative_shares": {
+          "title": "Cumulative Shares",
+          "type": "string"
+        },
+        "displayed_at_price": {
+          "title": "Displayed At Price",
+          "type": "string"
+        },
+        "empty_ticks_from_previous": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Empty Ticks From Previous"
+        },
+        "price": {
+          "title": "Price",
+          "type": "string"
+        }
+      },
+      "required": [
+        "price",
+        "displayed_at_price",
+        "cumulative_shares",
+        "cumulative_notional",
+        "empty_ticks_from_previous"
+      ],
+      "title": "LadderRow",
+      "type": "object"
+    },
+    "MarketActivity": {
+      "additionalProperties": false,
+      "description": "Public trading activity stored beside snapshots and included in packet v3.",
+      "properties": {
+        "liquidity": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Liquidity"
+        },
+        "open_interest": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Open Interest"
+        },
+        "open_interest_retrieved_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Open Interest Retrieved At"
+        },
+        "price_change_1d": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": -1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price Change 1D"
+        },
+        "price_change_1w": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": -1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price Change 1W"
+        },
+        "retrieved_at": {
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "source_urls": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Urls",
+          "type": "array"
+        },
+        "spread": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Spread"
+        },
+        "volume_1w": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volume 1W"
+        },
+        "volume_24h": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volume 24H"
+        },
+        "volume_total": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Volume Total"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "retrieved_at"
+      ],
+      "title": "MarketActivity",
+      "type": "object"
+    },
+    "MarketEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "activity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MarketActivity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "outcomes": {
+          "additionalProperties": {
+            "$ref": "#/$defs/OutcomeEvidence"
+          },
+          "title": "Outcomes",
+          "type": "object"
+        },
+        "rewards": {
+          "$ref": "#/$defs/RewardEvidence"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "snapshot_id",
+        "status",
+        "activity",
+        "outcomes",
+        "rewards"
+      ],
+      "title": "MarketEvidence",
+      "type": "object"
+    },
+    "ObservableMember": {
+      "additionalProperties": false,
+      "properties": {
+        "effective": {
+          "title": "Effective",
+          "type": "string"
+        },
+        "market_id": {
+          "title": "Market Id",
+          "type": "string"
+        },
+        "question": {
+          "title": "Question",
+          "type": "string"
+        },
+        "selected": {
+          "title": "Selected",
+          "type": "boolean"
+        },
+        "spec_id": {
+          "title": "Spec Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "market_id",
+        "question",
+        "spec_id",
+        "effective",
+        "selected"
+      ],
+      "title": "ObservableMember",
+      "type": "object"
+    },
+    "ObservedPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "title": "Date",
+          "type": "string"
+        },
+        "first_seen_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Seen At"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "vintages": {
+          "title": "Vintages",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "date",
+        "value",
+        "first_seen_at",
+        "vintages"
+      ],
+      "title": "ObservedPoint",
+      "type": "object"
+    },
+    "ObservedReadout": {
+      "additionalProperties": false,
+      "properties": {
+        "aggregation": {
+          "title": "Aggregation",
+          "type": "string"
+        },
+        "band_high": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Band High"
+        },
+        "band_low": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Band Low"
+        },
+        "categories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Categories",
+          "type": "array"
+        },
+        "compared_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Compared Value"
+        },
+        "data_through": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Data Through"
+        },
+        "days_elapsed": {
+          "title": "Days Elapsed",
+          "type": "integer"
+        },
+        "days_remaining": {
+          "title": "Days Remaining",
+          "type": "integer"
+        },
+        "days_total": {
+          "title": "Days Total",
+          "type": "integer"
+        },
+        "first_met_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Met At"
+        },
+        "latest_status": {
+          "enum": [
+            "met",
+            "not_met",
+            "open"
+          ],
+          "title": "Latest Status",
+          "type": "string"
+        },
+        "market_id": {
+          "title": "Market Id",
+          "type": "string"
+        },
+        "met_in_any_vintage": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Met In Any Vintage"
+        },
+        "missing_dates": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Dates",
+          "type": "array"
+        },
+        "note": {
+          "default": "Plain arithmetic on stored rows; not a forecast.",
+          "title": "Note",
+          "type": "string"
+        },
+        "observable_key": {
+          "title": "Observable Key",
+          "type": "string"
+        },
+        "operator": {
+          "title": "Operator",
+          "type": "string"
+        },
+        "revised_dates": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Revised Dates",
+          "type": "array"
+        },
+        "revision_policy": {
+          "title": "Revision Policy",
+          "type": "string"
+        },
+        "rolling_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rolling Days"
+        },
+        "rounding": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rounding"
+        },
+        "spec_id": {
+          "title": "Spec Id",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "met",
+            "not_met",
+            "open"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Threshold"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "window_end": {
+          "title": "Window End",
+          "type": "string"
+        },
+        "window_start": {
+          "title": "Window Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "spec_id",
+        "market_id",
+        "observable_key",
+        "aggregation",
+        "operator",
+        "threshold",
+        "band_low",
+        "band_high",
+        "rolling_days",
+        "rounding",
+        "revision_policy",
+        "categories",
+        "window_start",
+        "window_end",
+        "data_through",
+        "days_total",
+        "days_elapsed",
+        "days_remaining",
+        "missing_dates",
+        "value",
+        "compared_value",
+        "latest_status",
+        "met_in_any_vintage",
+        "first_met_at",
+        "status",
+        "revised_dates"
+      ],
+      "title": "ObservedReadout",
+      "type": "object"
+    },
+    "Outcome": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Id"
+        },
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "outcome_id": {
+          "title": "Outcome Id",
+          "type": "string"
+        },
+        "position_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Position Id"
+        },
+        "token_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token Id"
+        }
+      },
+      "required": [
+        "outcome_id",
+        "index",
+        "label"
+      ],
+      "title": "Outcome",
+      "type": "object"
+    },
+    "OutcomeEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "book": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BookDepth"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "components": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ComponentOrigin"
+          },
+          "title": "Components",
+          "type": "object"
+        },
+        "derived": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DepthMetrics"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "freshness": {
+          "enum": [
+            "missing",
+            "stale",
+            "future",
+            "fresh"
+          ],
+          "title": "Freshness",
+          "type": "string"
+        }
+      },
+      "required": [
+        "components",
+        "book",
+        "freshness",
+        "derived"
+      ],
+      "title": "OutcomeEvidence",
+      "type": "object"
+    },
+    "PacketContext": {
+      "additionalProperties": false,
+      "properties": {
+        "catalysts": {
+          "items": {
+            "$ref": "#/$defs/Catalyst"
+          },
+          "title": "Catalysts",
+          "type": "array"
+        },
+        "constraints": {
+          "items": {
+            "$ref": "#/$defs/ContextConstraint"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "hedge_studies": {
+          "items": {
+            "$ref": "#/$defs/StudySummary"
+          },
+          "title": "Hedge Studies",
+          "type": "array"
+        },
+        "observables": {
+          "items": {
+            "$ref": "#/$defs/ContextObservable"
+          },
+          "title": "Observables",
+          "type": "array"
+        },
+        "observed": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ContextObserved"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed"
+        },
+        "related_markets": {
+          "items": {
+            "$ref": "#/$defs/RelatedMarket"
+          },
+          "title": "Related Markets",
+          "type": "array"
+        },
+        "relationships": {
+          "$ref": "#/$defs/ContextRelationships"
+        },
+        "specs": {
+          "items": {
+            "$ref": "#/$defs/ContextSpec"
+          },
+          "title": "Specs",
+          "type": "array"
+        },
+        "venues": {
+          "items": {
+            "$ref": "#/$defs/ContextVenue"
+          },
+          "title": "Venues",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "constraints",
+        "relationships",
+        "specs",
+        "observables",
+        "related_markets",
+        "catalysts",
+        "hedge_studies",
+        "venues",
+        "warnings"
+      ],
+      "title": "PacketContext",
+      "type": "object"
+    },
+    "Quote": {
+      "additionalProperties": false,
+      "properties": {
+        "best_ask": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Best Ask"
+        },
+        "best_bid": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Best Bid"
+        },
+        "book_retrieved_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Book Retrieved At"
+        },
+        "book_timestamp": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Book Timestamp"
+        },
+        "displayed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Displayed At"
+        },
+        "displayed_price": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Displayed Price"
+        },
+        "last_trade": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Trade"
+        },
+        "last_trade_retrieved_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Trade Retrieved At"
+        },
+        "midpoint": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Midpoint"
+        },
+        "midpoint_retrieved_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Midpoint Retrieved At"
+        },
+        "outcome_id": {
+          "title": "Outcome Id",
+          "type": "string"
+        },
+        "source_urls": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Urls",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "outcome_id"
+      ],
+      "title": "Quote",
+      "type": "object"
+    },
+    "RelatedLink": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "relationship_class": {
+          "enum": [
+            "deterministic",
+            "probabilistic",
+            "hypothesis",
+            "context",
+            "observable"
+          ],
+          "title": "Relationship Class",
+          "type": "string"
+        },
+        "relationship_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Relationship Id"
+        },
+        "selected_market": {
+          "title": "Selected Market",
+          "type": "string"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "selected_market",
+        "kind",
+        "relationship_class",
+        "verified"
+      ],
+      "title": "RelatedLink",
+      "type": "object"
+    },
+    "RelatedMarket": {
+      "additionalProperties": false,
+      "properties": {
+        "links": {
+          "items": {
+            "$ref": "#/$defs/RelatedLink"
+          },
+          "title": "Links",
+          "type": "array"
+        },
+        "market_id": {
+          "title": "Market Id",
+          "type": "string"
+        },
+        "question": {
+          "title": "Question",
+          "type": "string"
+        },
+        "quotes": {
+          "items": {
+            "$ref": "#/$defs/Quote"
+          },
+          "title": "Quotes",
+          "type": "array"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        }
+      },
+      "required": [
+        "market_id",
+        "question",
+        "links",
+        "quotes"
+      ],
+      "title": "RelatedMarket",
+      "type": "object"
+    },
+    "Relationship": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        },
+        "from_market": {
+          "title": "From Market",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "related",
+            "same_topic",
+            "correlated",
+            "mutually_exclusive",
+            "exhaustive",
+            "complementary",
+            "overlapping",
+            "alternative_deadline",
+            "same_measurement",
+            "implication",
+            "causal",
+            "prerequisite"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "relationship_id": {
+          "title": "Relationship Id",
+          "type": "integer"
+        },
+        "source_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Url"
+        },
+        "to_market": {
+          "title": "To Market",
+          "type": "string"
+        }
+      },
+      "required": [
+        "relationship_id",
+        "from_market",
+        "to_market",
+        "kind",
+        "explanation",
+        "created_at"
+      ],
+      "title": "Relationship",
+      "type": "object"
+    },
+    "ResearchMarket": {
+      "additionalProperties": false,
+      "properties": {
+        "annotations_for_review": {
+          "items": {
+            "$ref": "#/$defs/Annotation"
+          },
+          "title": "Annotations For Review",
+          "type": "array"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/Entry"
+          },
+          "title": "Entries",
+          "type": "array"
+        },
+        "followed": {
+          "title": "Followed",
+          "type": "boolean"
+        },
+        "identification": {
+          "$ref": "#/$defs/Identification"
+        },
+        "last_attempt_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Attempt At"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "projects": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Projects",
+          "type": "array"
+        },
+        "relationships": {
+          "items": {
+            "$ref": "#/$defs/Relationship"
+          },
+          "title": "Relationships",
+          "type": "array"
+        },
+        "rules": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RulesVersion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "snapshot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Snapshot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "status": {
+          "enum": [
+            "discovered",
+            "screening",
+            "researching",
+            "monitoring",
+            "rejected",
+            "archived"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "identification",
+        "status",
+        "followed",
+        "tags",
+        "projects",
+        "entries",
+        "relationships"
+      ],
+      "title": "ResearchMarket",
+      "type": "object"
+    },
+    "RewardConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_address": {
+          "pattern": "^0x[0-9a-fA-F]{40}$",
+          "title": "Asset Address",
+          "type": "string"
+        },
+        "end_date": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "title": "End Date",
+          "type": "string"
+        },
+        "id": {
+          "minimum": 0,
+          "title": "Id",
+          "type": "integer"
+        },
+        "rate_per_day": {
+          "minimum": 0,
+          "title": "Rate Per Day",
+          "type": "number"
+        },
+        "start_date": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "title": "Start Date",
+          "type": "string"
+        },
+        "total_days": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Days"
+        },
+        "total_rewards": {
+          "minimum": 0,
+          "title": "Total Rewards",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "asset_address",
+        "start_date",
+        "end_date",
+        "rate_per_day",
+        "total_rewards"
+      ],
+      "title": "RewardConfig",
+      "type": "object"
+    },
+    "RewardEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "result": {
+          "title": "Result",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Retrieved At"
+        },
+        "source_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Url"
+        },
+        "sponsored": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sponsored"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "terms": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RewardTerms"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "result",
+        "retrieved_at",
+        "source_url",
+        "sponsored",
+        "terms"
+      ],
+      "title": "RewardEvidence",
+      "type": "object"
+    },
+    "RewardTerms": {
+      "additionalProperties": false,
+      "properties": {
+        "configs": {
+          "items": {
+            "$ref": "#/$defs/RewardConfig"
+          },
+          "title": "Configs",
+          "type": "array"
+        },
+        "max_spread_cents": {
+          "minimum": 0,
+          "title": "Max Spread Cents",
+          "type": "number"
+        },
+        "min_size_shares": {
+          "minimum": 0,
+          "title": "Min Size Shares",
+          "type": "number"
+        }
+      },
+      "required": [
+        "min_size_shares",
+        "max_spread_cents",
+        "configs"
+      ],
+      "title": "RewardTerms",
+      "type": "object"
+    },
+    "RulesVersion": {
+      "additionalProperties": false,
+      "properties": {
+        "annotations": {
+          "items": {
+            "$ref": "#/$defs/Annotation"
+          },
+          "title": "Annotations",
+          "type": "array"
+        },
+        "api_url": {
+          "title": "Api Url",
+          "type": "string"
+        },
+        "first_retrieved_at": {
+          "title": "First Retrieved At",
+          "type": "string"
+        },
+        "observations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Observations",
+          "type": "array"
+        },
+        "page_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Url"
+        },
+        "resolution_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolution Source"
+        },
+        "resolution_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolution Status"
+        },
+        "rules_version_id": {
+          "title": "Rules Version Id",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "text_sha256": {
+          "title": "Text Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "text_sha256",
+        "api_url",
+        "rules_version_id",
+        "first_retrieved_at"
+      ],
+      "title": "RulesVersion",
+      "type": "object"
+    },
+    "Snapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "quotes": {
+          "items": {
+            "$ref": "#/$defs/Quote"
+          },
+          "title": "Quotes",
+          "type": "array"
+        },
+        "retrieved_at": {
+          "title": "Retrieved At",
+          "type": "string"
+        },
+        "rules_version_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rules Version Id"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "integer"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "snapshot_id",
+        "retrieved_at",
+        "quotes"
+      ],
+      "title": "Snapshot",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "observed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed At"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "title": {
+          "default": "",
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "StudyCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "market": {
+          "title": "Market",
+          "type": "string"
+        },
+        "max_pnl": {
+          "title": "Max Pnl",
+          "type": "number"
+        },
+        "min_pnl": {
+          "title": "Min Pnl",
+          "type": "number"
+        },
+        "side": {
+          "enum": [
+            "YES",
+            "NO"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "uncovered": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Uncovered",
+          "type": "array"
+        },
+        "uncovered_labels": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Uncovered Labels",
+          "type": "array"
+        }
+      },
+      "required": [
+        "market",
+        "side",
+        "kind",
+        "min_pnl",
+        "max_pnl",
+        "uncovered",
+        "uncovered_labels"
+      ],
+      "title": "StudyCandidate",
+      "type": "object"
+    },
+    "StudySummary": {
+      "additionalProperties": false,
+      "properties": {
+        "candidates": {
+          "items": {
+            "$ref": "#/$defs/StudyCandidate"
+          },
+          "title": "Candidates",
+          "type": "array"
+        },
+        "computed_at": {
+          "title": "Computed At",
+          "type": "string"
+        },
+        "market_id": {
+          "title": "Market Id",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "primary_entry_price": {
+          "title": "Primary Entry Price",
+          "type": "number"
+        },
+        "primary_shares": {
+          "title": "Primary Shares",
+          "type": "number"
+        },
+        "primary_side": {
+          "enum": [
+            "YES",
+            "NO"
+          ],
+          "title": "Primary Side",
+          "type": "string"
+        },
+        "result_sha256": {
+          "title": "Result Sha256",
+          "type": "string"
+        },
+        "sizing_mode": {
+          "title": "Sizing Mode",
+          "type": "string"
+        },
+        "sizing_value": {
+          "title": "Sizing Value",
+          "type": "number"
+        },
+        "study_id": {
+          "title": "Study Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "study_id",
+        "market_id",
+        "computed_at",
+        "result_sha256",
+        "primary_side",
+        "primary_shares",
+        "primary_entry_price",
+        "sizing_mode",
+        "sizing_value",
+        "candidates"
+      ],
+      "title": "StudySummary",
+      "type": "object"
+    },
+    "VenueComparison": {
+      "additionalProperties": false,
+      "description": "One user-confirmed link with the latest cached venue observation beside Polymarket.",
+      "properties": {
+        "derivation": {
+          "enum": [
+            "direct",
+            "inverted"
+          ],
+          "title": "Derivation",
+          "type": "string"
+        },
+        "effective_probability": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective Probability"
+        },
+        "gap_pp": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gap Pp"
+        },
+        "link": {
+          "$ref": "#/$defs/VenueLink"
+        },
+        "market": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExternalMarket"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "polymarket_as_of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Polymarket As Of"
+        },
+        "polymarket_price_kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "midpoint",
+                "displayed_price",
+                "last_trade"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Polymarket Price Kind"
+        },
+        "polymarket_probability": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Polymarket Probability"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExternalQuote"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        },
+        "rules": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExternalRules"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rules_changed_since_link": {
+          "default": false,
+          "title": "Rules Changed Since Link",
+          "type": "boolean"
+        },
+        "rules_version_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rules Version Id"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "link",
+        "derivation"
+      ],
+      "title": "VenueComparison",
+      "type": "object"
+    },
+    "VenueLink": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "external_id": {
+          "title": "External Id",
+          "type": "string"
+        },
+        "external_outcome": {
+          "title": "External Outcome",
+          "type": "string"
+        },
+        "link_id": {
+          "title": "Link Id",
+          "type": "integer"
+        },
+        "linked_rules_version_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Linked Rules Version Id"
+        },
+        "market_id": {
+          "title": "Market Id",
+          "type": "string"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        },
+        "orientation": {
+          "enum": [
+            "same",
+            "inverted"
+          ],
+          "title": "Orientation",
+          "type": "string"
+        },
+        "outcome_id": {
+          "title": "Outcome Id",
+          "type": "string"
+        },
+        "relation": {
+          "enum": [
+            "same",
+            "near",
+            "related",
+            "mirror"
+          ],
+          "title": "Relation",
+          "type": "string"
+        },
+        "venue": {
+          "enum": [
+            "kalshi",
+            "manifold"
+          ],
+          "title": "Venue",
+          "type": "string"
+        }
+      },
+      "required": [
+        "link_id",
+        "market_id",
+        "outcome_id",
+        "venue",
+        "external_id",
+        "external_outcome",
+        "relation",
+        "orientation",
+        "note",
+        "created_at"
+      ],
+      "title": "VenueLink",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The context packet with a pinned, offline view of displayed liquidity.",
+  "properties": {
+    "context": {
+      "$ref": "#/$defs/PacketContext"
+    },
+    "depth_shares": {
+      "pattern": "^[0-9]{1,18}([.][0-9]{1,18})?$",
+      "title": "Depth Shares",
+      "type": "string"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/Event"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "evidence": {
+      "additionalProperties": {
+        "$ref": "#/$defs/MarketEvidence"
+      },
+      "title": "Evidence",
+      "type": "object"
+    },
+    "finished_at": {
+      "title": "Finished At",
+      "type": "string"
+    },
+    "generated_at": {
+      "title": "Generated At",
+      "type": "string"
+    },
+    "markets": {
+      "items": {
+        "$ref": "#/$defs/ResearchMarket"
+      },
+      "title": "Markets",
+      "type": "array"
+    },
+    "max_age_hours": {
+      "exclusiveMinimum": 0,
+      "title": "Max Age Hours",
+      "type": "number"
+    },
+    "refresh_id": {
+      "title": "Refresh Id",
+      "type": "integer"
+    },
+    "refresh_status": {
+      "enum": [
+        "complete",
+        "partial"
+      ],
+      "title": "Refresh Status",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "polyberg_research_packet_v3",
+      "default": "polyberg_research_packet_v3",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "selection": {
+      "title": "Selection",
+      "type": "string"
+    },
+    "started_at": {
+      "title": "Started At",
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "generated_at",
+    "max_age_hours",
+    "selection",
+    "events",
+    "markets",
+    "warnings",
+    "context",
+    "refresh_id",
+    "refresh_status",
+    "started_at",
+    "finished_at",
+    "depth_shares",
+    "evidence"
+  ],
+  "title": "ResearchPacketV3",
+  "type": "object"
+}

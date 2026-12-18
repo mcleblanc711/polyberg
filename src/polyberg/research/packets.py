@@ -11,12 +11,14 @@ from pathlib import Path
 from polyberg.config import get_max_context_age_hours, repo_path
 from polyberg.research.models import (
     PACKET_V2,
+    PACKET_V3,
     SYMMETRIC,
     FrozenPacket,
     PacketContext,
     ResearchMarket,
     ResearchPacket,
     ResearchPacketV2,
+    ResearchPacketV3,
     canonical,
     digest,
     parse_packet,
@@ -79,9 +81,11 @@ def freeze(
     max_age_hours: float | None = None,
     context: bool = False,
     refresh_id: int | None = None,
+    depth_shares: str | None = None,
 ) -> FrozenPacket:
-    """Freeze the selection. ``context`` builds packet v2 (v1 plus the relationship context of
-    the stored selected markets); without it the packet is v1, exactly as before M05."""
+    """Freeze v1 by default, v2 with context or v3 with context and pinned depth."""
+    if depth_shares is not None and refresh_id is None:
+        raise ValueError("Depth requires --refresh-id from the selected refresh")
     at = generated_at or utcnow()
     now = datetime.fromisoformat(at.replace("Z", "+00:00"))
     if now.tzinfo is None:
@@ -105,7 +109,7 @@ def freeze(
             else workspace.select(market=market, event=event, project=project)
         )
         if refresh_id is not None:
-            require_current(workspace.store, refresh_id, ids)
+            run = require_current(workspace.store, refresh_id, ids)
         markets = [workspace.show(mid) for mid in sorted(set(ids))]
         event_ids = {m.identification.event_id for m in markets}
         events = [e for e in workspace.events() if e.event_id in event_ids or e.event_id == event]
@@ -144,11 +148,25 @@ def freeze(
             markets=markets,
             warnings=sorted(set(warnings)),
         )
-        if context:
+        if context or depth_shares is not None:
             from polyberg.research.context import build_context
 
             stored = sorted(set(ids))
-            packet = ResearchPacketV2(**fields, context=build_context(workspace, stored))
+            fields["context"] = build_context(workspace, stored)
+            if depth_shares is not None:
+                from polyberg.research.liquidity import evidence
+
+                packet = ResearchPacketV3(
+                    **fields,
+                    refresh_id=refresh_id,
+                    refresh_status=run["status"],
+                    started_at=run["started_at"],
+                    finished_at=run["finished_at"],
+                    depth_shares=depth_shares,
+                    evidence=evidence(workspace, run, depth_shares, now, threshold),
+                )
+            else:
+                packet = ResearchPacketV2(**fields)
         else:
             packet = ResearchPacket(**fields)
         data = canonical(packet)
@@ -285,7 +303,11 @@ def shared_markdown(frozen: FrozenPacket) -> str:
             lines.extend(
                 ["### Missing and stale data", "", *[f"- {w}" for w in market.warnings], ""]
             )
-    if packet.schema_version == PACKET_V2:
+    if packet.schema_version == PACKET_V3:
+        from polyberg.research.liquidity import markdown
+
+        lines.extend(markdown(packet))
+    if packet.schema_version in (PACKET_V2, PACKET_V3):
         lines.extend(context_markdown(packet.context))
     lines.extend(
         [
@@ -341,7 +363,7 @@ def render(frozen: FrozenPacket) -> dict[str, str]:
         raise ValueError("Research packet snapshot hash mismatch")
     body = shared_markdown(frozen)
     result = {"canonical.json": canonical(frozen.packet), "shared.md": body}
-    extra = V2_QUESTIONS if frozen.packet.schema_version == PACKET_V2 else ""
+    extra = V2_QUESTIONS if frozen.packet.schema_version in (PACKET_V2, PACKET_V3) else ""
     for target, instructions in INSTRUCTIONS.items():
         instructions += extra
         result[f"{target}.md"] = (
