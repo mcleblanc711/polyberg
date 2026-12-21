@@ -69,7 +69,7 @@ quote, follow its component snapshot ID and retrieval time back to the
 original observation. Depth and rewards belong to individual snapshots.
 A manifest reports status at collection time. Recheck freshness before use.
 
-Both packet versions and the rate board accept `--refresh-id`. They reject
+All packet versions and the rate board accept `--refresh-id`. They reject
 unfinished runs, missing markets, incomplete event context, a changed
 selection or superseding snapshots. A partial run with all markets present
 can still have component warnings. The check pins the market evidence,
@@ -158,7 +158,7 @@ Each `follow` or `refresh` also records market activity next to the snapshot:
 A failed open-interest read leaves the value missing with a warning; it never fails the
 refresh. `list` returns `activity` and `events` (title, description, page URL) maps beside
 the markets. `rules` adds `changes`: a unified text diff and the changed public fields
-against each version's predecessor. None of this enters research packets.
+against each version's predecessor. Packets v1 and v2 omit activity. Packet v3 includes the activity recorded with each snapshot.
 
 ## Other venues (information only)
 
@@ -282,9 +282,56 @@ python -m polyberg.cli research hedge-studies MARKET_ID
 python -m polyberg.cli research affected MARKET_ID --depth 2
 ```
 
-1. **Packet v2.** `--context` freezes packet v2: the v1 packet plus the relationship context of the selected markets, from stored records only. Verified constraints are listed apart from context relationships, which are grouped by class (probabilistic, hypothesis, context, and unverified deterministic) and never become numbers. The packet adds current specs with stale flags, markets sharing an observable, related markets with their stored quotes, catalysts, saved hedge studies with their uncovered scenarios, and cached other-venue comparisons (information only). The model instructions add questions on how the thesis fails, what pays when it does, what has repriced, which links are guaranteed by the rules and which are causal assumptions, and hidden concentration. Without `--context` the packet is v1, unchanged.
+1. **Packet v2.** `--context` freezes packet v2: the v1 packet plus the relationship context of the selected markets, from stored records only. Verified constraints are listed apart from context relationships, which are grouped by class (probabilistic, hypothesis, context, and unverified deterministic) and never become numbers. The packet adds current specs with stale flags, markets sharing an observable, related markets with their stored quotes, catalysts, saved hedge studies with their uncovered scenarios, and cached other-venue comparisons (information only). The model instructions add questions on how the thesis fails, what pays when it does, what has repriced, which links are guaranteed by the rules and which are causal assumptions, and hidden concentration. Without either packet option the default remains v1.
 2. **Saved hedge studies.** `hedge-save` takes the `hedge` arguments, re-runs the analysis against current books and stores the request with its result. Studies are append-only; save again to record a new one. Context packets for the primary market include each study.
 3. **Affected contracts.** `affected` walks relationships of every class, in both directions, and shared observables, breadth first to `--depth` (default 2, at most 3). Each stored market reached is listed once with its shortest path and the class of each step. A path is how a market is connected, not a claim that it moves with this one.
+
+## Inspect depth and rewards in packet v3
+
+Use the project refresh ID from the [refresh workflow](#check-one-refresh-across-the-board-and-packet).
+For example, to inspect a hypothetical size of five shares for every outcome
+in an existing BoC project, replace 42 with the ID returned by the first command.
+
+```sh
+python -m polyberg.cli research refresh --project boc-path --manifest --rewards
+python -m polyberg.cli packet build --project boc-path --refresh-id 42 --depth-shares 5
+python -m polyberg.cli packet render PACKET_ID
+```
+
+The second command builds v3 with all v2 context. Omit `--depth-shares`
+for the existing v1 or `--context` v2 output. The share size is a positive
+plain decimal with up to 18 digits on either side of the decimal point.
+Packet builds and renders use local data only. A later refresh of selected
+markets invalidates the old ID for a new build. Use the saved packet ID to
+render that earlier evidence, including the freshness assessment at generation.
+
+In `shared.md`, find **Displayed liquidity and rewards** and the market ID.
+In `canonical.json`, follow `evidence[market_id].outcomes[outcome_id]`.
+The ID suffix is an outcome index. Check the label and asset in
+`markets[].identification.outcomes` before interpreting it.
+
+- `book` preserves the source URL, retrieval time, raw provider timestamp,
+  tick, hash and all valid returned levels. `components` gives original
+  snapshot IDs and times for retained quotes. A retained quote supplies
+  no new depth. Missing, stale and future-dated books carry distinct labels.
+- `derived.buy_from_asks` walks low to high and `sell_into_bids` high to low.
+  Each level shows shares displayed at the price, cumulative shares and
+  cumulative collateral before fees. The size visible ahead at a price
+  cannot establish actual queue rank. Tick gaps count unoccupied prices
+  between consecutive levels and inside the spread. Unknown ticks or
+  off-grid prices leave the corresponding gap unknown.
+- A five-share walk over two shares at 0.42 then six at 0.46 uses only
+  three at the second price. The notional is 2.22 and VWAP is 0.444.
+  Sums use exact decimals. The final ratio rounds half-even to 18 significant
+  digits. If the side is short, VWAP is absent. Duplicate prices, crossed
+  books, absent side keys or malformed levels suppress pricing on both sides.
+  An explicit empty array still permits pricing the opposite side. Values describe
+  the recorded display and cannot guarantee a fill.
+- `evidence[market_id].rewards` records collection result and status at
+  generation. Check the source, date windows and asset for each rate.
+  Minimum size is in shares and maximum spread in cents. Stale or uncertain
+  terms are historical evidence. Missing data cannot establish inactivity
+  and configuration cannot establish earnings.
 
 ## Observed data (PortWatch files)
 

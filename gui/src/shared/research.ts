@@ -217,7 +217,7 @@ export interface ResearchDiscovery {
 }
 export interface ResearchPacketResult {
   packet_id: string; snapshot_sha256: string
-  packet: { schema_version: 'polyberg_research_packet_v1' | 'polyberg_research_packet_v2'; markets: ResearchMarket[]; warnings: string[]; generated_at: string }
+  packet: { schema_version: 'polyberg_research_packet_v1' | 'polyberg_research_packet_v2' | 'polyberg_research_packet_v3'; markets: ResearchMarket[]; warnings: string[]; generated_at: string }
   contents: Record<'canonical.json' | 'shared.md' | 'gpt.md' | 'claude.md', string>
   export?: { directory: string }
 }

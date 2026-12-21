@@ -60,12 +60,20 @@ Other-venue operations (`venue_search`, `venue_preview`, `venue_link`, `venue_un
 per-window workspace selection. Research watchers cover only research database/sidecars
 and research exports.
 
+The Python `research.service.Request` accepts optional `depth_shares` on
+`packet` only. Supply it as a positive decimal string with a positive
+integer `refresh_id`. The Python request also accepts `refresh_id` for a
+pinned `rate_board` or a stored `refresh_manifest` lookup. Set `manifest`
+on `refresh` to include the run in the response. These CLI and Python
+options do not expand the desktop request allowlist. Desktop packet builds
+still offer v1 and v2. Render responses can also carry v3.
+
 ## canonical.json — `polyberg_research_packet_v2` (opt-in context)
 
 Producer: `polyberg packet build --context` (also `research compare --context`, and the
 desktop's **Include context (packet v2)** checkbox, off by default). Model:
 `ResearchPacketV2` in `research/models.py`. Schema: `schemas/research_packet_v2.schema.json`
-(Draft 2020-12; every object forbids unknown fields). Without `--context` the packet is v1,
+(Draft 2020-12; every object forbids unknown fields). Without either opt-in flag the packet is v1,
 byte-identical to before v2 existed.
 
 v2 carries every v1 field, unchanged and in the same order, with `schema_version`
@@ -92,8 +100,44 @@ relationships (not constraints)`, `## Measurement specs and shared observables`,
 data`, `## Related markets`, `## Catalysts`, `## Saved hedge studies`, `## Other venues (information only)`. The
 GPT and Claude instructions for v2 add eight analysis questions and state that constraints and
 study payoffs are computed while context relationships are hypotheses. The export layout and
-manifest (`polyberg_research_export_v1`) are the same for both versions; `verify_export` and
-`packet render` read either.
+manifest (`polyberg_research_export_v1`) are unchanged across v1, v2 and v3.
+`verify_export` and `packet render` read all three.
+
+## canonical.json — `polyberg_research_packet_v3` (opt-in depth and rewards)
+
+`polyberg packet build --project PROJECT --refresh-id ID --depth-shares SIZE`
+produces `ResearchPacketV3`. Its [Draft 2020-12 schema](../schemas/research_packet_v3.schema.json)
+includes all v2 fields with the version set to `polyberg_research_packet_v3`.
+The four export filenames, hash algorithm and manifest remain unchanged.
+
+| Additional field | Meaning |
+| --- | --- |
+| `refresh_id` | Database-local ID of the refresh covering the selected snapshots. Related context can include other observations. |
+| `refresh_status` | Complete or partial at collection time. A build rejects failed or superseded market selections and incomplete parent context. |
+| `started_at`, `finished_at` | UTC bounds of the collection, separate from each acquisition time and the packet generation time |
+| `depth_shares` | Requested shares as decimal text, up to 18 digits before and after the point |
+| `evidence` | Map by selected Gamma market ID with immutable snapshot ID, status, activity, rewards and outcomes keyed by outcome ID |
+
+Each outcome carries `components` for displayed price, book quote, depth,
+midpoint and last trade. Each records collection status, observation
+snapshot and acquisition time when available. Retained quotes identify
+their original snapshot. `book` contains the normalized source levels,
+asset, URL, retrieval time, opaque provider timestamp, hash, tick size
+and warnings. `freshness` is fresh, stale, future or missing at generation.
+When depth is unavailable, `book` and `derived` are null.
+
+`derived` contains the best bid and ask and calculated ladders. Each
+side includes displayed size at each price, cumulative shares, cumulative
+notional before fees, and gaps measured in empty ticks. Gaps are null
+without a usable grid. VWAP and size-specific notional are null for
+`insufficient_depth` or `unreliable` sides. Prices and quantities are
+decimal strings. Displayed quantities cannot establish queue rank.
+
+`rewards` gives the collection result and status at generation, retrieval
+time, source and sponsorship flag. Nullable terms include a minimum in
+shares, maximum spread in cents, and configurations with asset, date
+window, daily rate and total. Check status before reading historical terms.
+An unknown or missing reward is no evidence of a payout.
 
 ## canonical_session.json — `polyberg_session_v1`
 

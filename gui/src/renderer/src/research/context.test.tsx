@@ -5,7 +5,7 @@ import { validateResearchRequest, type AffectedResult, type HedgeStudySummary, t
 import { AffectedList } from './AffectedPanel'
 import { HedgePanel, SavedStudies, studyRequest } from './HedgePanel'
 import { ResearchProvider } from './ResearchProvider'
-import { Exports } from './ResearchScreen'
+import { Exports, packetLabels } from './ResearchScreen'
 
 const text = (element: React.ReactElement): string => renderToString(element).replace(/<!-- -->/g, '')
 const market = {
@@ -79,6 +79,9 @@ describe('saved hedge studies', () => {
 })
 
 describe('exports', () => {
+  it('labels a rendered v3 snapshot separately from legacy exports', () => {
+    expect(packetLabels.polyberg_research_packet_v3).toBe('packet v3 (depth and rewards)')
+  })
   it('offers packet v2 behind a checkbox that is off by default', () => {
     const html = text(React.createElement(ResearchProvider, null, React.createElement(Exports, {market})))
     expect(html).toContain('Include context (packet v2)')

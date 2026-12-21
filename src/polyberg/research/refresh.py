@@ -132,7 +132,7 @@ def _event_hash(store: Store, eid: str) -> str:
     return digest(canonical(row or {}))
 
 
-def require_current(store: Store, refresh_id: int, ids: list[str]) -> None:
+def require_current(store: Store, refresh_id: int, ids: list[str]) -> dict:
     """Called within the reader's transaction. Never substitute a later snapshot."""
     run = read(store, refresh_id)
     if (
@@ -153,6 +153,7 @@ def require_current(store: Store, refresh_id: int, ids: list[str]) -> None:
         )
     ):
         raise ValueError("Refresh does not cover the current selection and snapshots")
+    return run
 
 
 @dataclass

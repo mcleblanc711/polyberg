@@ -301,6 +301,13 @@ Future migrations must be assigned the next schema number, retain previous migra
 
 ## Frozen exports
 
-`packet_snapshots.data` stores the complete `polyberg_research_packet_v1` JSON (or `polyberg_research_packet_v2`, chosen by its `schema_version`), including one generation time and resolved freshness threshold. The packet ID and snapshot hash equal the SHA-256 of canonical UTF-8 JSON (sorted keys, two-space indentation, one trailing LF). Renderers read that persisted object; later environment settings, wall-clock changes or workspace edits cannot alter a repeated render.
+`packet_snapshots.data` stores the full JSON for `polyberg_research_packet_v1`, `polyberg_research_packet_v2` or `polyberg_research_packet_v3`, selected by `schema_version`, including one generation time and resolved freshness threshold. The packet ID and snapshot hash equal the SHA-256 of canonical UTF-8 JSON (sorted keys, two-space indentation, one trailing LF). Renderers read that persisted object; later environment settings, wall-clock changes or workspace edits cannot alter a repeated render.
 
 Exports live under `reports/research/<packet_id>/` (or `<--output-dir>/<packet_id>/`). All four files are validated and rendered in memory, written into a sibling staging directory, followed by `manifest.json`, and published with a directory rename. The manifest maps the four allowlisted filenames to their exact byte hashes. `verify_export()` rejects missing manifests, missing/modified files, snapshot hash mismatches and content that differs from a deterministic render of the canonical snapshot. Existing incomplete destinations are rejected, not treated as complete or silently overwritten. The desktop returns rendered content only after export completion.
+
+
+Packet v3 freezes the selected refresh ID, capture interval, component origins,
+activity, normalized book levels, derived depth and reward observations alongside
+v2 context. This is an opt-in export change on schema 10. No existing packet is
+rewritten. Older clients can still read their v1 and v2 packets but need this
+version to render v3. The export manifest and filenames remain unchanged.

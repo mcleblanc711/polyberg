@@ -8,37 +8,13 @@ from datetime import UTC, date, datetime
 from typing import Literal
 from urllib.parse import urlencode
 
-from pydantic import Field, model_validator
-
 from polyberg.config import get_max_context_age_hours
 from polyberg.http import ReadOnlyHttpClient
-from polyberg.research.models import Identification, StrictModel, utcnow
+from polyberg.research.models import Identification, RewardConfig, RewardTerms, StrictModel, utcnow
 from polyberg.research.public import CLOB
 
 MAX_PAGES = 4
 END = "LTE="
-
-
-class RewardConfig(StrictModel):
-    id: int = Field(ge=0)
-    asset_address: str = Field(pattern=r"^0x[0-9a-fA-F]{40}$")
-    start_date: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
-    end_date: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
-    rate_per_day: float = Field(ge=0)
-    total_rewards: float = Field(ge=0)
-    total_days: int | None = Field(default=None, ge=0)
-
-    @model_validator(mode="after")
-    def ordered_dates(self):
-        if date.fromisoformat(self.start_date) > date.fromisoformat(self.end_date):
-            raise ValueError("Invalid reward window")
-        return self
-
-
-class RewardTerms(StrictModel):
-    min_size_shares: float = Field(ge=0)
-    max_spread_cents: float = Field(ge=0)
-    configs: list[RewardConfig]
 
 
 class RewardObservation(StrictModel):
@@ -50,7 +26,7 @@ class RewardObservation(StrictModel):
     result: Literal["observed", "unidentified", "missing", "incomplete", "malformed", "failed"]
     terms: RewardTerms | None = None
 
-    def status(self, now: datetime) -> str:
+    def status(self, now: datetime, *, max_age_hours: float | None = None) -> str:
         if self.terms is None:
             return self.result
         observed = datetime.fromisoformat(self.retrieved_at)
@@ -58,7 +34,7 @@ class RewardObservation(StrictModel):
         if age < 0:
             return "unknown"
         # Never roll a historical observation into a different day's schedule.
-        limit = get_max_context_age_hours()
+        limit = get_max_context_age_hours() if max_age_hours is None else max_age_hours
         today = now.astimezone(UTC).date()
         if not math.isfinite(limit) or age > limit or today != observed.astimezone(UTC).date():
             return "stale"
