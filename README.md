@@ -31,6 +31,9 @@ quotes and the next checks. The brief links to the frozen packet and offline tes
 [December 18 Polymarket refresh](data/evidence/rates/2026-12-18-market-refresh/README.md)
 provides Fed and Bank of Canada Yes/No quotes and Fed price histories.
 
+[December 21 RBA, BoC and BoJ capture](data/evidence/rates/2026-12-21-central-bank-decisions/README.md)
+includes Yes and No book depth and recent price history for all 30 contracts across six meetings.
+
 ## Account-free market research
 
 The CLI and desktop now open a market-centric research workspace. Follow public contracts,
