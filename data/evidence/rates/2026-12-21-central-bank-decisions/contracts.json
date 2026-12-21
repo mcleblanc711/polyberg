@@ -1,0 +1,1788 @@
+{
+  "events": [
+    {
+      "event_id": "1280524",
+      "slug": "reserve-bank-of-australia-decision-in-february-2027",
+      "title": "Reserve Bank of Australia Decision in February?",
+      "description": "This market will resolve according to the change in basis points in the cash rate target resulting from the February 2027 meeting of the Reserve Bank of Australia (RBA) Monetary Policy Board, relative to the level it was prior to this meeting. \n\nThe resolution source will be official information from the Reserve Bank of Australia, including the statement or release from its February 2027 meeting, scheduled for February 8 and February 9, 2027, as listed on the official RBA calendar (https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board). This market may resolve as soon as the statement or release of the Reserve Bank of Australia Monetary Policy Board resulting from its February 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+      "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027",
+      "api_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-february-2027",
+      "retrieved_at": "2026-12-21T11:34:42.842583+00:00",
+      "expected_market_ids": [
+        "6404237",
+        "6404238",
+        "6404239",
+        "6404240",
+        "6404241"
+      ],
+      "warnings": []
+    },
+    {
+      "event_id": "1280564",
+      "slug": "reserve-bank-of-australia-decision-in-march-2027",
+      "title": "Reserve Bank of Australia Decision in March?",
+      "description": "This market will resolve according to the change in basis points in the cash rate target resulting from the March 2027 meeting of the Reserve Bank of Australia (RBA) Monetary Policy Board, relative to the level it was prior to this meeting. \n\nThe resolution source will be official information from the Reserve Bank of Australia, including the statement or release from its March 2027 meeting, scheduled for March 22 and March 23, 2027, as listed on the official RBA calendar (https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board). This market may resolve as soon as the statement or release of the Reserve Bank of Australia Monetary Policy Board resulting from its March 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+      "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-march-2027",
+      "api_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-march-2027",
+      "retrieved_at": "2026-12-21T11:34:42.973983+00:00",
+      "expected_market_ids": [
+        "6404384",
+        "6404385",
+        "6404387",
+        "6404388",
+        "6404390"
+      ],
+      "warnings": []
+    },
+    {
+      "event_id": "1280517",
+      "slug": "bank-of-canada-decision-in-january-2027",
+      "title": "Bank of Canada Decision in January?",
+      "description": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the January 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its January 2027 interest rate announcement, scheduled for January 27, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its January 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+      "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027",
+      "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-january-2027",
+      "retrieved_at": "2026-12-21T11:34:43.099800+00:00",
+      "expected_market_ids": [
+        "6404206",
+        "6404207",
+        "6404208",
+        "6404209",
+        "6404210"
+      ],
+      "warnings": []
+    },
+    {
+      "event_id": "1280528",
+      "slug": "bank-of-canada-decision-in-march-2027",
+      "title": "Bank of Canada Decision in March?",
+      "description": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the March 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its March 2027 interest rate announcement, scheduled for March 3, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its March 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+      "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027",
+      "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-march-2027",
+      "retrieved_at": "2026-12-21T11:34:42.981820+00:00",
+      "expected_market_ids": [
+        "6404257",
+        "6404258",
+        "6404259",
+        "6404260",
+        "6404261"
+      ],
+      "warnings": []
+    },
+    {
+      "event_id": "1280306",
+      "slug": "bank-of-japan-decision-in-january-2027",
+      "title": "Bank of Japan Decision in January?",
+      "description": "This market will resolve according to the change in basis points in the uncollateralized overnight call rate resulting from the January 2027 meeting of the Bank of Japan's Policy Board, relative to the level it was prior to this meeting.\n\nThe resolution source will be official information from the Bank of Japan, including the statement or release from its January 2027 Monetary Policy Meeting, scheduled to conclude on January 22, 2027, as listed on the official Bank of Japan calendar (https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm). This market may resolve as soon as the statement or release of the Bank of Japan's Policy Board resulting from its January 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+      "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-january-2027",
+      "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-january-2027",
+      "retrieved_at": "2026-12-21T11:34:43.050581+00:00",
+      "expected_market_ids": [
+        "6403177",
+        "6403178",
+        "6403179",
+        "6403180",
+        "6403181"
+      ],
+      "warnings": []
+    },
+    {
+      "event_id": "1280548",
+      "slug": "bank-of-japan-decision-in-march-2027",
+      "title": "Bank of Japan Decision in March?",
+      "description": "This market will resolve according to the change in basis points in the uncollateralized overnight call rate resulting from the March 2027 meeting of the Bank of Japan's Policy Board, relative to the level it was prior to this meeting.\n\nThe resolution source will be official information from the Bank of Japan, including the statement or release from its March 2027 Monetary Policy Meeting, scheduled to conclude on March 18, 2027, as listed on the official Bank of Japan calendar (https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm). This market may resolve as soon as the statement or release of the Bank of Japan's Policy Board resulting from its March 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+      "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-march-2027",
+      "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-march-2027",
+      "retrieved_at": "2026-12-21T11:34:42.981820+00:00",
+      "expected_market_ids": [
+        "6404293",
+        "6404294",
+        "6404295",
+        "6404296",
+        "6404297"
+      ],
+      "warnings": []
+    }
+  ],
+  "contracts": [
+    {
+      "market_id": "6404237",
+      "event_id": "1280524",
+      "event_slug": "reserve-bank-of-australia-decision-in-february-2027",
+      "bracket": "50+ bps decrease",
+      "identification": {
+        "market_id": "6404237",
+        "event_id": "1280524",
+        "slug": "will-the-reserve-bank-of-australia-decrease-the-cash-rate-target-by-50-bps-at-the-february-2027-meeting",
+        "question": "Will the Reserve Bank of Australia decrease the cash rate target by 50+ bps at the February meeting?",
+        "condition_id": "0xe0d99d98b288ef56819fb04c6e5b5c6c0fd4694c3871f543ed8fb1342bd06674",
+        "question_id": "0x76f2a7e3dfa038a8ceeb054ba68b74fe6c27cb34bf76ef91251af65000351400",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:21:00Z",
+        "trading_end": "2027-02-09T23:59:00Z",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027/will-the-reserve-bank-of-australia-decrease-the-cash-rate-target-by-50-bps-at-the-february-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404237",
+        "outcomes": [
+          {
+            "outcome_id": "6404237:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "11112458368357575032544468448431845015972681559120296441923855441233370397700",
+            "position_id": null,
+            "asset_id": "11112458368357575032544468448431845015972681559120296441923855441233370397700"
+          },
+          {
+            "outcome_id": "6404237:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "40030742136844870629277848471276494053283207101022142651947220142616955479842",
+            "position_id": null,
+            "asset_id": "40030742136844870629277848471276494053283207101022142651947220142616955479842"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the cash rate target resulting from the February 2027 meeting of the Reserve Bank of Australia (RBA) Monetary Policy Board, relative to the level it was prior to this meeting. \n\nThe resolution source will be official information from the Reserve Bank of Australia, including the statement or release from its February 2027 meeting, scheduled for February 8 and February 9, 2027, as listed on the official RBA calendar (https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board). This market may resolve as soon as the statement or release of the Reserve Bank of Australia Monetary Policy Board resulting from its February 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "973ee5f9973abc06aaca4b797ff63f0ce1df6b23dd8ad75c3b62cdb6359225f3",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-february-2027",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027/will-the-reserve-bank-of-australia-decrease-the-cash-rate-target-by-50-bps-at-the-february-2027-meeting",
+        "resolution_source": "https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404237",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-february-2027",
+        "retrieved_at": "2026-12-21T11:34:42.842583+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404238",
+      "event_id": "1280524",
+      "event_slug": "reserve-bank-of-australia-decision-in-february-2027",
+      "bracket": "25 bps decrease",
+      "identification": {
+        "market_id": "6404238",
+        "event_id": "1280524",
+        "slug": "will-the-reserve-bank-of-australia-decrease-the-cash-rate-target-by-25-bps-at-the-february-2027-meeting",
+        "question": "Will the Reserve Bank of Australia decrease the cash rate target by 25 bps at the February meeting?",
+        "condition_id": "0xb8467bf1d2bfb501fae4bda87e1c019d356a73beb1a51962dc76f874ae2eabaa",
+        "question_id": "0x76f2a7e3dfa038a8ceeb054ba68b74fe6c27cb34bf76ef91251af65000351401",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:21:00Z",
+        "trading_end": "2027-02-09T23:59:00Z",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027/will-the-reserve-bank-of-australia-decrease-the-cash-rate-target-by-25-bps-at-the-february-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404238",
+        "outcomes": [
+          {
+            "outcome_id": "6404238:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "114858867622589999894446030836736322032125529303676751246073247211283258064846",
+            "position_id": null,
+            "asset_id": "114858867622589999894446030836736322032125529303676751246073247211283258064846"
+          },
+          {
+            "outcome_id": "6404238:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "48878903175964975249089461383333375571887415212526830064421995194428393021654",
+            "position_id": null,
+            "asset_id": "48878903175964975249089461383333375571887415212526830064421995194428393021654"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the cash rate target resulting from the February 2027 meeting of the Reserve Bank of Australia (RBA) Monetary Policy Board, relative to the level it was prior to this meeting. \n\nThe resolution source will be official information from the Reserve Bank of Australia, including the statement or release from its February 2027 meeting, scheduled for February 8 and February 9, 2027, as listed on the official RBA calendar (https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board). This market may resolve as soon as the statement or release of the Reserve Bank of Australia Monetary Policy Board resulting from its February 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "973ee5f9973abc06aaca4b797ff63f0ce1df6b23dd8ad75c3b62cdb6359225f3",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-february-2027",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027/will-the-reserve-bank-of-australia-decrease-the-cash-rate-target-by-25-bps-at-the-february-2027-meeting",
+        "resolution_source": "https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404238",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-february-2027",
+        "retrieved_at": "2026-12-21T11:34:42.842583+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404239",
+      "event_id": "1280524",
+      "event_slug": "reserve-bank-of-australia-decision-in-february-2027",
+      "bracket": "No Change",
+      "identification": {
+        "market_id": "6404239",
+        "event_id": "1280524",
+        "slug": "will-the-reserve-bank-of-australia-make-no-change-to-the-cash-rate-target-at-the-february-2027-meeting",
+        "question": "Will the Reserve Bank of Australia make no change to the cash rate target at the February meeting?",
+        "condition_id": "0xe20b349f79491fa52847dd5d89f0ac553da9e9e41be39db63455d188231a1b76",
+        "question_id": "0x76f2a7e3dfa038a8ceeb054ba68b74fe6c27cb34bf76ef91251af65000351402",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:21:00Z",
+        "trading_end": "2027-02-09T23:59:00Z",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027/will-the-reserve-bank-of-australia-make-no-change-to-the-cash-rate-target-at-the-february-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404239",
+        "outcomes": [
+          {
+            "outcome_id": "6404239:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "33460797574234936340578153261673756120096377537720464101382931993856193298120",
+            "position_id": null,
+            "asset_id": "33460797574234936340578153261673756120096377537720464101382931993856193298120"
+          },
+          {
+            "outcome_id": "6404239:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "37883856561666310602040680805760150932916166315011267051135839995775418498328",
+            "position_id": null,
+            "asset_id": "37883856561666310602040680805760150932916166315011267051135839995775418498328"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the cash rate target resulting from the February 2027 meeting of the Reserve Bank of Australia (RBA) Monetary Policy Board, relative to the level it was prior to this meeting. \n\nThe resolution source will be official information from the Reserve Bank of Australia, including the statement or release from its February 2027 meeting, scheduled for February 8 and February 9, 2027, as listed on the official RBA calendar (https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board). This market may resolve as soon as the statement or release of the Reserve Bank of Australia Monetary Policy Board resulting from its February 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "973ee5f9973abc06aaca4b797ff63f0ce1df6b23dd8ad75c3b62cdb6359225f3",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-february-2027",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027/will-the-reserve-bank-of-australia-make-no-change-to-the-cash-rate-target-at-the-february-2027-meeting",
+        "resolution_source": "https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404239",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-february-2027",
+        "retrieved_at": "2026-12-21T11:34:42.842583+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404240",
+      "event_id": "1280524",
+      "event_slug": "reserve-bank-of-australia-decision-in-february-2027",
+      "bracket": "25 bps increase",
+      "identification": {
+        "market_id": "6404240",
+        "event_id": "1280524",
+        "slug": "will-the-reserve-bank-of-australia-increase-the-cash-rate-target-by-25-bps-at-the-february-2027-meeting",
+        "question": "Will the Reserve Bank of Australia increase the cash rate target by 25 bps at the February meeting?",
+        "condition_id": "0xce065d7b3fdb6c1a49a8f7c618f96d21591d5003c819eb26876698dc1b70fece",
+        "question_id": "0x76f2a7e3dfa038a8ceeb054ba68b74fe6c27cb34bf76ef91251af65000351403",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:21:00Z",
+        "trading_end": "2027-02-09T23:59:00Z",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027/will-the-reserve-bank-of-australia-increase-the-cash-rate-target-by-25-bps-at-the-february-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404240",
+        "outcomes": [
+          {
+            "outcome_id": "6404240:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "49218245304343432174541776570277541521893850802944094823556865903295977045807",
+            "position_id": null,
+            "asset_id": "49218245304343432174541776570277541521893850802944094823556865903295977045807"
+          },
+          {
+            "outcome_id": "6404240:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "20023493418527145240661726364789113517112245036718138744074614092677842403963",
+            "position_id": null,
+            "asset_id": "20023493418527145240661726364789113517112245036718138744074614092677842403963"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the cash rate target resulting from the February 2027 meeting of the Reserve Bank of Australia (RBA) Monetary Policy Board, relative to the level it was prior to this meeting. \n\nThe resolution source will be official information from the Reserve Bank of Australia, including the statement or release from its February 2027 meeting, scheduled for February 8 and February 9, 2027, as listed on the official RBA calendar (https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board). This market may resolve as soon as the statement or release of the Reserve Bank of Australia Monetary Policy Board resulting from its February 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "973ee5f9973abc06aaca4b797ff63f0ce1df6b23dd8ad75c3b62cdb6359225f3",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-february-2027",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027/will-the-reserve-bank-of-australia-increase-the-cash-rate-target-by-25-bps-at-the-february-2027-meeting",
+        "resolution_source": "https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404240",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-february-2027",
+        "retrieved_at": "2026-12-21T11:34:42.842583+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404241",
+      "event_id": "1280524",
+      "event_slug": "reserve-bank-of-australia-decision-in-february-2027",
+      "bracket": "50+ bps increase",
+      "identification": {
+        "market_id": "6404241",
+        "event_id": "1280524",
+        "slug": "will-the-reserve-bank-of-australia-increase-the-cash-rate-target-by-50-bps-at-the-february-2027-meeting",
+        "question": "Will the Reserve Bank of Australia increase the cash rate target by 50+ bps at the February meeting?",
+        "condition_id": "0x123547b4bc188d95529241b41064c9f58fd072d1a8b44b92be65a998b0718b78",
+        "question_id": "0x76f2a7e3dfa038a8ceeb054ba68b74fe6c27cb34bf76ef91251af65000351404",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:21:00Z",
+        "trading_end": "2027-02-09T23:59:00Z",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027/will-the-reserve-bank-of-australia-increase-the-cash-rate-target-by-50-bps-at-the-february-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404241",
+        "outcomes": [
+          {
+            "outcome_id": "6404241:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "50309650798029263124761379157370009322390891077928672271224233949086630543522",
+            "position_id": null,
+            "asset_id": "50309650798029263124761379157370009322390891077928672271224233949086630543522"
+          },
+          {
+            "outcome_id": "6404241:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "110220727802455550694516595836630181357616035527607299791501284549021083722800",
+            "position_id": null,
+            "asset_id": "110220727802455550694516595836630181357616035527607299791501284549021083722800"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the cash rate target resulting from the February 2027 meeting of the Reserve Bank of Australia (RBA) Monetary Policy Board, relative to the level it was prior to this meeting. \n\nThe resolution source will be official information from the Reserve Bank of Australia, including the statement or release from its February 2027 meeting, scheduled for February 8 and February 9, 2027, as listed on the official RBA calendar (https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board). This market may resolve as soon as the statement or release of the Reserve Bank of Australia Monetary Policy Board resulting from its February 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "973ee5f9973abc06aaca4b797ff63f0ce1df6b23dd8ad75c3b62cdb6359225f3",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-february-2027",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-february-2027/will-the-reserve-bank-of-australia-increase-the-cash-rate-target-by-50-bps-at-the-february-2027-meeting",
+        "resolution_source": "https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404241",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-february-2027",
+        "retrieved_at": "2026-12-21T11:34:42.842583+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404384",
+      "event_id": "1280564",
+      "event_slug": "reserve-bank-of-australia-decision-in-march-2027",
+      "bracket": "50+ bps decrease",
+      "identification": {
+        "market_id": "6404384",
+        "event_id": "1280564",
+        "slug": "will-the-reserve-bank-of-australia-decrease-the-cash-rate-target-by-50-bps-at-the-march-2027-meeting",
+        "question": "Will the Reserve Bank of Australia decrease the cash rate target by 50+ bps at the March meeting?",
+        "condition_id": "0x700ad5b9841cd43eb0f483ef81b4851e56efcd62e4c7ff651bc616adc313c367",
+        "question_id": "0xd062256367c4b0cc8322381cd9f5571bc1f2ab72e6bb82dde8bd9c886687e100",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:32:28Z",
+        "trading_end": "2027-03-23T23:59:00Z",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-march-2027/will-the-reserve-bank-of-australia-decrease-the-cash-rate-target-by-50-bps-at-the-march-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404384",
+        "outcomes": [
+          {
+            "outcome_id": "6404384:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "52139221506432629514591109388478596095826496385676631219298574781343954071016",
+            "position_id": null,
+            "asset_id": "52139221506432629514591109388478596095826496385676631219298574781343954071016"
+          },
+          {
+            "outcome_id": "6404384:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "59175775181315235265988663640339413078155323980819399228785486319703643935784",
+            "position_id": null,
+            "asset_id": "59175775181315235265988663640339413078155323980819399228785486319703643935784"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the cash rate target resulting from the March 2027 meeting of the Reserve Bank of Australia (RBA) Monetary Policy Board, relative to the level it was prior to this meeting. \n\nThe resolution source will be official information from the Reserve Bank of Australia, including the statement or release from its March 2027 meeting, scheduled for March 22 and March 23, 2027, as listed on the official RBA calendar (https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board). This market may resolve as soon as the statement or release of the Reserve Bank of Australia Monetary Policy Board resulting from its March 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "2c3718946a9f4a86eea9c23fd9b8c52b466d3f848b1ac77f631cde06097c0e08",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-march-2027/will-the-reserve-bank-of-australia-decrease-the-cash-rate-target-by-50-bps-at-the-march-2027-meeting",
+        "resolution_source": "https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404384",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.973983+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404385",
+      "event_id": "1280564",
+      "event_slug": "reserve-bank-of-australia-decision-in-march-2027",
+      "bracket": "25 bps decrease",
+      "identification": {
+        "market_id": "6404385",
+        "event_id": "1280564",
+        "slug": "will-the-reserve-bank-of-australia-decrease-the-cash-rate-target-by-25-bps-at-the-march-2027-meeting",
+        "question": "Will the Reserve Bank of Australia decrease the cash rate target by 25 bps at the March meeting?",
+        "condition_id": "0x601e58fc7b6490ce44516eb7f0cc3153bd6fe6bc1d040e9db720cd66c7bb4ede",
+        "question_id": "0xd062256367c4b0cc8322381cd9f5571bc1f2ab72e6bb82dde8bd9c886687e101",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:32:28Z",
+        "trading_end": "2027-03-23T23:59:00Z",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-march-2027/will-the-reserve-bank-of-australia-decrease-the-cash-rate-target-by-25-bps-at-the-march-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404385",
+        "outcomes": [
+          {
+            "outcome_id": "6404385:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "64253987475701510306873889945279194942562431924416259505312542976621973584678",
+            "position_id": null,
+            "asset_id": "64253987475701510306873889945279194942562431924416259505312542976621973584678"
+          },
+          {
+            "outcome_id": "6404385:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "53541673374060740716124114617602266307667954198298364819508625760372930686710",
+            "position_id": null,
+            "asset_id": "53541673374060740716124114617602266307667954198298364819508625760372930686710"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the cash rate target resulting from the March 2027 meeting of the Reserve Bank of Australia (RBA) Monetary Policy Board, relative to the level it was prior to this meeting. \n\nThe resolution source will be official information from the Reserve Bank of Australia, including the statement or release from its March 2027 meeting, scheduled for March 22 and March 23, 2027, as listed on the official RBA calendar (https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board). This market may resolve as soon as the statement or release of the Reserve Bank of Australia Monetary Policy Board resulting from its March 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "2c3718946a9f4a86eea9c23fd9b8c52b466d3f848b1ac77f631cde06097c0e08",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-march-2027/will-the-reserve-bank-of-australia-decrease-the-cash-rate-target-by-25-bps-at-the-march-2027-meeting",
+        "resolution_source": "https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404385",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.973983+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404387",
+      "event_id": "1280564",
+      "event_slug": "reserve-bank-of-australia-decision-in-march-2027",
+      "bracket": "No Change",
+      "identification": {
+        "market_id": "6404387",
+        "event_id": "1280564",
+        "slug": "will-the-reserve-bank-of-australia-make-no-change-to-the-cash-rate-target-at-the-march-2027-meeting",
+        "question": "Will the Reserve Bank of Australia make no change to the cash rate target at the March meeting?",
+        "condition_id": "0xed9a69774ae7291f5d05d95f40a4e18e6257ef7dbce1c0fbd5915ef07248fe23",
+        "question_id": "0xd062256367c4b0cc8322381cd9f5571bc1f2ab72e6bb82dde8bd9c886687e102",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:32:28Z",
+        "trading_end": "2027-03-23T23:59:00Z",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-march-2027/will-the-reserve-bank-of-australia-make-no-change-to-the-cash-rate-target-at-the-march-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404387",
+        "outcomes": [
+          {
+            "outcome_id": "6404387:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "82290604910412205543912477736033125174056306558645206660541735825704244251712",
+            "position_id": null,
+            "asset_id": "82290604910412205543912477736033125174056306558645206660541735825704244251712"
+          },
+          {
+            "outcome_id": "6404387:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "106186390022071520937670977439995323523637304733007882363566133776683641475635",
+            "position_id": null,
+            "asset_id": "106186390022071520937670977439995323523637304733007882363566133776683641475635"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the cash rate target resulting from the March 2027 meeting of the Reserve Bank of Australia (RBA) Monetary Policy Board, relative to the level it was prior to this meeting. \n\nThe resolution source will be official information from the Reserve Bank of Australia, including the statement or release from its March 2027 meeting, scheduled for March 22 and March 23, 2027, as listed on the official RBA calendar (https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board). This market may resolve as soon as the statement or release of the Reserve Bank of Australia Monetary Policy Board resulting from its March 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "2c3718946a9f4a86eea9c23fd9b8c52b466d3f848b1ac77f631cde06097c0e08",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-march-2027/will-the-reserve-bank-of-australia-make-no-change-to-the-cash-rate-target-at-the-march-2027-meeting",
+        "resolution_source": "https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404387",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.973983+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404388",
+      "event_id": "1280564",
+      "event_slug": "reserve-bank-of-australia-decision-in-march-2027",
+      "bracket": "25 bps increase",
+      "identification": {
+        "market_id": "6404388",
+        "event_id": "1280564",
+        "slug": "will-the-reserve-bank-of-australia-increase-the-cash-rate-target-by-25-bps-at-the-march-2027-meeting",
+        "question": "Will the Reserve Bank of Australia increase the cash rate target by 25 bps at the March meeting?",
+        "condition_id": "0x19cf030e29580ceffb5b20c5c786493d8b6f2fea2be7ccd52fae7de4cebde2d5",
+        "question_id": "0xd062256367c4b0cc8322381cd9f5571bc1f2ab72e6bb82dde8bd9c886687e103",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:32:28Z",
+        "trading_end": "2027-03-23T23:59:00Z",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-march-2027/will-the-reserve-bank-of-australia-increase-the-cash-rate-target-by-25-bps-at-the-march-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404388",
+        "outcomes": [
+          {
+            "outcome_id": "6404388:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "94894197417047929269032668267671116743376510855728017154947450347982903037964",
+            "position_id": null,
+            "asset_id": "94894197417047929269032668267671116743376510855728017154947450347982903037964"
+          },
+          {
+            "outcome_id": "6404388:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "36489437502224170367528795876902941195747082581789003236693471499876551216659",
+            "position_id": null,
+            "asset_id": "36489437502224170367528795876902941195747082581789003236693471499876551216659"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the cash rate target resulting from the March 2027 meeting of the Reserve Bank of Australia (RBA) Monetary Policy Board, relative to the level it was prior to this meeting. \n\nThe resolution source will be official information from the Reserve Bank of Australia, including the statement or release from its March 2027 meeting, scheduled for March 22 and March 23, 2027, as listed on the official RBA calendar (https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board). This market may resolve as soon as the statement or release of the Reserve Bank of Australia Monetary Policy Board resulting from its March 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "2c3718946a9f4a86eea9c23fd9b8c52b466d3f848b1ac77f631cde06097c0e08",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-march-2027/will-the-reserve-bank-of-australia-increase-the-cash-rate-target-by-25-bps-at-the-march-2027-meeting",
+        "resolution_source": "https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404388",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.973983+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404390",
+      "event_id": "1280564",
+      "event_slug": "reserve-bank-of-australia-decision-in-march-2027",
+      "bracket": "50+ bps increase",
+      "identification": {
+        "market_id": "6404390",
+        "event_id": "1280564",
+        "slug": "will-the-reserve-bank-of-australia-increase-the-cash-rate-target-by-50-bps-at-the-march-2027-meeting",
+        "question": "Will the Reserve Bank of Australia increase the cash rate target by 50+ bps at the March meeting?",
+        "condition_id": "0x3f3a47b37d079ca48806b8c382954d62b28ea3bc559f7bf8401f0fe3f61f91ad",
+        "question_id": "0xd062256367c4b0cc8322381cd9f5571bc1f2ab72e6bb82dde8bd9c886687e104",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:32:28Z",
+        "trading_end": "2027-03-23T23:59:00Z",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-march-2027/will-the-reserve-bank-of-australia-increase-the-cash-rate-target-by-50-bps-at-the-march-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404390",
+        "outcomes": [
+          {
+            "outcome_id": "6404390:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "1528401513556824501680423493920194390349592951698643242123532629338473476269",
+            "position_id": null,
+            "asset_id": "1528401513556824501680423493920194390349592951698643242123532629338473476269"
+          },
+          {
+            "outcome_id": "6404390:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "77936834404299018784792149173875151780247041524854291040975981048679137717203",
+            "position_id": null,
+            "asset_id": "77936834404299018784792149173875151780247041524854291040975981048679137717203"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the cash rate target resulting from the March 2027 meeting of the Reserve Bank of Australia (RBA) Monetary Policy Board, relative to the level it was prior to this meeting. \n\nThe resolution source will be official information from the Reserve Bank of Australia, including the statement or release from its March 2027 meeting, scheduled for March 22 and March 23, 2027, as listed on the official RBA calendar (https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board). This market may resolve as soon as the statement or release of the Reserve Bank of Australia Monetary Policy Board resulting from its March 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "2c3718946a9f4a86eea9c23fd9b8c52b466d3f848b1ac77f631cde06097c0e08",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/reserve-bank-of-australia-decision-in-march-2027/will-the-reserve-bank-of-australia-increase-the-cash-rate-target-by-50-bps-at-the-march-2027-meeting",
+        "resolution_source": "https://www.rba.gov.au/schedules-events/calendar/?topics=monetary-policy-board",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404390",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/reserve-bank-of-australia-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.973983+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404206",
+      "event_id": "1280517",
+      "event_slug": "bank-of-canada-decision-in-january-2027",
+      "bracket": "50+ bps decrease",
+      "identification": {
+        "market_id": "6404206",
+        "event_id": "1280517",
+        "slug": "will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-50-bps-at-the-january-2027-interest-rate-announcement",
+        "question": "Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the January interest rate announcement?",
+        "condition_id": "0x35c5cdc90f88d6604edd7cb8075791d385f1b98ca01a367718b21a1e79e11a82",
+        "question_id": "0xc9a4516bac2198315ecf99f502cc432d622c3eb383e475f3bd964325d5f15900",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:18:32Z",
+        "trading_end": "2027-01-27T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-50-bps-at-the-january-2027-interest-rate-announcement",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404206",
+        "outcomes": [
+          {
+            "outcome_id": "6404206:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "82567558108101605114304417459556327463764604316988985671128549236061040579537",
+            "position_id": null,
+            "asset_id": "82567558108101605114304417459556327463764604316988985671128549236061040579537"
+          },
+          {
+            "outcome_id": "6404206:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "74094872647320104477215818802386373216511508261457666108278567726016322185661",
+            "position_id": null,
+            "asset_id": "74094872647320104477215818802386373216511508261457666108278567726016322185661"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the January 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its January 2027 interest rate announcement, scheduled for January 27, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its January 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+        "text_sha256": "dbffff6cbbe474b11c2f28b7e72ac841c233393f3d0c2649da9a9468878b6219",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-january-2027",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-50-bps-at-the-january-2027-interest-rate-announcement",
+        "resolution_source": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404206",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-january-2027",
+        "retrieved_at": "2026-12-21T11:34:43.099800+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404207",
+      "event_id": "1280517",
+      "event_slug": "bank-of-canada-decision-in-january-2027",
+      "bracket": "25 bps decrease",
+      "identification": {
+        "market_id": "6404207",
+        "event_id": "1280517",
+        "slug": "will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-25-bps-at-the-january-2027-interest-rate-announcement",
+        "question": "Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the January interest rate announcement?",
+        "condition_id": "0xa3761134019e30bf335cba3cc45faeecb1a9ada92d2561dbfbdbf10bb3350e21",
+        "question_id": "0xc9a4516bac2198315ecf99f502cc432d622c3eb383e475f3bd964325d5f15901",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:18:32Z",
+        "trading_end": "2027-01-27T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-25-bps-at-the-january-2027-interest-rate-announcement",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404207",
+        "outcomes": [
+          {
+            "outcome_id": "6404207:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "49541280921262935242163584025976383192998798073456408254776189067232201128292",
+            "position_id": null,
+            "asset_id": "49541280921262935242163584025976383192998798073456408254776189067232201128292"
+          },
+          {
+            "outcome_id": "6404207:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "73934685666266878845296955879937832922599018187715807064344194275685361027575",
+            "position_id": null,
+            "asset_id": "73934685666266878845296955879937832922599018187715807064344194275685361027575"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the January 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its January 2027 interest rate announcement, scheduled for January 27, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its January 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+        "text_sha256": "dbffff6cbbe474b11c2f28b7e72ac841c233393f3d0c2649da9a9468878b6219",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-january-2027",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-25-bps-at-the-january-2027-interest-rate-announcement",
+        "resolution_source": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404207",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-january-2027",
+        "retrieved_at": "2026-12-21T11:34:43.099800+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404208",
+      "event_id": "1280517",
+      "event_slug": "bank-of-canada-decision-in-january-2027",
+      "bracket": "No Change",
+      "identification": {
+        "market_id": "6404208",
+        "event_id": "1280517",
+        "slug": "will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-january-2027-interest-rate-announcement",
+        "question": "Will the Bank of Canada make no change to the target for the overnight rate at the January interest rate announcement?",
+        "condition_id": "0x77a84b4262b83e376c3a3cff48b7da5e751c5ccaf6512cfda55caae325d30527",
+        "question_id": "0xc9a4516bac2198315ecf99f502cc432d622c3eb383e475f3bd964325d5f15902",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:18:32Z",
+        "trading_end": "2027-01-27T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-january-2027-interest-rate-announcement",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404208",
+        "outcomes": [
+          {
+            "outcome_id": "6404208:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "97906700147471124076085445599233614785816758078687796548110188170215356642503",
+            "position_id": null,
+            "asset_id": "97906700147471124076085445599233614785816758078687796548110188170215356642503"
+          },
+          {
+            "outcome_id": "6404208:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "42676524878629131700343801081989684989186536456327180831867401940861012598028",
+            "position_id": null,
+            "asset_id": "42676524878629131700343801081989684989186536456327180831867401940861012598028"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the January 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its January 2027 interest rate announcement, scheduled for January 27, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its January 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+        "text_sha256": "dbffff6cbbe474b11c2f28b7e72ac841c233393f3d0c2649da9a9468878b6219",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-january-2027",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-january-2027-interest-rate-announcement",
+        "resolution_source": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404208",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-january-2027",
+        "retrieved_at": "2026-12-21T11:34:43.099800+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404209",
+      "event_id": "1280517",
+      "event_slug": "bank-of-canada-decision-in-january-2027",
+      "bracket": "25 bps increase",
+      "identification": {
+        "market_id": "6404209",
+        "event_id": "1280517",
+        "slug": "will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-25-bps-at-the-january-2027-interest-rate-announcement",
+        "question": "Will the Bank of Canada increase the target for the overnight rate by 25 bps at the January interest rate announcement?",
+        "condition_id": "0x56a4aa076b8e887195d8bbc44504e00faf992c567912fbf3ca072d4f8fc06b41",
+        "question_id": "0xc9a4516bac2198315ecf99f502cc432d622c3eb383e475f3bd964325d5f15903",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:18:32Z",
+        "trading_end": "2027-01-27T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-25-bps-at-the-january-2027-interest-rate-announcement",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404209",
+        "outcomes": [
+          {
+            "outcome_id": "6404209:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "92805880922576929587421034285547882082053726335915255451766957954370177269775",
+            "position_id": null,
+            "asset_id": "92805880922576929587421034285547882082053726335915255451766957954370177269775"
+          },
+          {
+            "outcome_id": "6404209:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "80643517049155997112983546392956214475007014346247842899671573481496156432454",
+            "position_id": null,
+            "asset_id": "80643517049155997112983546392956214475007014346247842899671573481496156432454"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the January 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its January 2027 interest rate announcement, scheduled for January 27, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its January 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+        "text_sha256": "dbffff6cbbe474b11c2f28b7e72ac841c233393f3d0c2649da9a9468878b6219",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-january-2027",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-25-bps-at-the-january-2027-interest-rate-announcement",
+        "resolution_source": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404209",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-january-2027",
+        "retrieved_at": "2026-12-21T11:34:43.099800+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404210",
+      "event_id": "1280517",
+      "event_slug": "bank-of-canada-decision-in-january-2027",
+      "bracket": "50+ bps increase",
+      "identification": {
+        "market_id": "6404210",
+        "event_id": "1280517",
+        "slug": "will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-50-bps-at-the-january-2027-interest-rate-announcement",
+        "question": "Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the January interest rate announcement?",
+        "condition_id": "0x004fb447ed4dac4ba2c9f49a59de27e577908a1d7bfe53568bf451eb681e07bf",
+        "question_id": "0xc9a4516bac2198315ecf99f502cc432d622c3eb383e475f3bd964325d5f15904",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:18:32Z",
+        "trading_end": "2027-01-27T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-50-bps-at-the-january-2027-interest-rate-announcement",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404210",
+        "outcomes": [
+          {
+            "outcome_id": "6404210:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "60780349835659494529168939852657905782841423069744545576835616935613824267022",
+            "position_id": null,
+            "asset_id": "60780349835659494529168939852657905782841423069744545576835616935613824267022"
+          },
+          {
+            "outcome_id": "6404210:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "12060905290918755872516576571607213979793590948169300292360565999946036650655",
+            "position_id": null,
+            "asset_id": "12060905290918755872516576571607213979793590948169300292360565999946036650655"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the January 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its January 2027 interest rate announcement, scheduled for January 27, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its January 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+        "text_sha256": "dbffff6cbbe474b11c2f28b7e72ac841c233393f3d0c2649da9a9468878b6219",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-january-2027",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-january-2027/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-50-bps-at-the-january-2027-interest-rate-announcement",
+        "resolution_source": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404210",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-january-2027",
+        "retrieved_at": "2026-12-21T11:34:43.099800+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404257",
+      "event_id": "1280528",
+      "event_slug": "bank-of-canada-decision-in-march-2027",
+      "bracket": "50+ bps decrease",
+      "identification": {
+        "market_id": "6404257",
+        "event_id": "1280528",
+        "slug": "will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-50-bps-at-the-march-2027-interest-rate-announcement",
+        "question": "Will the Bank of Canada decrease the target for the overnight rate by 50+ bps at the March interest rate announcement?",
+        "condition_id": "0x824b94096e62c119a8fad6191bb5feaa0d31f9ddd8ba6688ece31d477325df1e",
+        "question_id": "0x556a2e72199b0fed70b6f4afed3ddf9163f8475b9e683c5e5a907ef11e20bc00",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:22:18Z",
+        "trading_end": "2027-03-03T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-50-bps-at-the-march-2027-interest-rate-announcement",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404257",
+        "outcomes": [
+          {
+            "outcome_id": "6404257:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "109524951103575336564843609607040786283403483837004177102897508651361863995039",
+            "position_id": null,
+            "asset_id": "109524951103575336564843609607040786283403483837004177102897508651361863995039"
+          },
+          {
+            "outcome_id": "6404257:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "78966254239333549740524721052873894670091810051188048121635236329186949918073",
+            "position_id": null,
+            "asset_id": "78966254239333549740524721052873894670091810051188048121635236329186949918073"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the March 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its March 2027 interest rate announcement, scheduled for March 3, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its March 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+        "text_sha256": "f927678d69e354a727f0be79ced2356b56d2cb88482ba96dc16b5d6425611484",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-50-bps-at-the-march-2027-interest-rate-announcement",
+        "resolution_source": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404257",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.981820+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404258",
+      "event_id": "1280528",
+      "event_slug": "bank-of-canada-decision-in-march-2027",
+      "bracket": "25 bps decrease",
+      "identification": {
+        "market_id": "6404258",
+        "event_id": "1280528",
+        "slug": "will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-25-bps-at-the-march-2027-interest-rate-announcement",
+        "question": "Will the Bank of Canada decrease the target for the overnight rate by 25 bps at the March interest rate announcement?",
+        "condition_id": "0x292b8c533eb75419e404f461b282eccfec876e6c945d24ee4e6fb38f61cc9f6b",
+        "question_id": "0x556a2e72199b0fed70b6f4afed3ddf9163f8475b9e683c5e5a907ef11e20bc01",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:22:18Z",
+        "trading_end": "2027-03-03T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-25-bps-at-the-march-2027-interest-rate-announcement",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404258",
+        "outcomes": [
+          {
+            "outcome_id": "6404258:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "103192168492341215605299296489110281608928362559006183179574755270470542176435",
+            "position_id": null,
+            "asset_id": "103192168492341215605299296489110281608928362559006183179574755270470542176435"
+          },
+          {
+            "outcome_id": "6404258:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "70976779683901199296973708061987491445610977883261846999223515227368773803290",
+            "position_id": null,
+            "asset_id": "70976779683901199296973708061987491445610977883261846999223515227368773803290"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the March 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its March 2027 interest rate announcement, scheduled for March 3, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its March 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+        "text_sha256": "f927678d69e354a727f0be79ced2356b56d2cb88482ba96dc16b5d6425611484",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-decrease-the-target-for-the-overnight-rate-by-25-bps-at-the-march-2027-interest-rate-announcement",
+        "resolution_source": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404258",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.981820+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404259",
+      "event_id": "1280528",
+      "event_slug": "bank-of-canada-decision-in-march-2027",
+      "bracket": "No Change",
+      "identification": {
+        "market_id": "6404259",
+        "event_id": "1280528",
+        "slug": "will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-march-2027-interest-rate-announcement",
+        "question": "Will the Bank of Canada make no change to the target for the overnight rate at the March interest rate announcement?",
+        "condition_id": "0x11c6fda647c3f176b5778d59f61a0d244b69ece6f7d00291e79e8f1982518d17",
+        "question_id": "0x556a2e72199b0fed70b6f4afed3ddf9163f8475b9e683c5e5a907ef11e20bc02",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:22:18Z",
+        "trading_end": "2027-03-03T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-march-2027-interest-rate-announcement",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404259",
+        "outcomes": [
+          {
+            "outcome_id": "6404259:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "40939840454548797068004900011476481987452869484963555686398472680219127974287",
+            "position_id": null,
+            "asset_id": "40939840454548797068004900011476481987452869484963555686398472680219127974287"
+          },
+          {
+            "outcome_id": "6404259:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "10829432573688852220740156767633725733730226385106546906331939842887155044977",
+            "position_id": null,
+            "asset_id": "10829432573688852220740156767633725733730226385106546906331939842887155044977"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the March 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its March 2027 interest rate announcement, scheduled for March 3, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its March 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+        "text_sha256": "f927678d69e354a727f0be79ced2356b56d2cb88482ba96dc16b5d6425611484",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-make-no-change-to-the-target-for-the-overnight-rate-at-the-march-2027-interest-rate-announcement",
+        "resolution_source": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404259",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.981820+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404260",
+      "event_id": "1280528",
+      "event_slug": "bank-of-canada-decision-in-march-2027",
+      "bracket": "25 bps increase",
+      "identification": {
+        "market_id": "6404260",
+        "event_id": "1280528",
+        "slug": "will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-25-bps-at-the-march-2027-interest-rate-announcement",
+        "question": "Will the Bank of Canada increase the target for the overnight rate by 25 bps at the March interest rate announcement?",
+        "condition_id": "0x116ff2653ac3565fc578ee4f82adb7dafc7d8fb67161354b5161c1e5c289835c",
+        "question_id": "0x556a2e72199b0fed70b6f4afed3ddf9163f8475b9e683c5e5a907ef11e20bc03",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:22:18Z",
+        "trading_end": "2027-03-03T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-25-bps-at-the-march-2027-interest-rate-announcement",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404260",
+        "outcomes": [
+          {
+            "outcome_id": "6404260:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "101210403458319639399459640081921095937232967627076895647435906424799820875785",
+            "position_id": null,
+            "asset_id": "101210403458319639399459640081921095937232967627076895647435906424799820875785"
+          },
+          {
+            "outcome_id": "6404260:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "10803905336273767241358813066916466898099140602094295521063910195994542051167",
+            "position_id": null,
+            "asset_id": "10803905336273767241358813066916466898099140602094295521063910195994542051167"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the March 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its March 2027 interest rate announcement, scheduled for March 3, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its March 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+        "text_sha256": "f927678d69e354a727f0be79ced2356b56d2cb88482ba96dc16b5d6425611484",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-25-bps-at-the-march-2027-interest-rate-announcement",
+        "resolution_source": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404260",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.981820+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404261",
+      "event_id": "1280528",
+      "event_slug": "bank-of-canada-decision-in-march-2027",
+      "bracket": "50+ bps increase",
+      "identification": {
+        "market_id": "6404261",
+        "event_id": "1280528",
+        "slug": "will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-50-bps-at-the-march-2027-interest-rate-announcement",
+        "question": "Will the Bank of Canada increase the target for the overnight rate by 50+ bps at the March interest rate announcement?",
+        "condition_id": "0xe8327ebfac50c269a5ca0a63a14c1290ed682547ddebad2d9f58e23ba39eed07",
+        "question_id": "0x556a2e72199b0fed70b6f4afed3ddf9163f8475b9e683c5e5a907ef11e20bc04",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:22:18Z",
+        "trading_end": "2027-03-03T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-50-bps-at-the-march-2027-interest-rate-announcement",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404261",
+        "outcomes": [
+          {
+            "outcome_id": "6404261:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "112879466847997607926318951317194862049974569714605275764703201863576988147921",
+            "position_id": null,
+            "asset_id": "112879466847997607926318951317194862049974569714605275764703201863576988147921"
+          },
+          {
+            "outcome_id": "6404261:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "14580058060468507788923135086992954878423588746994333469220728699046819212975",
+            "position_id": null,
+            "asset_id": "14580058060468507788923135086992954878423588746994333469220728699046819212975"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the target for the overnight rate resulting from the March 2027 interest rate announcement of the Bank of Canada, relative to the level it was prior to this announcement.\n\nThe resolution source will be official information from the Bank of Canada, including the statement or release from its March 2027 interest rate announcement, scheduled for March 3, 2027, as listed on the official Bank of Canada calendar (https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates). This market may resolve as soon as the statement or release of the Bank of Canada resulting from its March 2027 interest rate decision with relevant data is issued. \n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound. \n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified announcement is postponed to a date and time before the start of the next scheduled announcement, this market will resolve based on the outcome of that postponed announcement.  If the specified announcement is cancelled, or postponed such that no decision is announced by the start of the next scheduled announcement, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified announcement will not be considered.",
+        "text_sha256": "f927678d69e354a727f0be79ced2356b56d2cb88482ba96dc16b5d6425611484",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/bank-of-canada-decision-in-march-2027/will-the-bank-of-canada-increase-the-target-for-the-overnight-rate-by-50-bps-at-the-march-2027-interest-rate-announcement",
+        "resolution_source": "https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/#target-dates",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404261",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-canada-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.981820+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6403177",
+      "event_id": "1280306",
+      "event_slug": "bank-of-japan-decision-in-january-2027",
+      "bracket": "50+ bps decrease",
+      "identification": {
+        "market_id": "6403177",
+        "event_id": "1280306",
+        "slug": "will-the-bank-of-japan-decrease-the-uncollateralized-overnight-call-rate-by-50-bps-at-the-january-2027-meeting",
+        "question": "Will the Bank of Japan decrease the uncollateralized overnight call rate by 50+ bps at the January meeting?",
+        "condition_id": "0x689140740db0c787a6f06a63652b59c669f7d9202da52cbf6faf4e11e33939a8",
+        "question_id": "0x90330be732af403f9f94fa1755558832fe8db82ab07048ecfc89e4247b388600",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-29T23:23:46Z",
+        "trading_end": "2027-01-22T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-january-2027/will-the-bank-of-japan-decrease-the-uncollateralized-overnight-call-rate-by-50-bps-at-the-january-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6403177",
+        "outcomes": [
+          {
+            "outcome_id": "6403177:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "101394983984581557118202871117378948861717869205987586981835468156400567125876",
+            "position_id": null,
+            "asset_id": "101394983984581557118202871117378948861717869205987586981835468156400567125876"
+          },
+          {
+            "outcome_id": "6403177:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "18736127768581299194861520679162481829674866855256330914637192854550742524165",
+            "position_id": null,
+            "asset_id": "18736127768581299194861520679162481829674866855256330914637192854550742524165"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the uncollateralized overnight call rate resulting from the January 2027 meeting of the Bank of Japan's Policy Board, relative to the level it was prior to this meeting.\n\nThe resolution source will be official information from the Bank of Japan, including the statement or release from its January 2027 Monetary Policy Meeting, scheduled to conclude on January 22, 2027, as listed on the official Bank of Japan calendar (https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm). This market may resolve as soon as the statement or release of the Bank of Japan's Policy Board resulting from its January 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "680a8e9d029d1325bfd3ddb9d6babc684b136583ebafcd58329354d51220a857",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-january-2027",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-january-2027/will-the-bank-of-japan-decrease-the-uncollateralized-overnight-call-rate-by-50-bps-at-the-january-2027-meeting",
+        "resolution_source": "https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6403177",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-january-2027",
+        "retrieved_at": "2026-12-21T11:34:43.050581+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6403178",
+      "event_id": "1280306",
+      "event_slug": "bank-of-japan-decision-in-january-2027",
+      "bracket": "25 bps decrease",
+      "identification": {
+        "market_id": "6403178",
+        "event_id": "1280306",
+        "slug": "will-the-bank-of-japan-decrease-the-uncollateralized-overnight-call-rate-by-25-bps-at-the-january-2027-meeting",
+        "question": "Will the Bank of Japan decrease the uncollateralized overnight call rate by 25 bps at the January meeting?",
+        "condition_id": "0x0916b4e0572b7a3bfad07e65792673430cbfdb1e6008c1e6b0039a3c579fc249",
+        "question_id": "0x90330be732af403f9f94fa1755558832fe8db82ab07048ecfc89e4247b388601",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-29T23:23:46Z",
+        "trading_end": "2027-01-22T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-january-2027/will-the-bank-of-japan-decrease-the-uncollateralized-overnight-call-rate-by-25-bps-at-the-january-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6403178",
+        "outcomes": [
+          {
+            "outcome_id": "6403178:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "34471450658146395783239932121135152581289361701011115429388196606870660294264",
+            "position_id": null,
+            "asset_id": "34471450658146395783239932121135152581289361701011115429388196606870660294264"
+          },
+          {
+            "outcome_id": "6403178:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "43725262815769646832728899563355347590838975172695844163818500517861953410510",
+            "position_id": null,
+            "asset_id": "43725262815769646832728899563355347590838975172695844163818500517861953410510"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the uncollateralized overnight call rate resulting from the January 2027 meeting of the Bank of Japan's Policy Board, relative to the level it was prior to this meeting.\n\nThe resolution source will be official information from the Bank of Japan, including the statement or release from its January 2027 Monetary Policy Meeting, scheduled to conclude on January 22, 2027, as listed on the official Bank of Japan calendar (https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm). This market may resolve as soon as the statement or release of the Bank of Japan's Policy Board resulting from its January 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "680a8e9d029d1325bfd3ddb9d6babc684b136583ebafcd58329354d51220a857",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-january-2027",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-january-2027/will-the-bank-of-japan-decrease-the-uncollateralized-overnight-call-rate-by-25-bps-at-the-january-2027-meeting",
+        "resolution_source": "https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6403178",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-january-2027",
+        "retrieved_at": "2026-12-21T11:34:43.050581+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6403179",
+      "event_id": "1280306",
+      "event_slug": "bank-of-japan-decision-in-january-2027",
+      "bracket": "No Change",
+      "identification": {
+        "market_id": "6403179",
+        "event_id": "1280306",
+        "slug": "will-the-bank-of-japan-make-no-change-to-the-uncollateralized-overnight-call-rate-at-the-january-2027-meeting",
+        "question": "Will the Bank of Japan make no change to the uncollateralized overnight call rate at the January meeting?",
+        "condition_id": "0xf4afdd908ce804fc50fc963e115ce7f61c9738ebea92bbec24c4fff7cbbd829b",
+        "question_id": "0x90330be732af403f9f94fa1755558832fe8db82ab07048ecfc89e4247b388602",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-29T23:23:46Z",
+        "trading_end": "2027-01-22T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-january-2027/will-the-bank-of-japan-make-no-change-to-the-uncollateralized-overnight-call-rate-at-the-january-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6403179",
+        "outcomes": [
+          {
+            "outcome_id": "6403179:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "31642953966590434110486495326400994792522258808501825160270634951551389660650",
+            "position_id": null,
+            "asset_id": "31642953966590434110486495326400994792522258808501825160270634951551389660650"
+          },
+          {
+            "outcome_id": "6403179:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "96862313029396467986911151807234456592671983289477095815835020100786366786929",
+            "position_id": null,
+            "asset_id": "96862313029396467986911151807234456592671983289477095815835020100786366786929"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the uncollateralized overnight call rate resulting from the January 2027 meeting of the Bank of Japan's Policy Board, relative to the level it was prior to this meeting.\n\nThe resolution source will be official information from the Bank of Japan, including the statement or release from its January 2027 Monetary Policy Meeting, scheduled to conclude on January 22, 2027, as listed on the official Bank of Japan calendar (https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm). This market may resolve as soon as the statement or release of the Bank of Japan's Policy Board resulting from its January 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "680a8e9d029d1325bfd3ddb9d6babc684b136583ebafcd58329354d51220a857",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-january-2027",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-january-2027/will-the-bank-of-japan-make-no-change-to-the-uncollateralized-overnight-call-rate-at-the-january-2027-meeting",
+        "resolution_source": "https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6403179",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-january-2027",
+        "retrieved_at": "2026-12-21T11:34:43.050581+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6403180",
+      "event_id": "1280306",
+      "event_slug": "bank-of-japan-decision-in-january-2027",
+      "bracket": "25 bps increase",
+      "identification": {
+        "market_id": "6403180",
+        "event_id": "1280306",
+        "slug": "will-the-bank-of-japan-increase-the-uncollateralized-overnight-call-rate-by-25-bps-at-the-january-2027-meeting",
+        "question": "Will the Bank of Japan increase the uncollateralized overnight call rate by 25 bps at the January meeting?",
+        "condition_id": "0x0974a51f29c9d6bb27934a5dcbf354bf3d9d63e8605aa69a40983cdbf863fb19",
+        "question_id": "0x90330be732af403f9f94fa1755558832fe8db82ab07048ecfc89e4247b388603",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-29T23:23:46Z",
+        "trading_end": "2027-01-22T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-january-2027/will-the-bank-of-japan-increase-the-uncollateralized-overnight-call-rate-by-25-bps-at-the-january-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6403180",
+        "outcomes": [
+          {
+            "outcome_id": "6403180:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "89330825087811408394603324275737730039241548093923911984964074317522153191988",
+            "position_id": null,
+            "asset_id": "89330825087811408394603324275737730039241548093923911984964074317522153191988"
+          },
+          {
+            "outcome_id": "6403180:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "56341155730572158877784407600735145224343158071562357200300220076667536613158",
+            "position_id": null,
+            "asset_id": "56341155730572158877784407600735145224343158071562357200300220076667536613158"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the uncollateralized overnight call rate resulting from the January 2027 meeting of the Bank of Japan's Policy Board, relative to the level it was prior to this meeting.\n\nThe resolution source will be official information from the Bank of Japan, including the statement or release from its January 2027 Monetary Policy Meeting, scheduled to conclude on January 22, 2027, as listed on the official Bank of Japan calendar (https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm). This market may resolve as soon as the statement or release of the Bank of Japan's Policy Board resulting from its January 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "680a8e9d029d1325bfd3ddb9d6babc684b136583ebafcd58329354d51220a857",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-january-2027",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-january-2027/will-the-bank-of-japan-increase-the-uncollateralized-overnight-call-rate-by-25-bps-at-the-january-2027-meeting",
+        "resolution_source": "https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6403180",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-january-2027",
+        "retrieved_at": "2026-12-21T11:34:43.050581+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6403181",
+      "event_id": "1280306",
+      "event_slug": "bank-of-japan-decision-in-january-2027",
+      "bracket": "50+ bps increase",
+      "identification": {
+        "market_id": "6403181",
+        "event_id": "1280306",
+        "slug": "will-the-bank-of-japan-increase-the-uncollateralized-overnight-call-rate-by-50-bps-at-the-january-2027-meeting",
+        "question": "Will the Bank of Japan increase the uncollateralized overnight call rate by 50+ bps at the January meeting?",
+        "condition_id": "0x99a9fd3a1d4c96cb069ce93af47d57aae49dd902529c292cf2d56fd9f3af2d2e",
+        "question_id": "0x90330be732af403f9f94fa1755558832fe8db82ab07048ecfc89e4247b388604",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-29T23:23:46Z",
+        "trading_end": "2027-01-22T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-january-2027/will-the-bank-of-japan-increase-the-uncollateralized-overnight-call-rate-by-50-bps-at-the-january-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6403181",
+        "outcomes": [
+          {
+            "outcome_id": "6403181:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "53282177366027250333558561003805648264765152199305072510894201264334842532520",
+            "position_id": null,
+            "asset_id": "53282177366027250333558561003805648264765152199305072510894201264334842532520"
+          },
+          {
+            "outcome_id": "6403181:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "100510076213369114065053369454026998302060410057813945169938043816315177541288",
+            "position_id": null,
+            "asset_id": "100510076213369114065053369454026998302060410057813945169938043816315177541288"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the uncollateralized overnight call rate resulting from the January 2027 meeting of the Bank of Japan's Policy Board, relative to the level it was prior to this meeting.\n\nThe resolution source will be official information from the Bank of Japan, including the statement or release from its January 2027 Monetary Policy Meeting, scheduled to conclude on January 22, 2027, as listed on the official Bank of Japan calendar (https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm). This market may resolve as soon as the statement or release of the Bank of Japan's Policy Board resulting from its January 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "680a8e9d029d1325bfd3ddb9d6babc684b136583ebafcd58329354d51220a857",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-january-2027",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-january-2027/will-the-bank-of-japan-increase-the-uncollateralized-overnight-call-rate-by-50-bps-at-the-january-2027-meeting",
+        "resolution_source": "https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6403181",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-january-2027",
+        "retrieved_at": "2026-12-21T11:34:43.050581+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404293",
+      "event_id": "1280548",
+      "event_slug": "bank-of-japan-decision-in-march-2027",
+      "bracket": "50+ bps decrease",
+      "identification": {
+        "market_id": "6404293",
+        "event_id": "1280548",
+        "slug": "will-the-bank-of-japan-decrease-the-uncollateralized-overnight-call-rate-by-50-bps-at-the-march-2027-meeting",
+        "question": "Will the Bank of Japan decrease the uncollateralized overnight call rate by 50+ bps at the March meeting?",
+        "condition_id": "0xfa5501d7f206e465baebcb3e86b4f25dca9f1ad9ca1d7d101d5b4eb0e9c90d30",
+        "question_id": "0x2845a5923a9c9e53018ccbd41c12b232a9984f9896b94fe7ea94f4b5000d2400",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:23:44Z",
+        "trading_end": "2027-03-18T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-march-2027/will-the-bank-of-japan-decrease-the-uncollateralized-overnight-call-rate-by-50-bps-at-the-march-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404293",
+        "outcomes": [
+          {
+            "outcome_id": "6404293:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "88922518204671875599785285650341807208014717333117279398752273209118275786534",
+            "position_id": null,
+            "asset_id": "88922518204671875599785285650341807208014717333117279398752273209118275786534"
+          },
+          {
+            "outcome_id": "6404293:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "110595112670023964877790966103018960565076323476396297102693970528846998682930",
+            "position_id": null,
+            "asset_id": "110595112670023964877790966103018960565076323476396297102693970528846998682930"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the uncollateralized overnight call rate resulting from the March 2027 meeting of the Bank of Japan's Policy Board, relative to the level it was prior to this meeting.\n\nThe resolution source will be official information from the Bank of Japan, including the statement or release from its March 2027 Monetary Policy Meeting, scheduled to conclude on March 18, 2027, as listed on the official Bank of Japan calendar (https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm). This market may resolve as soon as the statement or release of the Bank of Japan's Policy Board resulting from its March 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "598c3d6f0e44c1e64b2ac39260609945c83204590a0ae5ee129d7ab413d80691",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-march-2027/will-the-bank-of-japan-decrease-the-uncollateralized-overnight-call-rate-by-50-bps-at-the-march-2027-meeting",
+        "resolution_source": "https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404293",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.981820+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404294",
+      "event_id": "1280548",
+      "event_slug": "bank-of-japan-decision-in-march-2027",
+      "bracket": "25 bps decrease",
+      "identification": {
+        "market_id": "6404294",
+        "event_id": "1280548",
+        "slug": "will-the-bank-of-japan-decrease-the-uncollateralized-overnight-call-rate-by-25-bps-at-the-march-2027-meeting",
+        "question": "Will the Bank of Japan decrease the uncollateralized overnight call rate by 25 bps at the March meeting?",
+        "condition_id": "0x53b195b93cc4feb66938691fe66fea9af7458e80b11b041a7738ed1747fdb297",
+        "question_id": "0x2845a5923a9c9e53018ccbd41c12b232a9984f9896b94fe7ea94f4b5000d2401",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:23:44Z",
+        "trading_end": "2027-03-18T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-march-2027/will-the-bank-of-japan-decrease-the-uncollateralized-overnight-call-rate-by-25-bps-at-the-march-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404294",
+        "outcomes": [
+          {
+            "outcome_id": "6404294:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "52027881484260889245836680212343241039593878283361754698197574840255596014719",
+            "position_id": null,
+            "asset_id": "52027881484260889245836680212343241039593878283361754698197574840255596014719"
+          },
+          {
+            "outcome_id": "6404294:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "32003873588750004419961695408835285843498376524101314937388353535411589082424",
+            "position_id": null,
+            "asset_id": "32003873588750004419961695408835285843498376524101314937388353535411589082424"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the uncollateralized overnight call rate resulting from the March 2027 meeting of the Bank of Japan's Policy Board, relative to the level it was prior to this meeting.\n\nThe resolution source will be official information from the Bank of Japan, including the statement or release from its March 2027 Monetary Policy Meeting, scheduled to conclude on March 18, 2027, as listed on the official Bank of Japan calendar (https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm). This market may resolve as soon as the statement or release of the Bank of Japan's Policy Board resulting from its March 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "598c3d6f0e44c1e64b2ac39260609945c83204590a0ae5ee129d7ab413d80691",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-march-2027/will-the-bank-of-japan-decrease-the-uncollateralized-overnight-call-rate-by-25-bps-at-the-march-2027-meeting",
+        "resolution_source": "https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404294",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.981820+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404295",
+      "event_id": "1280548",
+      "event_slug": "bank-of-japan-decision-in-march-2027",
+      "bracket": "No Change",
+      "identification": {
+        "market_id": "6404295",
+        "event_id": "1280548",
+        "slug": "will-the-bank-of-japan-make-no-change-to-the-uncollateralized-overnight-call-rate-at-the-march-2027-meeting",
+        "question": "Will the Bank of Japan make no change to the uncollateralized overnight call rate at the March meeting?",
+        "condition_id": "0xe3e4187b1bcdf387ddd63737c1b9d32435375f56bbd7113f7e88aa07fab1046b",
+        "question_id": "0x2845a5923a9c9e53018ccbd41c12b232a9984f9896b94fe7ea94f4b5000d2402",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:23:44Z",
+        "trading_end": "2027-03-18T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-march-2027/will-the-bank-of-japan-make-no-change-to-the-uncollateralized-overnight-call-rate-at-the-march-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404295",
+        "outcomes": [
+          {
+            "outcome_id": "6404295:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "101918164196302108682354737298715513343913764406018980510987555539359170551042",
+            "position_id": null,
+            "asset_id": "101918164196302108682354737298715513343913764406018980510987555539359170551042"
+          },
+          {
+            "outcome_id": "6404295:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "75002270636141231663186239088902096756469963848958535075584457066218899522218",
+            "position_id": null,
+            "asset_id": "75002270636141231663186239088902096756469963848958535075584457066218899522218"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the uncollateralized overnight call rate resulting from the March 2027 meeting of the Bank of Japan's Policy Board, relative to the level it was prior to this meeting.\n\nThe resolution source will be official information from the Bank of Japan, including the statement or release from its March 2027 Monetary Policy Meeting, scheduled to conclude on March 18, 2027, as listed on the official Bank of Japan calendar (https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm). This market may resolve as soon as the statement or release of the Bank of Japan's Policy Board resulting from its March 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "598c3d6f0e44c1e64b2ac39260609945c83204590a0ae5ee129d7ab413d80691",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-march-2027/will-the-bank-of-japan-make-no-change-to-the-uncollateralized-overnight-call-rate-at-the-march-2027-meeting",
+        "resolution_source": "https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404295",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.981820+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404296",
+      "event_id": "1280548",
+      "event_slug": "bank-of-japan-decision-in-march-2027",
+      "bracket": "25 bps increase",
+      "identification": {
+        "market_id": "6404296",
+        "event_id": "1280548",
+        "slug": "will-the-bank-of-japan-increase-the-uncollateralized-overnight-call-rate-by-25-bps-at-the-march-2027-meeting",
+        "question": "Will the Bank of Japan increase the uncollateralized overnight call rate by 25 bps at the March meeting?",
+        "condition_id": "0x749f093e8cedd2ac583448fe8d8c1de819613e28a576872e8dd960e321c67a13",
+        "question_id": "0x2845a5923a9c9e53018ccbd41c12b232a9984f9896b94fe7ea94f4b5000d2403",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:23:44Z",
+        "trading_end": "2027-03-18T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-march-2027/will-the-bank-of-japan-increase-the-uncollateralized-overnight-call-rate-by-25-bps-at-the-march-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404296",
+        "outcomes": [
+          {
+            "outcome_id": "6404296:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "83041918492724390771700686385309474724010792368135265332213830718130382270310",
+            "position_id": null,
+            "asset_id": "83041918492724390771700686385309474724010792368135265332213830718130382270310"
+          },
+          {
+            "outcome_id": "6404296:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "7933425603778363860851118507194218103639609714480938123960953377849311877030",
+            "position_id": null,
+            "asset_id": "7933425603778363860851118507194218103639609714480938123960953377849311877030"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the uncollateralized overnight call rate resulting from the March 2027 meeting of the Bank of Japan's Policy Board, relative to the level it was prior to this meeting.\n\nThe resolution source will be official information from the Bank of Japan, including the statement or release from its March 2027 Monetary Policy Meeting, scheduled to conclude on March 18, 2027, as listed on the official Bank of Japan calendar (https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm). This market may resolve as soon as the statement or release of the Bank of Japan's Policy Board resulting from its March 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "598c3d6f0e44c1e64b2ac39260609945c83204590a0ae5ee129d7ab413d80691",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-march-2027/will-the-bank-of-japan-increase-the-uncollateralized-overnight-call-rate-by-25-bps-at-the-march-2027-meeting",
+        "resolution_source": "https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404296",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.981820+00:00",
+        "warnings": []
+      }
+    },
+    {
+      "market_id": "6404297",
+      "event_id": "1280548",
+      "event_slug": "bank-of-japan-decision-in-march-2027",
+      "bracket": "50+ bps increase",
+      "identification": {
+        "market_id": "6404297",
+        "event_id": "1280548",
+        "slug": "will-the-bank-of-japan-increase-the-uncollateralized-overnight-call-rate-by-50-bps-at-the-march-2027-meeting",
+        "question": "Will the Bank of Japan increase the uncollateralized overnight call rate by 50+ bps at the March meeting?",
+        "condition_id": "0x1f6a14539124189d23b9c079e355c51913c9e1ebe0d00d3996ff5a54494bd349",
+        "question_id": "0x2845a5923a9c9e53018ccbd41c12b232a9984f9896b94fe7ea94f4b5000d2404",
+        "protocol": "v1",
+        "lifecycle": "active",
+        "trading_start": "2026-10-30T00:23:44Z",
+        "trading_end": "2027-03-18T23:59:00Z",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-march-2027/will-the-bank-of-japan-increase-the-uncollateralized-overnight-call-rate-by-50-bps-at-the-march-2027-meeting",
+        "api_url": "https://gamma-api.polymarket.com/markets/6404297",
+        "outcomes": [
+          {
+            "outcome_id": "6404297:0",
+            "index": 0,
+            "label": "Yes",
+            "token_id": "110959670769627266013062786076196363167882854834745256281530539745370318191552",
+            "position_id": null,
+            "asset_id": "110959670769627266013062786076196363167882854834745256281530539745370318191552"
+          },
+          {
+            "outcome_id": "6404297:1",
+            "index": 1,
+            "label": "No",
+            "token_id": "65081242792853161108754455990770980972905094991175224343194270371821895780709",
+            "position_id": null,
+            "asset_id": "65081242792853161108754455990770980972905094991175224343194270371821895780709"
+          }
+        ]
+      },
+      "rules": {
+        "text": "This market will resolve according to the change in basis points in the uncollateralized overnight call rate resulting from the March 2027 meeting of the Bank of Japan's Policy Board, relative to the level it was prior to this meeting.\n\nThe resolution source will be official information from the Bank of Japan, including the statement or release from its March 2027 Monetary Policy Meeting, scheduled to conclude on March 18, 2027, as listed on the official Bank of Japan calendar (https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm). This market may resolve as soon as the statement or release of the Bank of Japan's Policy Board resulting from its March 2027 meeting with relevant data is issued.\n\nIf the specified rate is defined by an upper and lower bound, the relevant change will be the change to the upper bound.\n\nIf the specified rate is changed to a level not expressed in the displayed options, the change will be rounded according to the following guidelines. Increases or decreases of less than 25 bps will be rounded to 25 bps (e.g. an increase or decrease of 10 bps would be considered to be an increase or decrease of 25 bps). Increases or decreases of greater than 25 bps will be rounded to the nearest 25 bps and will be rounded away from 0 in cases of equidistance (e.g., an increase or decrease of 37.5 bps would be considered to be an increase or decrease of 50 bps). Displayed options of “Increase” or “Decrease” will include policy rate increases or decreases of any size.\n\nIf the specified meeting is postponed to a date and time before the start of the next scheduled meeting, this market will resolve based on the outcome of that postponed meeting. If the specified meeting is cancelled, or postponed such that no decision is announced by the start of the next scheduled meeting, this market will resolve to the “No Change” bracket. Emergency changes to the specified rate not resulting from the specified meeting will not be considered.",
+        "text_sha256": "598c3d6f0e44c1e64b2ac39260609945c83204590a0ae5ee129d7ab413d80691",
+        "api_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-march-2027",
+        "page_url": "https://polymarket.com/event/bank-of-japan-decision-in-march-2027/will-the-bank-of-japan-increase-the-uncollateralized-overnight-call-rate-by-50-bps-at-the-march-2027-meeting",
+        "resolution_source": "https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm",
+        "resolution_status": null
+      },
+      "fee_schedule": {
+        "market_id": "6404297",
+        "fees_enabled": true,
+        "rate": 0.01,
+        "exponent": 1.0,
+        "taker_only": true,
+        "source_url": "https://gamma-api.polymarket.com/events/slug/bank-of-japan-decision-in-march-2027",
+        "retrieved_at": "2026-12-21T11:34:42.981820+00:00",
+        "warnings": []
+      }
+    }
+  ]
+}
