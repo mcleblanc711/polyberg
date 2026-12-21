@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, localcontext
 from typing import Literal
 
@@ -329,7 +329,9 @@ class ResearchPacket(StrictModel):
 class FrozenPacket(StrictModel):
     packet_id: str = Field(pattern=r"^[a-f0-9]{64}$")
     snapshot_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
-    packet: ResearchPacket | ResearchPacketV2 = Field(discriminator="schema_version")
+    packet: ResearchPacket | ResearchPacketV2 | ResearchPacketV3 = Field(
+        discriminator="schema_version"
+    )
 
     @model_validator(mode="after")
     def snapshot_identity(self):
@@ -342,7 +344,7 @@ class FrozenPacket(StrictModel):
 
 
 class MarketActivity(StrictModel):
-    """Public trading activity. Stored beside snapshots; never part of a research packet."""
+    """Public trading activity stored beside snapshots and included in packet v3."""
 
     retrieved_at: str
     volume_total: float | None = Field(default=None, ge=0)
@@ -925,12 +927,106 @@ class ResearchPacketV2(StrictModel):
         return ResearchPacket.generation_timestamp(value)
 
 
-AnyPacket = ResearchPacket | ResearchPacketV2
+class RewardConfig(StrictModel):
+    id: int = Field(ge=0)
+    asset_address: str = Field(pattern=r"^0x[0-9a-fA-F]{40}$")
+    start_date: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    end_date: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    rate_per_day: float = Field(ge=0)
+    total_rewards: float = Field(ge=0)
+    total_days: int | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def ordered_dates(self):
+        if date.fromisoformat(self.start_date) > date.fromisoformat(self.end_date):
+            raise ValueError("Invalid reward window")
+        return self
+
+
+class RewardTerms(StrictModel):
+    min_size_shares: float = Field(ge=0)
+    max_spread_cents: float = Field(ge=0)
+    configs: list[RewardConfig]
+
+
+class LadderRow(StrictModel):
+    price: str
+    displayed_at_price: str
+    cumulative_shares: str
+    cumulative_notional: str
+    empty_ticks_from_previous: int | None
+
+
+class DepthSide(StrictModel):
+    levels: list[LadderRow]
+    status: Literal["priced", "insufficient_depth", "unreliable"]
+    vwap: str | None
+    notional: str | None
+
+
+class DepthMetrics(StrictModel):
+    best_bid: str | None
+    best_ask: str | None
+    empty_ticks_inside_spread: int | None
+    sell_into_bids: DepthSide
+    buy_from_asks: DepthSide
+
+
+class ComponentOrigin(StrictModel):
+    status: Literal["observed", "partial", "unavailable", "retained"]
+    snapshot_id: int | None
+    retrieved_at: str | None
+    provider_timestamp: str | None = None
+
+
+class OutcomeEvidence(StrictModel):
+    components: dict[str, ComponentOrigin]
+    book: BookDepth | None
+    freshness: Literal["missing", "stale", "future", "fresh"]
+    derived: DepthMetrics | None
+
+
+class RewardEvidence(StrictModel):
+    status: str
+    result: str
+    retrieved_at: str | None
+    source_url: str | None
+    sponsored: bool | None
+    terms: RewardTerms | None
+
+
+class MarketEvidence(StrictModel):
+    snapshot_id: int
+    status: Literal["complete", "partial"]
+    activity: MarketActivity | None
+    outcomes: dict[str, OutcomeEvidence]
+    rewards: RewardEvidence
+
+
+PACKET_V3 = "polyberg_research_packet_v3"
+SHARE_PATTERN = r"^[0-9]{1,18}([.][0-9]{1,18})?$"
+
+
+class ResearchPacketV3(ResearchPacketV2):
+    """The context packet with a pinned, offline view of displayed liquidity."""
+
+    schema_version: Literal["polyberg_research_packet_v3"] = PACKET_V3
+    refresh_id: int
+    refresh_status: Literal["complete", "partial"]
+    started_at: str
+    finished_at: str
+    depth_shares: str = Field(pattern=SHARE_PATTERN)
+    evidence: dict[str, MarketEvidence]
+
+
+AnyPacket = ResearchPacket | ResearchPacketV2 | ResearchPacketV3
 
 
 def parse_packet(text: str | bytes) -> AnyPacket:
-    """A stored or exported packet of either version, chosen by its ``schema_version``."""
+    """A stored or exported packet of any version, chosen by its ``schema_version``."""
     data = json.loads(text)
+    if isinstance(data, dict) and data.get("schema_version") == PACKET_V3:
+        return ResearchPacketV3.model_validate_json(text)
     if isinstance(data, dict) and data.get("schema_version") == PACKET_V2:
         return ResearchPacketV2.model_validate_json(text)
     return ResearchPacket.model_validate_json(text)

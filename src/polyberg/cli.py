@@ -273,6 +273,10 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--refresh-id", type=int)
             _selection(p)
             p.add_argument(
+                "--depth-shares", metavar="SHARES",
+                help="Build v3 with displayed depth at this size (requires --refresh-id)",
+            )
+            p.add_argument(
                 "--context", action="store_true", help="Build packet v2 (relationship context)"
             )
         else:
