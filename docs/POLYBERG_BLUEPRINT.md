@@ -2,7 +2,7 @@
 
 > **M1 status · 21 December 2026**
 > M1-001 through M1-005 landed in [#26](https://github.com/mcleblanc711/polyberg/pull/26), [#28](https://github.com/mcleblanc711/polyberg/pull/28), [#27](https://github.com/mcleblanc711/polyberg/pull/27), [#29](https://github.com/mcleblanc711/polyberg/pull/29) and [#30](https://github.com/mcleblanc711/polyberg/pull/30), respectively. The [baseline audit](M1-001-baseline-audit.md) records the M1-001 result.
-> M1-006 is open in [#31](https://github.com/mcleblanc711/polyberg/pull/31) at `89b58c2`, the same commit that passed local review and merge-check. The December 13 local sample covered 15 markets and 30 books with partial rewards. Its generated files live under the gitignored `reports/research/m1-boc-20261213T205205Z/` directory.
+> M1-006 landed in [#31](https://github.com/mcleblanc711/polyberg/pull/31) on 21 December 2026. The implementation at `89b58c2` passed local review and merge-check. The December 13 local sample covered 15 markets and 30 books with partial rewards. Its generated files live under the gitignored `reports/research/m1-boc-20261213T205205Z/` directory.
 > The original M1 readiness labels and launch instructions below are historical. Review the M1 evidence before moving on to catalyst design.
 
 12 December 2026 · Planning draft · [Archived audit launch prompt](../prompts/M1-001-start.md)
