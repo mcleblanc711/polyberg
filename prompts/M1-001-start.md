@@ -5,7 +5,7 @@ Historical launch prompt. M1-001 landed in [PR #26](https://github.com/mcleblanc
 ```text
 Build M1-001 only, the reproducible Polyberg baseline and data-contract audit. Use the milestone-review skill. Codex builds, Claude independently reviews through llmcrossreview. Prefer GPT-6.2 Sol medium for the audit and Claude Opus 5.5 high for review where available and authorized. Record actual settings or unknowns. Never override review policy to match a preference.
 
-Start in /home/cleblanc/projects/polyberg. Read CLAUDE.md, any applicable AGENTS.md, README, .llmcrossreview.toml, docs/POLYBERG_BLUEPRINT.md, polyberg-M1-001-handoff-v2.md and polyberg-build-plan-v2.md. The standalone handoff defines A1–A5. The blueprint identifies the research path and tests. Use the plan for D-001–010 and Q-001–003. Do not pick the unrelated item returned by next.
+Start in the original Polyberg checkout. Read CLAUDE.md, any applicable AGENTS.md, README, .llmcrossreview.toml, docs/POLYBERG_BLUEPRINT.md, polyberg-M1-001-handoff-v2.md and polyberg-build-plan-v2.md. The standalone handoff defines A1–A5. The blueprint identifies the research path and tests. Use the plan for D-001–010 and Q-001–003. Do not pick the unrelated item returned by next.
 
 Pin original HEAD, branch, origin/main and status. Preserve all owner changes, especially TODO.md, uv.lock and untracked planning files. Create a clean, separate linked worktree outside this checkout on feat/m1-001-baseline-audit at the verified baseline. Do not stash, reset, switch or commit in the owner's checkout. Verify the worktree's Python imports and GUI dependencies resolve to this build. Keep credentials, .env, private account data and the original research database out of it.
 
@@ -17,7 +17,7 @@ Run the five configured checks for baseline evidence. Commit only the diagnostic
 
 Use llmcrossreview author init M1-001, fill every required section, and run llmcrossreview author check <file>. Replace placeholders with actual paths or IDs. For the unregistered audit run this command from the separate worktree, keeping the original handoff external to it.
 
-llmcrossreview review prepare M1-001 --author <file> --brief /home/cleblanc/projects/polyberg/polyberg-M1-001-handoff-v2.md
+llmcrossreview review prepare M1-001 --author <file> --brief <absolute-path-to-original-checkout>/polyberg-M1-001-handoff-v2.md
 
 If a matching committed docs/briefs/M1-001.md exists, omit --brief. Check the request against the handoff, its SHA-256, implementation HEAD, base, scope and Claude reviewer. The original handoff digest was 140c603b7217771acbecd125cb0d3baccd6991da87aa8c8db4ae8dd71c88ccac. Resolve discrepancies before sending. Include A1–A5 falsification and independent reproduction in reviewer focus.
 
