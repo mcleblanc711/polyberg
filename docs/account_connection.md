@@ -1,3 +1,5 @@
+> **Credential warning.** Conventional L2 credentials can authorize cancellation. GET-only client code does not restrict the credentials themselves. Use the [isolated account workspace](PRIVATE_ACCOUNT.md) for personal monitoring. Keep real account data outside the public checkout.
+
 > This document describes the explicitly selected **legacy** workspace. Market research needs no account or dotenv setup. Install `.[legacy]` for optional US account cryptography.
 
 # Read-Only Account Connection
