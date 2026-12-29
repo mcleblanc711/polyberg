@@ -1,0 +1,13 @@
+{
+  "version": 1, "kind": "snapshot", "source": "manual", "at": 1798500001,
+  "complete": true, "cash": "20.25", "currency": "USD",
+  "positions": [
+    {"condition": "demo", "asset": "42", "title": "Demo rate decision",
+     "outcome": "Hold", "slug": "demo-rate", "size": "12"}
+  ],
+  "orders": [
+    {"condition": "demo", "asset": "42", "title": "Demo rate decision",
+     "outcome": "Hold", "slug": "demo-rate", "order": "resting",
+     "size": "10", "matched": "0", "side": "BUY", "price": "0.42", "status": "LIVE"}
+  ]
+}
