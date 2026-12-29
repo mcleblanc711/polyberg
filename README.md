@@ -22,6 +22,10 @@
 > isolated single-order cancellation path; the interactive and GUI workflows
 > gate it per action.
 
+## Private account review
+
+[Morning review and optional phone notices](docs/PRIVATE_ACCOUNT.md) use an isolated local database, public wallet reads and manual imports. Confirmed fill delivery is available in offline replay only. The account workspace never loads the legacy trading client.
+
 ## Rates research
 
 [Bank of Canada · January → March 2027](data/evidence/rates/2026-12-18/README.md)
