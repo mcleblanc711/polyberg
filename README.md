@@ -26,17 +26,9 @@
 
 [Morning review and optional phone notices](docs/PRIVATE_ACCOUNT.md) use an isolated local database, public wallet reads and manual imports. Confirmed fill delivery is available in offline replay only. The account workspace never loads the legacy trading client.
 
-## Rates research
+## Private desk
 
-[Bank of Canada · January → March 2027](data/evidence/rates/2026-12-18/README.md)
-covers the two decisions, which CPI releases can inform each one, the historical
-quotes and the next checks. The brief links to the frozen packet and offline tests.
-
-[December 18 Polymarket refresh](data/evidence/rates/2026-12-18-market-refresh/README.md)
-provides Fed and Bank of Canada Yes/No quotes and Fed price histories.
-
-[December 21 RBA, BoC and BoJ capture](data/evidence/rates/2026-12-21-central-bank-decisions/README.md)
-includes Yes and No book depth and recent price history for all 30 contracts across six meetings.
+See [private snapshots and decision reviews](docs/DESK.md) for setup and usage.
 
 ## Account-free market research
 
@@ -116,23 +108,14 @@ site is only needed to place an order:
   far, days remaining, missing and revised dates, and whether the data already settles it.
   Arithmetic only, never a forecast.
 
-![Research Overview: price history, outcome quotes and activity](design/screenshots/06-research-overview.png)
 
-![Research Book tab: read-only bid/ask depth ladders](design/screenshots/07-research-book.png)
 
-![Research Venues tab: Kalshi and Manifold beside Polymarket with kind badges and differences](design/screenshots/08-research-venues.png)
 
-![Linking a Kalshi candidate after reading both rule sets side by side](design/screenshots/09-research-venues-link.png)
 
-![Research Hedge tab: scenario matrix, baselines and limitations for a hypothetical position](design/screenshots/10-research-hedge.png)
 
-![Research Rules tab: a verified measurement spec with its rule quote and a derived implication](design/screenshots/11-research-specs.png)
 
-![Research Relationships tab: the contracts this one affects within two hops, with each step's class](design/screenshots/12-research-affected.png)
 
-![Research Hedge tab: a saved hedge study with its uncovered scenarios](design/screenshots/13-research-hedge-studies.png)
 
-![Research Overview: PortWatch transit calls against a verified weekly spec, with the read-out and a revised date](design/screenshots/14-research-observed.png)
 
 - [Research workflow and CLI reference](docs/RESEARCH_WORKFLOW.md)
 - [Architecture audit and dependency inventory](docs/RESEARCH_ARCHITECTURE.md)
@@ -146,7 +129,7 @@ scheduled refresh and optional quantitative inputs.
 
 ## Legacy portfolio reference
 
-The sections and screenshots below describe the prior portfolio workflow. All previous
+The sections below describe the prior portfolio workflow. All previous
 CLI argument shapes are available under `python -m polyberg.cli legacy …`. Only that
 namespace loads dotenv credentials and account code. Optional account cryptography is
 installed with `python -m pip install -e '.[legacy]'`. The legacy session contract remains
@@ -185,7 +168,6 @@ models.
 Positions, exposure, account state, context freshness, and the current research
 stage are visible in one workspace.
 
-![Polyberg research dashboard with private portfolio details redacted](design/screenshots/01-dashboard-redacted.png)
 
 ### Catalyst intake
 
@@ -193,18 +175,13 @@ Tweets, articles, and notes enter through a review queue. Tweet-shaped pastes
 are parsed into a source and body, then tagged to a registered market before any
 context file is updated.
 
-![Polyberg catalyst intake screen with private catalyst details redacted](design/screenshots/02-intake-redacted.png)
 
 ### Packet review
 
 The packet screen exposes prerequisites, freshness warnings, generated model
 context, and the next adjudication step without hiding the on-disk artifacts.
 
-![Polyberg packet review screen](design/screenshots/05-packet.png)
 
-<sub>Private account, position, thesis, and catalyst details are blurred in the
-portfolio-facing captures. The original UI composition and resolution are
-preserved.</sub>
 
 ## How the legacy workflow works
 

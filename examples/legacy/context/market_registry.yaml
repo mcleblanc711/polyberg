@@ -1,0 +1,19 @@
+markets:
+- category: synthetic
+  market_id: synthetic_contract
+  name: Synthetic research contract
+  notes: Guaranteed synthetic fixture
+  oracle_type: synthetic
+  polymarket_url: https://example.invalid/synthetic
+  preferred_side: 'YES'
+  resolution_date: '2030-01-01'
+  rule_key: synthetic
+- category: synthetic
+  market_id: synthetic_second
+  name: Second synthetic contract
+  notes: Guaranteed synthetic fixture
+  oracle_type: synthetic
+  polymarket_url: https://example.invalid/synthetic
+  preferred_side: 'YES'
+  resolution_date: '2030-01-01'
+  rule_key: synthetic

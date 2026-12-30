@@ -1,0 +1,13 @@
+as_of: '2026-10-26T12:00:00Z'
+cash_available: 10.0
+portfolio_value: 15.0
+positions:
+- avg_price: 0.4
+  current_value: 5.0
+  mark_price: 0.5
+  market_id: synthetic_contract
+  market_name: Synthetic research contract
+  pnl: 1.0
+  shares: 10.0
+  side: 'YES'
+  thesis_bucket: synthetic

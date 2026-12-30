@@ -17,6 +17,7 @@ from polyberg.research.packets import render, verify_export
 ROOT = Path(__file__).resolve().parents[1] / "data/evidence/rates/2026-12-08"
 
 CASE = ROOT.parent / "2026-12-18"
+requires_archive = pytest.mark.skipif(not ROOT.exists(), reason="Optional local archived evidence")
 CUTOFF = datetime.fromisoformat("2026-12-18T04:38:14.087503+00:00")
 CPI = datetime.fromisoformat("2026-12-14T13:30:00Z")
 
@@ -50,6 +51,7 @@ def _rows(name: str) -> list[dict[str, str]]:
 
 
 @pytest.mark.parametrize("root", [ROOT, CASE])
+@requires_archive
 def test_sha256sums_cover_every_file(root) -> None:
     listed = {}
     for line in (root / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
@@ -65,6 +67,7 @@ def test_sha256sums_cover_every_file(root) -> None:
         assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest, name
 
 
+@requires_archive
 def test_forecast_rows_cite_their_source() -> None:
     with (ROOT / "forecast_vintages.csv").open(encoding="utf-8", newline="") as f:
         assert next(csv.reader(f)) == COLUMNS
@@ -93,6 +96,7 @@ def test_forecast_rows_cite_their_source() -> None:
             assert row["value_bps"], "every number row has a value or a probability"
 
 
+@requires_archive
 def test_survey_tables_are_well_formed() -> None:
     path = _rows("mps_2026q3_table_2_1.csv")
     for row in path:
@@ -104,6 +108,7 @@ def test_survey_tables_are_well_formed() -> None:
         assert total == pytest.approx(100.0, abs=0.5), column
 
 
+@requires_archive
 def test_official_rate_changes_are_quarter_points() -> None:
     data = json.loads((ROOT / "valet_B114039.json").read_text(encoding="utf-8"))
     values = [float(o["B114039"]["v"]) for o in data["observations"]]
@@ -111,6 +116,7 @@ def test_official_rate_changes_are_quarter_points() -> None:
     assert data["observations"][-1]["d"] == "2026-10-29"
 
 
+@requires_archive
 def test_polymarket_prices_are_probabilities() -> None:
     for name, fields in [
         (
@@ -128,6 +134,7 @@ def test_polymarket_prices_are_probabilities() -> None:
 
 
 @pytest.mark.parametrize("root", [ROOT, CASE])
+@requires_archive
 def test_no_wallet_addresses(root) -> None:
     # Condition ids are 0x + 64 hex; a 40-hex 0x value would be a wallet address.
     wallet = re.compile(r"0x[0-9a-fA-F]{40}(?![0-9a-fA-F])")
@@ -137,6 +144,7 @@ def test_no_wallet_addresses(root) -> None:
 
 
 @pytest.mark.parametrize("root", [ROOT, CASE])
+@requires_archive
 def test_archived_packet_reproduces_export(root, tmp_path):
     # Only canonical.json and the original manifest are committed. Never regenerate
     # the expected hashes, or use the local research database to fill in a file.
@@ -181,6 +189,7 @@ def _check_cutoff(packet: ResearchPacket) -> None:
     check(packet.model_dump())
 
 
+@requires_archive
 def test_case_sources_and_meeting_scope(case):
     _check_cutoff(case)
     brief = (CASE / "README.md").read_text(encoding="utf-8")
@@ -220,6 +229,7 @@ def test_case_sources_and_meeting_scope(case):
 @pytest.mark.parametrize(
     "field", ["observed_at", "published_at", "created_at", "book_retrieved_at"]
 )
+@requires_archive
 def test_synthetic_future_evidence_is_rejected(case, field):
     # Mutate a parsed copy, bypassing the byte checks so this tests the cutoff itself.
     market = case.markets[0]
@@ -246,6 +256,7 @@ def _book_change(before: Quote | None, after: Quote | None, book_url: str):
     return (after.best_bid - before.best_bid) * 100, (after.best_ask - before.best_ask) * 100
 
 
+@requires_archive
 def test_case_contracts_and_unmeasured_reaction(case):
     brief = (CASE / "README.md").read_text(encoding="utf-8")
     events = {e.event_id: e for e in case.events}

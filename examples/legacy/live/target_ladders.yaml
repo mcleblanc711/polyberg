@@ -1,0 +1,3 @@
+schema_version: "1"
+matching: {price_tolerance: 0.0005, shares_tolerance: 1.0}
+ladders: []

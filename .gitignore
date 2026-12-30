@@ -66,3 +66,23 @@ live/geo_status.json
 
 # llmcrossreview artifacts (requests, replies, records)
 .llmcrossreview/
+
+# Local web volumes, access tokens and configuration
+.polyberg-web*/
+.web-*.env
+
+# Trading workspace. Never stage these, even on feature branches.
+Polymarket-watchlist*
+reports/
+data/evidence/
+*.sqlite
+*.sqlite-*
+*.local.*
+.env.*
+!.env.example
+**/polyberg-desk/
+journal/
+snapshots/
+/context/
+/live/
+/design/screenshots/

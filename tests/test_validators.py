@@ -11,9 +11,9 @@ from polyberg.validators import (
     validate_model_response,
 )
 
-# Registry ids from the tracked context/market_registry.yaml.
-HORMUZ_NORMAL_OCT31 = "strait_hormuz_traffic_returns_normal_october_31_20260810151043583"
-HORMUZ_NORMAL_NOV30 = "strait_hormuz_traffic_returns_normal_november_30_20260810151158765"
+# Registry ids from the synthetic context/market_registry.yaml.
+HORMUZ_NORMAL_OCT31 = "synthetic_contract"
+HORMUZ_NORMAL_NOV30 = "synthetic_second"
 
 
 def good_model_response() -> dict:
@@ -23,7 +23,7 @@ def good_model_response() -> dict:
         "candidate_trades": [
             {
                 "market_id": HORMUZ_NORMAL_NOV30,
-                "market_name": "Strait of Hormuz traffic returns to normal by November 30?",
+                "market_name": "Second synthetic contract",
                 "side": "NO",
                 "current_mark": 0.915,
                 "recommendation": "hold_and_sell_ladder",

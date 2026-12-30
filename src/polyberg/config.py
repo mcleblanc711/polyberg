@@ -12,6 +12,17 @@ DEFAULT_CATALYST_WINDOW_HOURS = 48
 
 
 def repo_path(*parts: str) -> Path:
+    if parts and parts[0] in ("context", "live"):
+        base = Path(
+            os.environ.get("POLYBERG_LEGACY_DIR")
+            or Path.home() / ".local/share/polyberg-desk/legacy"
+        )
+        if not (base / parts[0]).exists():
+            import shutil
+
+            base.mkdir(mode=0o700, parents=True, exist_ok=True)
+            shutil.copytree(PACKAGE_ROOT / "examples" / "legacy" / parts[0], base / parts[0])
+        return base.joinpath(*parts)
     return PACKAGE_ROOT.joinpath(*parts)
 
 
@@ -41,9 +52,7 @@ def get_max_context_age_hours() -> float:
             "Invalid POLYBERG_MAX_CONTEXT_AGE_HOURS. Set it to a positive number."
         ) from exc
     if value <= 0:
-        raise ValueError(
-            "Invalid POLYBERG_MAX_CONTEXT_AGE_HOURS. Set it to a positive number."
-        )
+        raise ValueError("Invalid POLYBERG_MAX_CONTEXT_AGE_HOURS. Set it to a positive number.")
     return value
 
 
@@ -58,9 +67,7 @@ def get_catalyst_window_hours() -> float:
             "Invalid POLYBERG_CATALYST_WINDOW_HOURS. Set it to a positive number."
         ) from exc
     if value <= 0:
-        raise ValueError(
-            "Invalid POLYBERG_CATALYST_WINDOW_HOURS. Set it to a positive number."
-        )
+        raise ValueError("Invalid POLYBERG_CATALYST_WINDOW_HOURS. Set it to a positive number.")
     return value
 
 

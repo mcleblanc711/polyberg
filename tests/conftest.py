@@ -61,3 +61,8 @@ def synthetic_context(tmp_path):
             "# Synthetic reference\n\nSynthetic test text.\n", encoding="utf-8"
         )
     return directory
+
+
+@pytest.fixture(autouse=True)
+def private_legacy_workspace(monkeypatch, tmp_path):
+    monkeypatch.setenv("POLYBERG_LEGACY_DIR", str(tmp_path / "legacy"))

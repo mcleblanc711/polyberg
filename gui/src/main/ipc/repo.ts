@@ -1,8 +1,9 @@
-import { existsSync, statSync } from 'fs'
+import { existsSync, statSync, cpSync, mkdirSync } from 'fs'
+import { homedir } from "os"
 import { dirname, isAbsolute, relative, resolve } from 'path'
 
 const isRepoRoot = (dir: string): boolean =>
-  existsSync(resolve(dir, 'pyproject.toml')) && existsSync(resolve(dir, 'context'))
+  existsSync(resolve(dir, 'pyproject.toml')) && existsSync(resolve(dir, "examples", "legacy"))
 
 const walkUpForRepo = (start: string): string | null => {
   let dir = start
@@ -21,7 +22,7 @@ const findRepoRoot = (): string => {
     const abs = resolve(override)
     if (isRepoRoot(abs)) return abs
     throw new Error(
-      `POLYBERG_REPO=${abs} does not look like a polyberg repo (missing pyproject.toml or context/)`
+      `POLYBERG_REPO=${abs} does not look like a polyberg repo (missing pyproject.toml or examples/legacy/)`
     )
   }
   const found = walkUpForRepo(__dirname)
@@ -32,11 +33,18 @@ const findRepoRoot = (): string => {
 }
 
 export const REPO_ROOT = findRepoRoot()
-export const CONTEXT_DIR = resolve(REPO_ROOT, 'context')
+const legacy = process.env.POLYBERG_LEGACY_DIR || resolve(homedir(), ".local", "share", "polyberg-desk", "legacy")
+for (const part of ["context", "live"]) {
+  if (!existsSync(resolve(legacy, part))) {
+    mkdirSync(legacy, { recursive: true, mode: 0o700 })
+    cpSync(resolve(REPO_ROOT, "examples", "legacy", part), resolve(legacy, part), {recursive: true})
+  }
+}
+export const CONTEXT_DIR = resolve(legacy, "context")
 export const REPORTS_DIR = resolve(REPO_ROOT, 'reports', 'generated')
 export const SNAPSHOTS_DIR = resolve(REPO_ROOT, 'data', 'snapshots')
 export const SCHEMAS_DIR = resolve(REPO_ROOT, 'schemas')
-export const LIVE_DIR = resolve(REPO_ROOT, 'live')
+export const LIVE_DIR = resolve(legacy, "live")
 
 // Prefer the gitignored `<stem>.local.<ext>` overlay (real account state) when
 // present, falling back to the tracked sample file. Mirrors the Python

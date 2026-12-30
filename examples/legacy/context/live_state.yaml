@@ -1,0 +1,12 @@
+account_snapshot:
+  cash_available: 10.0
+  portfolio_value: 15.0
+active_thesis: []
+as_of: '2026-10-26T12:00:00Z'
+constraints:
+  execution_allowed: false
+  no_market_orders: true
+mode: RESEARCH
+notes: []
+watchlist:
+- synthetic_contract

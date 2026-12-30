@@ -5,7 +5,7 @@ import {
   ageMinutes,
   contextFile,
   CONTEXT_DIR,
-  REPO_ROOT,
+  LIVE_DIR,
   REPORTS_DIR,
   SNAPSHOTS_DIR
 } from './repo'
@@ -316,7 +316,7 @@ const applyPriceHistory = (markets: Market[]): Market[] => {
 const applyResolutionStatus = (markets: Market[]): Market[] => {
   let raw: ResolutionStatusFile | null = null
   try {
-    raw = JSON.parse(readFileSync(resolve(REPO_ROOT, 'live', 'resolution_status.json'), 'utf8'))
+    raw = JSON.parse(readFileSync(resolve(LIVE_DIR, 'resolution_status.json'), 'utf8'))
   } catch {
     return markets
   }
@@ -343,7 +343,7 @@ const applyResolutionStatus = (markets: Market[]): Market[] => {
 // line up with the side actually held/traded.
 const applyOrderBooks = (markets: Market[]): Market[] => {
   let raw: OrderBooksFile | null = null
-  const path = resolve(REPO_ROOT, 'live', 'order_books.json')
+  const path = resolve(LIVE_DIR, 'order_books.json')
   try {
     raw = JSON.parse(readFileSync(path, 'utf8'))
   } catch {
@@ -596,7 +596,7 @@ const readWorkflow = (freshness: FreshnessEntry[]): WorkflowStage[] => {
       return { id, label, cli, state, ts: youngest === null ? '—' : fmtAgeTs(youngest) }
     }
     if (files.length === 0) return { id, label, cli, state: 'pending' as WorkflowState, ts: '—' }
-    const age = newestAge(files, dir ? resolve(REPO_ROOT, dir) : REPORTS_DIR)
+    const age = newestAge(files, dir ? LIVE_DIR : REPORTS_DIR)
     if (age === null) return { id, label, cli, state: 'pending' as WorkflowState, ts: '—' }
     const state: WorkflowState = age < 1440 ? 'ok' : 'stale'
     return { id, label, cli, state, ts: fmtAgeTs(age) }
@@ -607,7 +607,7 @@ const readWorkflow = (freshness: FreshnessEntry[]): WorkflowStage[] => {
 // malformed (the flag then shows as unchecked).
 const readGeoStatus = (): GeoStatus | null => {
   try {
-    const raw = JSON.parse(readFileSync(resolve(REPO_ROOT, 'live', 'geo_status.json'), 'utf8'))
+    const raw = JSON.parse(readFileSync(resolve(LIVE_DIR, 'geo_status.json'), 'utf8'))
     if (typeof raw?.blocked !== 'boolean') return null
     return {
       blocked: raw.blocked,
@@ -634,7 +634,7 @@ export const readContext = (): PmDataPayload => {
   // own 'books' stage / context staleness. Only when present — a never-fetched
   // artifact is handled by the packet's own "run fetch-books" notice, not a
   // staleness alarm here.
-  const booksAge = ageMinutes(resolve(REPO_ROOT, 'live', 'order_books.json'))
+  const booksAge = ageMinutes(resolve(LIVE_DIR, 'order_books.json'))
   if (booksAge !== null) {
     freshness.push({ file: 'order_books.json', age: booksAge, state: freshnessFor(booksAge) })
   }

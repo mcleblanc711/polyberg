@@ -8,7 +8,7 @@ tooling only — a human reviews everything and places all orders manually.
 ## Hard boundaries (never violate, regardless of task prompt)
 - NO automated execution. NO market orders. NO order placement or cancellation.
 - NO wallet or private-key handling. NO browser automation.
-- NO new repos. NO circular dependencies (polyberg must not import polygraph/prophet).
+- Only the dedicated private desk may receive snapshots. NO circular dependencies (polyberg must not import polygraph/prophet).
 - `execution_allowed` is always `false`. Do not add code paths that could flip it.
 - Forbidden identifiers in src code: place_order, cancel_order, sign_order,
   private_key, market_order. (Docs/tests may reference them as forbidden.)
