@@ -84,6 +84,50 @@ snapshot IDs. After resolving the cause or waiting out throttling, repeat
 the original refresh for a new ID. No manual deletion or reset is needed.
 See [storage and request limits](RESEARCH_STORAGE.md#schema-10--refresh-manifests-m1-005).
 
+### Compare entry prices on a saved book
+
+Use `research show MARKET_ID` to find a market snapshot ID and the exact
+outcome ID from that snapshot. The two positional arguments below are synthetic.
+Use decimal dollars per share and specify a taker rate as a fraction. The
+command reads historical depth locally and never contacts the exchange.
+
+```sh
+python -m polyberg.cli research entry-study 42 900001:0 \
+  --shares 5 --bid 0.48 --bid 0.49 --bid 0.50 \
+  --fee-rate 0.01 --value 0.60 --if-filled 0.54
+```
+
+- Each bid is an independent hypothetical purchase. The study sorts bids by
+  price and compares each with the preceding cheaper alternative. It counts
+  better prices separately from the displayed quantity at the chosen price.
+  Joining behind everyone at a busy price may cost more and bypass nobody.
+  Existing orders stay in the snapshot. The comparison cannot measure your
+  priority within a level or predict others' responses.
+- `ask_benchmark` walks the saved asks for the requested quantity, applying
+  the supplied rate × price × (1 − price) at each level, before fee rounding.
+  Use only for that fee curve. Verify the applicable rate separately. If
+  depth runs out, covered shares and costs remain visible but full-size
+  results are unavailable. Missing, locked, crossed or suspect books fail
+  closed. The calculation does not check trading status or minimum size.
+- `--value` estimates the outcome's payout per share. `--if-filled` lets
+  you stress that estimate specifically when a resting bid fills, for
+  example if sellers have new information. It defaults to `--value`.
+  Run separate studies when the stress depends on the bid.
+- If buying the whole clip against the asks has positive modeled surplus,
+  `fill_fraction_to_tie` divides that surplus by the full passive surplus.
+  A value of 0.60 would require an average 60% of requested shares filled
+  to tie, assuming constant value per filled share, no maker fees or rewards
+  and no later purchases. This is a threshold only. The command does not
+  predict fill rates. When even a full passive fill cannot match, or the
+  benchmark fails to beat keeping cash, see `comparison` instead.
+- `value_to_tie_at_full_fill` gives the lowest conditional value that would
+  match a positive benchmark with all shares filled. To compare two passive
+  bids, `fill_multiplier_to_tie_previous` divides the cheaper bid's full
+  surplus by the new bid's full surplus when both are positive. For example,
+  at a conditional value of 0.54, paying 0.49 instead of 0.48 requires 1.2
+  times as many shares filled on average to break even against the cheaper
+  bid. This comparison assumes the same conditional value at both prices.
+
 ### Public liquidity rewards
 
 Collect a configuration during a refresh, then inspect it locally with the

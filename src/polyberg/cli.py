@@ -68,6 +68,7 @@ def build_parser() -> argparse.ArgumentParser:
         "history",
         "price-history",
         "book",
+        "entry-study",
         "venue-search",
         "venue-preview",
         "venue-link",
@@ -160,6 +161,21 @@ def build_parser() -> argparse.ArgumentParser:
         if op == "price-history":
             p.add_argument("--span", choices=["1d", "1w", "1m", "max"], default="1w")
             p.add_argument("--refetch", action="store_true")
+        if op == "entry-study":
+            p.description = "Compare hypothetical entries on a saved book. All prices are dollars."
+            p.add_argument("snapshot_id", type=int)
+            p.add_argument("outcome_id")
+            p.add_argument("--shares", required=True)
+            p.add_argument(
+                "--bid",
+                dest="bids",
+                action="append",
+                required=True,
+                help="Repeat for independent passive alternatives",
+            )
+            p.add_argument("--fee-rate", required=True, help="Taker rate, e.g. 0.01 for 1%%")
+            p.add_argument("--value", required=True, help="Expected payout per share")
+            p.add_argument("--if-filled", help="Payout estimate conditional on a passive fill")
         if op == "status":
             p.add_argument("status")
         if op == "tags":
@@ -402,6 +418,9 @@ def main(argv: list[str] | None = None) -> int:
                 args["operation"] = "projects" if action == "list" else f"project_{action}"
             if args.get("operation") == "scenarios":
                 args["legs"] = [_leg(spec) for spec in args["legs"]]
+            if args.get("operation") == "entry_study":
+                operation = args.pop("operation")
+                args = {"operation": operation, "entry": args}
             if args.get("operation") in {"hedge", "hedge_save"}:
                 args["primary"] = {
                     "market": args.pop("market"),
