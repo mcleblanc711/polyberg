@@ -12,6 +12,7 @@ from polyberg.config import get_max_context_age_hours
 from polyberg.research import derive, measurement, studies
 from polyberg.research.affected import MAX_DEPTH, affected
 from polyberg.research.constraints import build_constraints, scenario_key, scenario_space
+from polyberg.research.entry import EntryInputs, entry_study
 from polyberg.research.hedging import PrimaryInput, SizingInput, analyze_hedge
 from polyberg.research.measurement import SpecFields
 from polyberg.research.models import (
@@ -74,6 +75,7 @@ class Request(StrictModel):
         "history",
         "price_history",
         "book",
+        "entry_study",
         "packet",
         "render",
         "venue_search",
@@ -125,6 +127,7 @@ class Request(StrictModel):
     external_id: str | None = Field(default=None, max_length=200, pattern=r"^[A-Za-z0-9._:-]+$")
     external_outcome: str | None = Field(default=None, max_length=200)
     outcome_id: str | None = Field(default=None, max_length=200)
+    entry: EntryInputs | None = None
     relation: VenueRelation | None = None
     orientation: Orientation | None = None
     link_id: int | None = Field(default=None, ge=1)
@@ -158,6 +161,8 @@ class Request(StrictModel):
 
     @model_validator(mode="after")
     def selection(self):
+        if (self.entry is not None) != (self.operation == "entry_study"):
+            raise ValueError("Entry inputs belong only to an entry study")
         if self.depth_shares is not None and self.operation != "packet":
             raise ValueError("Depth requires a packet build")
         if self.manifest and self.operation != "refresh":
@@ -269,6 +274,9 @@ def dispatch(workspace: Workspace, request: Request, *, output_dir=None) -> dict
         market = workspace.show(required(mid))
         market.warnings = market_warnings(market, datetime.now(UTC), get_max_context_age_hours())
         return _with_details(workspace, market)
+    if op == "entry_study":
+        entry = required(r.entry)
+        return entry_study(workspace.snapshot_depth(entry.snapshot_id), entry)
     if op == "scenarios":
         return scenarios(workspace, r.market_ids, r.legs)
     if op == "hedge":
